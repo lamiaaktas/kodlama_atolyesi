@@ -811,6 +811,18 @@ body.y-oynuyor .y-pk,body.y-oynuyor .y-sil,body.y-oynuyor .y-dongu-bas,body.y-oy
 .sira-ub-res{display:inline-grid;width:28px;height:28px}.sira-ub-res svg{width:100%;height:100%}
 .sira-kap{overflow-x:auto;background:#fff;border:3px solid var(--cizgi);border-radius:18px}
 .sira-tablo{width:100%;border-collapse:collapse;font-size:15px}
+.duzey{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:800;font-size:13px;white-space:nowrap;border:2px solid transparent}
+.duzey.d0{background:#f1ede6;color:#8a8176}
+.duzey.d1{background:#fde8e8;color:#b42318;border-color:#f6c4c0}
+.duzey.d2{background:#fff3d6;color:#8a5a00;border-color:#f5dc9a}
+.duzey.d3{background:#e3f4e6;color:#1f7a3a;border-color:#b6e0c0}
+.duzey.d4{background:#e8e2fb;color:#5b3fb0;border-color:#cfc3f5}
+.sira-tablo td.sira-dz{text-align:left}
+.sira-dz small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px;white-space:nowrap}
+.duzey-acikla{background:#fff;border:2px solid var(--cizgi);border-radius:14px;padding:10px 14px;font-size:14px}
+.duzey-acikla summary{cursor:pointer;font-weight:800}
+.duzey-acikla ul{margin:8px 0 2px;padding-left:4px;list-style:none;display:grid;gap:6px}
+.duzey-acikla li{display:flex;gap:8px;align-items:baseline}
 .sira-tablo th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:10px 8px;text-align:center;border-bottom:2px solid var(--cizgi);white-space:nowrap}
 .sira-tablo th:nth-child(2){text-align:left}
 .sira-ut{min-width:74px}.sira-ut .sira-ub-res{display:grid;margin:0 auto 2px}.sira-ut small{display:block;font-size:10.5px;text-transform:none;letter-spacing:0;color:var(--c);font-weight:900}
@@ -2225,7 +2237,7 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
     <div id="loginHata" style="color:var(--kirmizi-k)" hidden></div>
   </form>
   <div id="panelIc" hidden style="display:grid;gap:14px">
-    <div class="psekme"><button class="cb beyaz hap on" id="tCal">Çalışmalar</button><button class="cb beyaz hap" id="tSin">Sınıf listeleri</button><button class="cb beyaz hap" id="tEtk">Etkinlikler</button><button class="cb beyaz hap" id="tSira">Yıldız sıralaması</button><button class="cb beyaz hap" id="tCanli">Canlı Ders</button></div>
+    <div class="psekme"><button class="cb beyaz hap on" id="tCal">Çalışmalar</button><button class="cb beyaz hap" id="tSin">Sınıf listeleri</button><button class="cb beyaz hap" id="tEtk">Etkinlikler</button><button class="cb beyaz hap" id="tSira">Yıldız ve düzey</button><button class="cb beyaz hap" id="tCanli">Canlı Ders</button></div>
     <div id="cdBolum" hidden><iframe id="cdOgretmenCerceve" title="Canlı Ders öğretmen ekranı"></iframe></div>
     <div id="calBolum" style="display:grid;gap:14px">
       <div class="filtre">
@@ -2248,10 +2260,12 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
       <div class="filtre">
         <label for="sSinif">Sınıf<select id="sSinif"></select></label>
         <button class="cb beyaz k" id="sYenile">Yenile</button>
+        <button class="cb beyaz k" id="sKopya" title="Düzeyleri sınıf listesi sırasıyla kopyalar; karne tablosundaki sütuna yapıştırabilirsiniz">Düzeyleri kopyala</button>
       </div>
       <div class="sira-uniteler" id="sUniteler" role="group" aria-label="Bölüm"></div>
       <p class="not">Robotumu Yürüt'te öğrenciler toplam yıldıza göre sıralanır. Eşitlikte daha çok seviye geçen, o da eşitse daha kısa sürede çözen öne geçer. Bir bölüme dokunursanız sıralama o bölüme göre yapılır.</p>
       <div id="sTablo"></div>
+      <details class="duzey-acikla" id="sAcikla"><summary>“Algoritmik düşünme” düzeyi nasıl hesaplanıyor?</summary><div id="sKural"></div></details>
     </div>
     <div id="sinBolum" hidden style="display:grid;gap:12px">
       <p class="not">Her satıra bir öğrenci yazın. Çocuklar giriş ekranında adlarını bu listeden seçer, böylece dosya adları hep doğru olur.</p>
@@ -4597,11 +4611,47 @@ function siraUniteCiz(){ const k=$('sUniteler'); k.innerHTML='';
     b.innerHTML=(u.id?'<span class="sira-ub-res">'+yUniteSVG(u.id)+'</span>':'')+'<span>'+u.ad+'</span>'; b.onclick=function(){ SIRA.unite=u.id; siraUniteCiz(); siraCiz(); }; k.appendChild(b); }); }
 async function siraYukle(){
   const t=$('sTablo'), sinif=$('sSinif').value; SIRA.sinif=sinif; t.innerHTML='<span class="spin"></span>';
+  duzeyKurallari(sinif);
   try{ SIRA.veri=await sunucu('yuruSiralama',S.sifre,sinif); if(SIRA.sinif!==sinif) return; siraCiz(); }
   catch(e){ t.innerHTML=''; const m=hataMetni(e); t.appendChild(el('div','bos',/yuruSiralama/.test(m)?'Bu bölümün çalışması için Apps Script\'teki Code.gs güncellenmeli ve yeni sürüm dağıtılmalı.':m)); }
 }
 function siraOzet(v,u){ let y=0,b=0,sn=0,d=0; (u?[u]:Y_UNITE).forEach(function(un){ un.seviyeler.forEach(function(_,i){ const k=un.id+'-'+i, s=v&&v.seviye[k], st=v&&v.istat&&v.istat[k];
   if(s){ y+=s.y||0; b++; } if(st){ d+=st.d||0; if(st.ok) sn+=st.sn||0; } }); }); return {y:y,b:b,sn:sn,d:d}; }
+/* ---- Karne düzeyi: Robotumu Yürüt ilerlemesinden "Algoritmik düşünme ve kodlama" önerisi ---- */
+const DUZEYLER=['Gözlemlenmedi','Geliştirilmeli','Yeterli','Başarılı','Üstün'];
+function sinifSeviyesi(ad){ const m=/\d/.exec(String(ad||'')); return m?Number(m[0]):1; }
+function uniteOzet(v,id){ const u=yUniteBul(id); let b=0,y=0; if(u&&v) u.seviyeler.forEach(function(_,i){ const x=v.seviye[id+'-'+i]; if(x){ b++; y+=x.y||0; } }); return {b:b,ort:b?y/b:0,n:u?u.seviyeler.length:15}; }
+function duzeyHesapla(v,sinif){
+  const sr=uniteOzet(v,'sira'), dg=uniteOzet(v,'dongu'), ks=uniteOzet(v,'kosul'), ikinci=sinifSeviyesi(sinif)>=2;
+  const toplam=v?Object.keys(v.seviye||{}).length:0;
+  const yaz=function(o,ad){ return ad+' '+o.b+'/'+o.n+(o.b?' · '+o.ort.toFixed(1).replace('.',',')+'★':''); };
+  const gerekce=[yaz(sr,'Sıralama'),yaz(dg,'Döngü')].concat(ikinci?[yaz(ks,'Koşul')]:[]).join(' · ');
+  let d;
+  if(!toplam) d=0;
+  else if(sr.b<5) d=1;
+  else if(sr.b<10||sr.ort<2) d=2;
+  else if(dg.b>=5&&dg.ort>=2&&(!ikinci||(ks.b>=5&&ks.ort>=2))) d=4;
+  else d=3;
+  return {d:d,ad:DUZEYLER[d],gerekce:toplam?gerekce:'Henüz seviye oynamadı'};
+}
+function duzeyKurallari(sinif){
+  const ikinci=sinifSeviyesi(sinif)>=2, k=$('sKural'); k.innerHTML='';
+  const ul=el('ul'); [
+    [0,'Robotumu Yürüt’te hiç seviye geçmemiş.'],
+    [1,'Sıralama bölümünde 5’ten az seviye geçmiş (adım sıralamada desteğe ihtiyaç duyuyor).'],
+    [2,'Sıralama’da en az 5 seviye geçmiş.'],
+    [3,'Sıralama’da en az 10 seviye geçmiş ve ortalama en az 2 yıldız almış (blokları amacına uygun seçip sıralıyor).'],
+    [4,'Başarılı’ya ek olarak Döngüler’de en az 5 seviye, ortalama en az 2 yıldız'+(ikinci?' ve Koşullar’da da en az 5 seviye, ortalama en az 2 yıldız.':'.')]
+  ].forEach(function(x){ const li=el('li'); li.appendChild(el('span','duzey d'+x[0],DUZEYLER[x[0]])); li.appendChild(el('span',null,x[1])); ul.appendChild(li); });
+  k.appendChild(el('p','not','Yıldızlar en kısa yolu bulup tüm yıldızları toplamayı gösterir. Bu bir öneridir; karneye yazmadan önce kendi gözleminizle karşılaştırın. '+(ikinci?'2. sınıf ve üstü':'1. sınıf')+' kriterleri kullanılıyor.'));
+  k.appendChild(ul);
+}
+$('sKopya').onclick=async function(){
+  const V=SIRA.veri; if(!V) return;
+  const metin=V.ogrenciler.map(function(o){ return duzeyHesapla(V.veri[o],SIRA.sinif).ad; }).join('\n');
+  try{ await navigator.clipboard.writeText(metin); bildir(V.ogrenciler.length+' öğrencinin düzeyi kopyalandı. Karnede ilk öğrencinin hücresine tıklayıp yapıştırın.'); }
+  catch(e){ const t=el('textarea'); t.value=metin; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); bildir('Düzeyler kopyalandı.'); }catch(_){ bildir('Kopyalanamadı.'); } t.remove(); }
+};
 function siraCiz(){
   const t=$('sTablo'); t.innerHTML=''; const V=SIRA.veri; if(!V) return;
   const u=SIRA.unite?yUniteBul(SIRA.unite):null, enY=(u?u.seviyeler.length:Y_UNITE.reduce(function(a,x){ return a+x.seviyeler.length; },0))*3;
@@ -4612,7 +4662,7 @@ function siraCiz(){
   let bas='<thead><tr><th>Sıra</th><th>Öğrenci</th>';
   if(!u) Y_UNITE.forEach(function(x){ bas+='<th class="sira-ut" style="--c:'+x.renk+'" title="'+x.ad+'"><span class="sira-ub-res">'+yUniteSVG(x.id)+'</span><small>'+x.ad+'</small></th>'; });
   else bas+='<th>Geçilen seviye</th><th>Deneme</th><th>Süre</th>';
-  bas+='<th>Yıldız</th></tr></thead>'; tb.innerHTML=bas;
+  bas+='<th>Yıldız</th><th title="Teknoloji ve Kodlama karnesi · Algoritmik düşünme ve kodlama">Algoritma düzeyi</th></tr></thead>'; tb.innerHTML=bas;
   const g=el('tbody'); let sira=0, onceki=null;
   satir.forEach(function(s,i){ const tr=el('tr', s.v&&s.oz.b?null:'sira-bos');
     if(s.v&&s.oz.b){ const anah=s.oz.y+'|'+s.oz.b; if(anah!==onceki){ sira=i+1; onceki=anah; } }
@@ -4622,6 +4672,7 @@ function siraCiz(){
     else { tr.append(el('td','sira-u',s.oz.b?s.oz.b+'/'+u.seviyeler.length:'—'),el('td','sira-u',s.oz.d?String(s.oz.d):'—'),el('td','sira-u',s.oz.sn?ySure(s.oz.sn):'—')); }
     const top=el('td','sira-top'); const yuz=Math.round(s.oz.y/enY*100);
     top.innerHTML='<span class="sira-yz">★ '+s.oz.y+'</span><span class="sira-bar"><i style="width:'+yuz+'%"></i></span>'; tr.appendChild(top);
+    const dz=duzeyHesapla(s.v,SIRA.sinif), dt=el('td','sira-dz'); dt.appendChild(el('span','duzey d'+dz.d,dz.ad)); dt.appendChild(el('small',null,dz.gerekce)); tr.appendChild(dt);
     g.appendChild(tr); });
   tb.appendChild(g); kap.appendChild(tb); t.appendChild(kap);
 }
