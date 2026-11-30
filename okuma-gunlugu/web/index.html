@@ -167,6 +167,40 @@ td.top{font-weight:800}
 .sinif-bas{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .ogr-satir{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--cizgi);flex-wrap:wrap}
 .ogr-satir .ad{flex:1 1 160px;font-weight:700;min-width:0}
+/* öğrenci listesi: ad | kullanıcı adı | şifre | ⋯ */
+.ogr-tablo{display:flex;flex-direction:column}
+.ogr-tablo .bas-satir,.ogr-tablo .ogr{display:grid;grid-template-columns:minmax(0,1fr) 150px 130px 40px;align-items:center;gap:12px;padding:8px 6px}
+.ogr-tablo .bas-satir{font-size:.78rem;font-weight:800;color:var(--soluk);text-transform:uppercase;letter-spacing:.04em;padding-bottom:4px}
+.ogr-tablo .ogr{border-top:1px solid var(--cizgi);border-radius:10px;transition:background .3s}
+.ogr-tablo .ogr:hover{background:color-mix(in srgb,var(--yaprak-acik) 45%,transparent)}
+.ogr-tablo .ogr.parla{background:var(--yaprak-acik)}
+.ogr-tablo .ad{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ogr-tablo .deger{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ogr-tablo .deger small{display:none;font-family:var(--f-govde);color:var(--soluk);margin-right:6px}
+.ogr-tablo .duzen{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0 6px}
+.ogr-tablo .duzen label{font-weight:800;font-size:.9rem}
+.ogr-tablo .duzen input{max-width:220px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.ogr-tablo .duzen .hata{text-align:left;min-height:0;flex-basis:100%}
+@media (max-width:640px){
+  .ogr-tablo .bas-satir{display:none}
+  .ogr-tablo .ogr{grid-template-columns:minmax(0,1fr) 40px;row-gap:2px}
+  .ogr-tablo .ad{grid-column:1}.ogr-tablo .menu-kap{grid-column:2;grid-row:1}
+  .ogr-tablo .deger{grid-column:1;font-size:.92rem}.ogr-tablo .deger small{display:inline}
+}
+/* ⋯ menüsü */
+.menu-kap{position:relative;justify-self:end}
+.menu-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:1.3rem;line-height:1;font-weight:900;color:var(--murekkep);background:transparent;border:1px solid transparent}
+.menu-btn:hover,.menu-btn[aria-expanded="true"]{background:var(--zemin);border-color:var(--cizgi)}
+.menu-btn:focus-visible{outline:3px solid var(--yaprak);outline-offset:2px}
+.acilir{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;background:var(--kagit);border:1px solid var(--cizgi);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}
+.acilir.yukari{top:auto;bottom:calc(100% + 6px)}
+.acilir button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:9px;font-weight:700;color:var(--murekkep);background:none;width:100%}
+.acilir button:hover,.acilir button:focus-visible{background:var(--zemin);outline:none}
+.acilir button .ik{width:20px;text-align:center;opacity:.8}
+.acilir hr{border:0;border-top:1px solid var(--cizgi);margin:4px 6px}
+.acilir button.tehlike{color:var(--domates)}
+.acilir button.tehlike.onay{background:var(--domates);color:#fff}
+.sinif-bas .butonlar{align-items:center}
 .sifre-goster{font-size:1.4rem;letter-spacing:2px;flex:none}
 .sifre-goster small{font-size:.8rem;letter-spacing:0;color:var(--soluk);font-weight:700;margin-left:4px}
 .butonlar{display:flex;gap:8px;flex-wrap:wrap}
@@ -1429,33 +1463,85 @@ function sinifBloklariCiz(){
     const bt=el('div','butonlar');
     const kartBtn=el('button','btn kucuk','Giriş kartları');kartBtn.onclick=()=>sifreKartlari(c);
     const ekleBtn=el('button','btn ikincil kucuk','Öğrenci ekle');ekleBtn.onclick=()=>{$('#ek-sinif').value=c.sinif;$('#ek-adlar').focus();window.scrollTo({top:0,behavior:'smooth'});};
-    const adBtn=el('button','btn ikincil kucuk','Adını değiştir');adBtn.onclick=()=>adDegistir(c.sinif,bas);
-    bt.append(kartBtn,ekleBtn,adBtn,onayButon('Sınıfı sil','Silmek için tekrar dokunun',()=>listeIslem('tDeleteClass',c.sinif)));
+    bt.append(kartBtn,ekleBtn,menuButon(c.sinif+' sınıfı için işlemler',[
+      {ik:'✎',metin:'Sınıfın adını değiştir',fn:()=>adDegistir(c.sinif,bas)},
+      '-',
+      {ik:'🗑',metin:'Sınıfı sil',onay:'Silmek için tekrar dokunun',tehlike:true,fn:()=>listeIslem('tDeleteClass',c.sinif)}]));
     bas.append(bl,bt);b.append(bas,kodSatir);
+    const tablo=el('div','ogr-tablo');
+    if(c.ogrenciler.length){const bs=el('div','bas-satir');bs.append(el('span',null,'Öğrenci'),el('span',null,'Kullanıcı adı'),el('span',null,'Şifre'),el('span'));tablo.append(bs);}
     c.ogrenciler.forEach(o=>{
-      const r=el('div','ogr-satir');r.append(el('span','ad',o.ad),bilgiEl('kullanıcı',o.kullanici),bilgiEl('şifre',o.sifre));
-      const yb=el('button','btn ikincil kucuk','Yeni şifre');yb.onclick=async()=>{yb.disabled=true;try{await listeIslem('tResetPassword',o.id);}catch(e){yb.disabled=false;yb.textContent=e.message;}};
-      const sb=el('button','btn ikincil kucuk','Şifreyi yaz');sb.onclick=()=>alanDuzenle(o,r,'sifre');
-      const kb=el('button','btn ikincil kucuk','Kullanıcı adı');kb.onclick=()=>alanDuzenle(o,r,'kullanici');
-      const bb=el('div','butonlar');bb.append(sb,yb,kb,onayButon('Çıkar','Emin misiniz?',()=>listeIslem('tRemoveStudent',o.id)));
-      r.append(bb);b.append(r);
+      const r=el('div','ogr');r.dataset.id=o.id;if(S.parla===o.id)r.classList.add('parla');
+      const deger=(et,v)=>{const d=el('span','deger');d.append(el('small',null,et),document.createTextNode(v||'—'));return d;};
+      r.append(el('span','ad',o.ad),deger('kullanıcı',o.kullanici),deger('şifre',o.sifre),menuButon(o.ad+' için işlemler',[
+        {ik:'✎',metin:'Şifreyi değiştir',fn:()=>alanDuzenle(o,r,'sifre')},
+        {ik:'🎲',metin:'Rastgele şifre ver',fn:()=>satirIslem(o.id,'tResetPassword',o.id)},
+        {ik:'👤',metin:'Kullanıcı adını değiştir',fn:()=>alanDuzenle(o,r,'kullanici')},
+        '-',
+        {ik:'✕',metin:'Sınıftan çıkar',onay:'Emin misiniz? Tekrar dokunun',tehlike:true,fn:()=>listeIslem('tRemoveStudent',o.id)}]));
+      tablo.append(r);
     });
+    b.append(tablo);
     k.append(b);
   });
 }
+// "⋯" düğmesi ve açılır menü. ogeler: {ik, metin, fn, tehlike, onay} ya da '-' (ayraç)
+let ACIK_MENU=null;
+function menuKapat(odakla){if(!ACIK_MENU)return;const{btn,menu}=ACIK_MENU;menu.remove();btn.setAttribute('aria-expanded','false');ACIK_MENU=null;if(odakla)btn.focus();}
+document.addEventListener('pointerdown',e=>{if(ACIK_MENU&&!ACIK_MENU.kap.contains(e.target))menuKapat(false);});
+function menuButon(etiket,ogeler){
+  const kap=el('div','menu-kap');const btn=el('button','menu-btn','⋯');btn.type='button';
+  btn.setAttribute('aria-label',etiket);btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');btn.title='Diğer işlemler';
+  btn.onclick=()=>{
+    if(ACIK_MENU&&ACIK_MENU.btn===btn){menuKapat(true);return;}
+    menuKapat(false);
+    const menu=el('div','acilir');menu.setAttribute('role','menu');menu.setAttribute('aria-label',etiket);
+    ogeler.forEach(o=>{
+      if(o==='-'){menu.append(el('hr'));return;}
+      const b=el('button',o.tehlike?'tehlike':null);b.type='button';b.setAttribute('role','menuitem');
+      const yaz=t=>{b.innerHTML='';b.append(el('span','ik',o.ik||''),document.createTextNode(t));};yaz(o.metin);
+      b.onclick=async()=>{
+        if(o.onay&&!b.classList.contains('onay')){b.classList.add('onay');yaz(o.onay);return;}
+        menuKapat(false);try{await o.fn();}catch(err){alert(err.message);}
+      };
+      menu.append(b);
+    });
+    menu.addEventListener('keydown',e=>{
+      const ds=[...menu.querySelectorAll('button')],i=ds.indexOf(document.activeElement);
+      if(e.key==='Escape'){e.preventDefault();menuKapat(true);}
+      else if(e.key==='ArrowDown'){e.preventDefault();ds[(i+1)%ds.length].focus();}
+      else if(e.key==='ArrowUp'){e.preventDefault();ds[(i-1+ds.length)%ds.length].focus();}
+      else if(e.key==='Tab')menuKapat(false);
+    });
+    kap.append(menu);btn.setAttribute('aria-expanded','true');ACIK_MENU={btn,menu,kap};
+    const k=menu.getBoundingClientRect();if(k.bottom>innerHeight-8&&btn.getBoundingClientRect().top>k.height+16)menu.classList.add('yukari');
+    menu.querySelector('button').focus();
+  };
+  btn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&!ACIK_MENU){e.preventDefault();btn.click();}});
+  kap.append(btn);return kap;
+}
+// Bir öğrenci satırını etkileyen işlem: bittikten sonra satırı kısa süre vurgular
+async function satirIslem(id,fn,...args){
+  await listeIslem(fn,...args);S.parla=id;sinifBloklariCiz();
+  const r=document.querySelector('.ogr[data-id="'+id+'"]');if(r)r.scrollIntoView({block:'nearest'});
+  setTimeout(()=>{S.parla=null;const x=document.querySelector('.ogr[data-id="'+id+'"]');if(x)x.classList.remove('parla');},2200);
+}
 // Öğretmen kullanıcı adını ya da şifreyi elle yazar. Şifre de girişteki gibi sadeleştirilir (küçük harf, Türkçe harfsiz).
 function alanDuzenle(o,satir,tur){
-  const sifreMi=tur==='sifre',en=sifreMi?6:3;
-  const f=el('form','ogr-satir');const i=el('input');i.value=(sifreMi?o.sifre:o.kullanici)||'';i.id=sifreMi?'yeni-sifre':'yeni-kullanici';i.maxLength=20;i.style.maxWidth='220px';
-  i.setAttribute('autocapitalize','none');i.setAttribute('spellcheck','false');i.setAttribute('autocomplete','off');i.setAttribute('aria-label',o.ad+' için yeni '+(sifreMi?'şifre':'kullanıcı adı'));
+  satir.querySelectorAll('.duzen').forEach(x=>x.remove());
+  const sifreMi=tur==='sifre',en=sifreMi?6:3,id='duzen-'+o.id;
+  const f=el('form','duzen');const lb=el('label',null,sifreMi?'Yeni şifre':'Yeni kullanıcı adı');lb.htmlFor=id;
+  const i=el('input');i.id=id;i.value=(sifreMi?o.sifre:o.kullanici)||'';i.maxLength=20;
+  i.setAttribute('autocapitalize','none');i.setAttribute('spellcheck','false');i.setAttribute('autocomplete','off');
   i.addEventListener('input',()=>{const v=girisMetni(i.value);if(v!==i.value)i.value=v;});
-  const kay=el('button','btn kucuk','Kaydet');const ip=el('button','btn ikincil kucuk','Vazgeç');ip.type='button';ip.onclick=sinifBloklariCiz;
-  const h=el('span','hata');
-  f.append(el('span','ad',o.ad),i,kay,ip,h);
+  i.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();f.remove();}});
+  const kay=el('button','btn kucuk','Kaydet');const ip=el('button','btn ikincil kucuk','Vazgeç');ip.type='button';ip.onclick=()=>f.remove();
+  const h=el('span','hata');const ip2=el('span','soluk',en+'-20 karakter; harf, rakam, nokta ya da tire. Büyük harf ve Türkçe harf kendiliğinden sadeleşir.');ip2.style.fontSize='.85rem';ip2.style.flexBasis='100%';
+  f.append(lb,i,kay,ip,ip2,h);
   f.onsubmit=async e=>{e.preventDefault();const v=girisMetni(i.value);
-    if(v.length<en||v.length>20||!/^[a-z0-9._-]+$/.test(v)){h.textContent=en+'-20 harf ya da rakam olmalı.';return;}
-    kay.disabled=true;try{await listeIslem(sifreMi?'tSetPassword':'tSetUsername',o.id,v);}catch(err){kay.disabled=false;h.textContent=err.message;}};
-  satir.replaceWith(f);i.focus();i.select();
+    if(v.length<en||v.length>20||!/^[a-z0-9._-]+$/.test(v)){h.textContent=en+'-20 harf ya da rakam olmalı.';i.focus();return;}
+    kay.disabled=true;try{await satirIslem(o.id,sifreMi?'tSetPassword':'tSetUsername',o.id,v);}catch(err){kay.disabled=false;h.textContent=err.message;}};
+  satir.append(f);i.focus();i.select();
 }
 function adDegistir(eski,bas){
   const f=el('form','filtre');const d=el('div');const i=el('input');i.value=nfc(eski);i.id='yeni-sinif-adi';i.maxLength=30;d.append(i);
