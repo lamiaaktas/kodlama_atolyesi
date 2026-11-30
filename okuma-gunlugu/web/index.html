@@ -1477,6 +1477,7 @@ function sinifBloklariCiz(){
         {ik:'✎',metin:'Şifreyi değiştir',fn:()=>alanDuzenle(o,r,'sifre')},
         {ik:'🎲',metin:'Rastgele şifre ver',fn:()=>satirIslem(o.id,'tResetPassword',o.id)},
         {ik:'👤',metin:'Kullanıcı adını değiştir',fn:()=>alanDuzenle(o,r,'kullanici')},
+        {ik:'⬇',metin:'Giriş kartını indir (JPG)',fn:()=>kartIndir(o,c.sinif)},
         '-',
         {ik:'✕',metin:'Sınıftan çıkar',onay:'Emin misiniz? Tekrar dokunun',tehlike:true,fn:()=>listeIslem('tRemoveStudent',o.id)}]));
       tablo.append(r);
@@ -1572,10 +1573,53 @@ function satirlariCoz(metin,hatalar){
   });
   return sonuc;
 }
+/* ---------- tek öğrencinin giriş kartı (JPG) ---------- */
+function yuvarlak(x,c,y,g,h,r){x.beginPath();x.moveTo(c+r,y);x.arcTo(c+g,y,c+g,y+h,r);x.arcTo(c+g,y+h,c,y+h,r);x.arcTo(c,y+h,c,y,r);x.arcTo(c,y,c+g,y,r);x.closePath();}
+function sigdir(x,metin,enGenis,boyut,agirlik,aile){let b=boyut;do{x.font=agirlik+' '+b+'px '+aile;}while(x.measureText(metin).width>enGenis&&(b-=2)>14);return b;}
+async function kartCiz(o,sinif){
+  try{await document.fonts.ready;}catch(e){}
+  const G=1200,Y=750,cv=document.createElement('canvas');cv.width=G;cv.height=Y;const x=cv.getContext('2d');
+  const BAS='"Baloo 2","Trebuchet MS",sans-serif',GOV='"Nunito","Segoe UI",sans-serif',MONO='ui-monospace,Menlo,Consolas,monospace';
+  // zemin ve çerçeve
+  x.fillStyle='#fffaf0';x.fillRect(0,0,G,Y);
+  yuvarlak(x,24,24,G-48,Y-48,44);x.fillStyle='#ffffff';x.fill();x.lineWidth=8;x.strokeStyle='#2c2a4a';x.stroke();
+  // üst bant
+  x.save();yuvarlak(x,24,24,G-48,Y-48,44);x.clip();x.fillStyle='#2f8f5b';x.fillRect(24,24,G-48,150);x.restore();
+  x.fillStyle='#ffffff';x.font='800 64px '+BAS;x.textBaseline='middle';x.fillText('Okuma Günlüğüm',72,100);
+  // kitap kurdu
+  const renk=['#f2c14e','#f4845f','#9b7ede','#4cc9a6','#f2c14e'];
+  renk.forEach((k,i)=>{x.beginPath();x.arc(820+i*46,100,26,0,7);x.fillStyle=k;x.fill();x.lineWidth=4;x.strokeStyle='#2c2a4a';x.stroke();});
+  x.beginPath();x.arc(1070,96,38,0,7);x.fillStyle='#4cc9a6';x.fill();x.stroke();
+  [[1058,88],[1084,88]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,9,0,7);x.fillStyle='#fff';x.fill();x.beginPath();x.arc(a+2,b+1,4.5,0,7);x.fillStyle='#2c2a4a';x.fill();});
+  x.beginPath();x.arc(1071,104,12,0.15*Math.PI,0.85*Math.PI);x.lineWidth=4;x.stroke();
+  // ad ve sınıf
+  x.fillStyle='#2c2a4a';sigdir(x,o.ad,G-200-260,76,'800',BAS);x.fillText(o.ad,72,262);
+  const sn=sinif||'';if(sn){x.font='800 34px '+GOV;const w=x.measureText(sn).width+44;yuvarlak(x,G-72-w,232,w,60,30);x.fillStyle='#e6f4ea';x.fill();x.fillStyle='#1f5f3c';x.fillText(sn,G-72-w+22,263);}
+  // kullanıcı adı ve şifre kutuları
+  const kutu=(kx,baslik,deger)=>{
+    yuvarlak(x,kx,340,500,240,28);x.fillStyle='#f3f7f2';x.fill();x.lineWidth=4;x.strokeStyle='#cfdccb';x.stroke();
+    x.fillStyle='#5b6b63';x.font='800 30px '+GOV;x.fillText(baslik,kx+36,392);
+    x.fillStyle='#2c2a4a';sigdir(x,deger||'—',428,84,'800',MONO);x.fillText(deger||'—',kx+36,490);
+  };
+  kutu(72,'KULLANICI ADI',o.kullanici);kutu(G-72-500,'ŞİFRE',o.sifre);
+  // alt yazı
+  x.fillStyle='#5b6b63';x.font='700 28px '+GOV;
+  const adres=/^https?:$/.test(location.protocol)?location.host:'';
+  x.fillText(adres?'Giriş: '+adres:'Şifreni kimseyle paylaşma.',72,640);
+  if(adres){x.textAlign='right';x.fillText('Şifreni kimseyle paylaşma.',G-72,640);x.textAlign='left';}
+  return cv;
+}
+async function kartIndir(o,sinif){
+  const cv=await kartCiz(o,sinif);
+  const blob=await new Promise(c=>cv.toBlob(c,'image/jpeg',0.92));
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='giris-karti-'+(o.kullanici||girisMetni(o.ad)||'ogrenci')+'.jpg';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
 function sifreKartlari(c){
   const g=el('div','kartlar');
   c.ogrenciler.forEach(o=>{const k=el('div','sifre-karti');k.append(el('b',null,o.ad),el('small',null,'Kullanıcı adı'),el('span','kb',o.kullanici||'—'),el('small',null,'Şifre'),el('span','kb',o.sifre||'—'));g.append(k);});
-  const ic=[el('h3',null,c.sinif+' giriş kartları'),el('p','soluk','Kesip öğrencilere dağıtabilirsiniz. Şifresini unutan öğrenciye buradan bakabilir, "Şifreyi yaz" ile kendiniz belirleyebilir ya da "Yeni şifre" ile rastgele verebilirsiniz.'),g];
+  const ic=[el('h3',null,c.sinif+' giriş kartları'),el('p','soluk','Kesip öğrencilere dağıtabilirsiniz. Şifresini unutan öğrenciye buradan bakabilirsiniz. Şifre değiştirmek ya da tek bir kartı JPG olarak indirmek için listede öğrencinin yanındaki ⋯ menüsünü kullanın.'),g];
   if(AYAR){const y=el('button','btn','Yazdır');y.onclick=()=>{const a=$('#yazdir-alani');a.innerHTML='';const h=el('h2',null,c.sinif+' — Okuma Günlüğüm giriş bilgileri');a.append(h,g.cloneNode(true));document.body.classList.add('yazdir');window.print();setTimeout(()=>document.body.classList.remove('yazdir'),500);};ic.splice(2,0,y);}
   modal(ic);
 }
