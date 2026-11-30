@@ -4622,10 +4622,10 @@ const DUZEYLER=['Gözlemlenmedi','Geliştirilmeli','Yeterli','Başarılı','Üst
 function sinifSeviyesi(ad){ const m=/\d/.exec(String(ad||'')); return m?Number(m[0]):1; }
 function uniteOzet(v,id){ const u=yUniteBul(id); let b=0,y=0; if(u&&v) u.seviyeler.forEach(function(_,i){ const x=v.seviye[id+'-'+i]; if(x){ b++; y+=x.y||0; } }); return {b:b,ort:b?y/b:0,n:u?u.seviyeler.length:15}; }
 function duzeyHesapla(v,sinif){
-  const sr=uniteOzet(v,'sira'), dg=uniteOzet(v,'dongu'), ks=uniteOzet(v,'kosul'), ha=uniteOzet(v,'hata'), ikinci=sinifSeviyesi(sinif)>=2;
+  const sr=uniteOzet(v,'sira'), dg=uniteOzet(v,'dongu'), ks=uniteOzet(v,'kosul'), ikinci=sinifSeviyesi(sinif)>=2;
   const toplam=v?Object.keys(v.seviye||{}).length:0;
   const yaz=function(o,ad){ return ad+' '+o.b+'/'+o.n+(o.b?' · '+o.ort.toFixed(1).replace('.',',')+'★':''); };
-  const gerekce=[yaz(sr,'Sıralama'),yaz(dg,'Döngü')].concat(ikinci?[yaz(ks,'Koşul'),yaz(ha,'Hata Ayıklama')]:[]).join(' · ');
+  const gerekce=[yaz(sr,'Sıralama'),yaz(dg,'Döngü')].concat(ikinci?[yaz(ks,'Koşul')]:[]).join(' · ');
   let d;
   if(!toplam) d=0;
   else if(!ikinci){                       // 1. sınıf kriterleri
@@ -4635,8 +4635,8 @@ function duzeyHesapla(v,sinif){
     else d=3;
   }else{                                  // 2. sınıf kriterleri
     if(sr.b<10) d=1;                                          // adım sıralamada desteğe ihtiyaç duyar
-    else if([sr,dg,ks,ha].every(function(o){ return o.b>=10&&o.ort>2.5; })) d=4;   // dört bölümde de 10+ seviye, 2,5★ üstü
     else if(sr.b<15||sr.ort<2.5||dg.b<10||dg.ort<2.2) d=2;    // sıralar; döngüde desteğe ihtiyaç duyar
+    else if(dg.b>=15&&dg.ort>2.7&&sr.ort>2.7&&ks.b>=12&&ks.ort>2.7) d=4;   // döngü + koşullu ifadeler
     else d=3;                                                 // blokları uygun seçer, örüntüyü (döngü) fark eder
   }
   return {d:d,ad:DUZEYLER[d],gerekce:toplam?gerekce:'Henüz seviye oynamadı'};
@@ -4648,7 +4648,7 @@ function duzeyKurallari(sinif){
     [1,'Sıralama bölümünde 10’dan az seviye geçmiş (adım sıralamada desteğe ihtiyaç duyuyor).'],
     [2,'Sıralama’da en az 10 seviye geçmiş; ama Başarılı şartlarını henüz karşılamıyor (döngü kullanımında desteğe ihtiyaç duyuyor).'],
     [3,'Sıralama’nın 15 seviyesinin hepsi (ortalama en az 2,5 yıldız) ve Döngüler’de en az 10 seviye (ortalama en az 2,2 yıldız) (blokları amacına uygun seçiyor, örüntüleri fark ediyor).'],
-    [4,'Sıralama, Döngüler, Koşullar ve Hata Ayıklama’nın her birinde en az 10 seviye geçmiş; dört bölümde de yıldız ortalaması 2,5’in üzerinde (örüntüyü döngüye alıyor, koşullu ifadeleri kullanıyor). “Arkadaşlarına destek olur” kısmını siz gözlemlersiniz.']
+    [4,'Sıralama ve Döngüler’in 15 seviyesinin hepsi, Koşullar’da en az 12 seviye; üç bölümde de yıldız ortalaması 2,7’nin üzerinde (örüntüyü döngüye alıyor, koşullu ifadeleri kullanıyor). “Arkadaşlarına destek olur” kısmını siz gözlemlersiniz.']
   ]:[
     [0,'Robotumu Yürüt’te hiç seviye geçmemiş.'],
     [1,'Sıralama bölümünde 5’ten az seviye geçmiş (adım sıralamada desteğe ihtiyaç duyuyor).'],
