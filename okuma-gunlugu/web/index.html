@@ -765,6 +765,7 @@ const Fb={
   async tRenameClass(pin,eski,yeni){await Fb.kopru('sinifAdDegistir',{eski,yeni});return Fb.tGetClasses();},
   async tDeleteClass(pin,sinif){await Fb.kopru('sinifSil',{sinif});return Fb.tGetClasses();},
   async tSetUsername(pin,id,kullanici){await Fb.kopru('kullaniciDegistir',{id,kullanici});return Fb.tGetClasses();},
+  async tSetPassword(pin,id,sifre){await Fb.kopru('sifreDegistir',{id,sifre});return Fb.tGetClasses();},
   async tSetTeacherName(pin,imza){await Fb.kopru('imzaKaydet',{imza});return{ok:true};},
   async aSchool(){
     const{F,db}=await fbHazir();
@@ -1434,23 +1435,26 @@ function sinifBloklariCiz(){
     c.ogrenciler.forEach(o=>{
       const r=el('div','ogr-satir');r.append(el('span','ad',o.ad),bilgiEl('kullanıcı',o.kullanici),bilgiEl('şifre',o.sifre));
       const yb=el('button','btn ikincil kucuk','Yeni şifre');yb.onclick=async()=>{yb.disabled=true;try{await listeIslem('tResetPassword',o.id);}catch(e){yb.disabled=false;yb.textContent=e.message;}};
-      const kb=el('button','btn ikincil kucuk','Kullanıcı adı');kb.onclick=()=>kullaniciDuzenle(o,r);
-      const bb=el('div','butonlar');bb.append(yb,kb,onayButon('Çıkar','Emin misiniz?',()=>listeIslem('tRemoveStudent',o.id)));
+      const sb=el('button','btn ikincil kucuk','Şifreyi yaz');sb.onclick=()=>alanDuzenle(o,r,'sifre');
+      const kb=el('button','btn ikincil kucuk','Kullanıcı adı');kb.onclick=()=>alanDuzenle(o,r,'kullanici');
+      const bb=el('div','butonlar');bb.append(sb,yb,kb,onayButon('Çıkar','Emin misiniz?',()=>listeIslem('tRemoveStudent',o.id)));
       r.append(bb);b.append(r);
     });
     k.append(b);
   });
 }
-function kullaniciDuzenle(o,satir){
-  const f=el('form','ogr-satir');const i=el('input');i.value=o.kullanici||'';i.id='yeni-kullanici';i.maxLength=20;i.style.maxWidth='220px';
-  i.setAttribute('autocapitalize','none');i.setAttribute('spellcheck','false');i.setAttribute('aria-label',o.ad+' için yeni kullanıcı adı');
+// Öğretmen kullanıcı adını ya da şifreyi elle yazar. Şifre de girişteki gibi sadeleştirilir (küçük harf, Türkçe harfsiz).
+function alanDuzenle(o,satir,tur){
+  const sifreMi=tur==='sifre',en=sifreMi?6:3;
+  const f=el('form','ogr-satir');const i=el('input');i.value=(sifreMi?o.sifre:o.kullanici)||'';i.id=sifreMi?'yeni-sifre':'yeni-kullanici';i.maxLength=20;i.style.maxWidth='220px';
+  i.setAttribute('autocapitalize','none');i.setAttribute('spellcheck','false');i.setAttribute('autocomplete','off');i.setAttribute('aria-label',o.ad+' için yeni '+(sifreMi?'şifre':'kullanıcı adı'));
   i.addEventListener('input',()=>{const v=girisMetni(i.value);if(v!==i.value)i.value=v;});
   const kay=el('button','btn kucuk','Kaydet');const ip=el('button','btn ikincil kucuk','Vazgeç');ip.type='button';ip.onclick=sinifBloklariCiz;
   const h=el('span','hata');
   f.append(el('span','ad',o.ad),i,kay,ip,h);
   f.onsubmit=async e=>{e.preventDefault();const v=girisMetni(i.value);
-    if(!/^[a-z0-9._-]{3,20}$/.test(v)){h.textContent='3-20 harf ya da rakam olmalı.';return;}
-    kay.disabled=true;try{await listeIslem('tSetUsername',o.id,v);}catch(err){kay.disabled=false;h.textContent=err.message;}};
+    if(v.length<en||v.length>20||!/^[a-z0-9._-]+$/.test(v)){h.textContent=en+'-20 harf ya da rakam olmalı.';return;}
+    kay.disabled=true;try{await listeIslem(sifreMi?'tSetPassword':'tSetUsername',o.id,v);}catch(err){kay.disabled=false;h.textContent=err.message;}};
   satir.replaceWith(f);i.focus();i.select();
 }
 function adDegistir(eski,bas){
@@ -1471,7 +1475,7 @@ $('#ekle-form').addEventListener('submit',async e=>{
 function sifreKartlari(c){
   const g=el('div','kartlar');
   c.ogrenciler.forEach(o=>{const k=el('div','sifre-karti');k.append(el('b',null,o.ad),el('small',null,'Kullanıcı adı'),el('span','kb',o.kullanici||'—'),el('small',null,'Şifre'),el('span','kb',o.sifre||'—'));g.append(k);});
-  const ic=[el('h3',null,c.sinif+' giriş kartları'),el('p','soluk','Kesip öğrencilere dağıtabilirsiniz. Şifresini unutan öğrenciye buradan bakabilir ya da "Yeni şifre" verebilirsiniz.'),g];
+  const ic=[el('h3',null,c.sinif+' giriş kartları'),el('p','soluk','Kesip öğrencilere dağıtabilirsiniz. Şifresini unutan öğrenciye buradan bakabilir, "Şifreyi yaz" ile kendiniz belirleyebilir ya da "Yeni şifre" ile rastgele verebilirsiniz.'),g];
   if(AYAR){const y=el('button','btn','Yazdır');y.onclick=()=>{const a=$('#yazdir-alani');a.innerHTML='';const h=el('h2',null,c.sinif+' — Okuma Günlüğüm giriş bilgileri');a.append(h,g.cloneNode(true));document.body.classList.add('yazdir');window.print();setTimeout(()=>document.body.classList.remove('yazdir'),500);};ic.splice(2,0,y);}
   modal(ic);
 }
@@ -1567,6 +1571,7 @@ const Mock=(()=>{
     tResetPassword:(p,id)=>{const o=og.find(x=>x.id===id);if(o)o.sifre=rs();return cls();},
     tRenameClass:(p,e,y)=>{if(e!==y&&siniflar.some(x=>x.ad===y))throw new Error('"'+y+'" adında bir sınıf zaten var.');sinifBul(e).ad=y;og.forEach(o=>{if(o.sinif===e)o.sinif=y;});return cls();},
     tDeleteClass:(p,s)=>{const i=siniflar.findIndex(x=>x.ad===s);if(i>=0)siniflar.splice(i,1);for(let j=og.length-1;j>=0;j--)if(og[j].sinif===s)og.splice(j,1);return cls();},
+    tSetPassword:(p,id,v)=>{const o=og.find(x=>x.id===id);if(o)o.sifre=v;return cls();},
     tSetUsername:(p,id,k)=>{if(og.some(o=>o.kullanici===k&&o.id!==id))throw new Error('"'+k+'" kullanıcı adı başka bir öğrencide var.');const o=og.find(x=>x.id===id);if(o)o.kullanici=k;return cls();},
     tClassData:(p,s)=>{const o=og.filter(x=>x.sinif===s).sort((a,b)=>tr(a.ad,b.ad));const ids=new Set(o.map(x=>x.id));
       return{bugun:T(),ogrenciler:o.map(x=>({id:x.id,ad:x.ad})),okumalar:ok.filter(r=>ids.has(r.ogrenciId)).sort((a,b)=>a.tarih.localeCompare(b.tarih)).map(r=>[r.tarih,r.ogrenciId,r.sayfa,r.kitap,r.bitti,r.anl])};},

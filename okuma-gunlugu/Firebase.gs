@@ -189,6 +189,20 @@ const ISLEMLER = {
     fsYaz_(sinifListesiYaz_(sinif));
   },
 
+  sifreDegistir: (kim, g) => {
+    const o = fsAl_('ogrenciler/' + kimlikTemizle_(g.id));
+    if (!o) throw new Error('Öğrenci bulunamadı.');
+    const sinif = fsAl_('siniflar/' + o.sinifId);
+    if (!sinif) throw new Error('Sınıf bulunamadı.');
+    yetki_(kim, sinif);
+    const sifre = girisMetni_(g.sifre);  // giriş ekranı da şifreyi böyle sadeleştirir
+    if (!/^[a-z0-9._-]{6,20}$/.test(sifre)) throw new Error('Şifre 6-20 karakter olmalı; harf, rakam, nokta ya da tire kullanın.');
+    authGuncelle_(o._id, sifre);
+    sinif.ogrenciler.forEach(x => { if (x.id === o._id) x.sifre = sifre; });
+    fsYaz_(sinifListesiYaz_(sinif));
+    return { sifre: sifre };
+  },
+
   sinifAdDegistir: (kim, g) => {
     const sinif = sinifBul_(nfc_(g.eski));
     if (!sinif) throw new Error('Sınıf bulunamadı.');
