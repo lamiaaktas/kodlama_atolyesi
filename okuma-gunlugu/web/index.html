@@ -595,8 +595,8 @@ body[data-mod="cocuk"]{
       <form class="kart form" id="ekle-form" novalidate>
         <h2>Sınıfa öğrenci ekle</h2>
         <div><label class="etiket" for="ek-sinif">Sınıf adı</label><input id="ek-sinif" placeholder="Örn. 4-A" maxlength="30" list="sinif-oneri"><datalist id="sinif-oneri"></datalist></div>
-        <div><label class="etiket" for="ek-adlar">Öğrenci adları (her satıra bir öğrenci)</label><textarea id="ek-adlar" placeholder="Ada Yılmaz&#10;Can Demir&#10;..."></textarea>
-          <div class="ipucu"><span>E-okul listesinden kopyalayıp yapıştırabilirsiniz. Her öğrenciye kendiliğinden bir kullanıcı adı (ör. aysey) ve şifre (ör. kedi47) verilir. Yeni bir sınıf adı yazarsanız sınıf açılır.</span></div></div>
+        <div><label class="etiket" for="ek-adlar">Öğrenci adları (her satıra bir öğrenci)</label><textarea id="ek-adlar" placeholder="Ada Yılmaz&#10;Can Demir, cand&#10;Elif Su, elifsu, gunes12&#10;..."></textarea>
+          <div class="ipucu"><span>Yalnızca adı yazarsanız kullanıcı adı (ör. aysey) ve şifre (ör. kedi47) kendiliğinden verilir. Kendiniz seçmek isterseniz adın yanına virgülle yazın: <b>Ad Soyad, kullanıcıadı</b> ya da <b>Ad Soyad, kullanıcıadı, şifre</b>. Kullanıcı adı en az 3, şifre en az 6 karakter olmalı. Yeni bir sınıf adı yazarsanız sınıf açılır.</span></div></div>
         <p class="hata" id="ek-hata"></p>
         <button class="btn" type="submit">Öğrencileri ekle</button>
       </form>
@@ -1468,10 +1468,24 @@ $('#ekle-form').addEventListener('submit',async e=>{
   const s=nfc($('#ek-sinif').value).trim(),a=nfc($('#ek-adlar').value);
   if(!s){h.textContent='Sınıf adını yazın.';return;}
   if(!a.trim()){h.textContent='En az bir öğrenci adı yazın.';return;}
+  const hatalar=[];satirlariCoz(a,hatalar);if(hatalar.length){h.textContent=hatalar.join(' ');return;}
   try{await listeIslem('tAddStudents',s,a);$('#ek-adlar').value='';
     const c=S.siniflar.find(x=>x.sinif===s);h.style.color='var(--yaprak)';h.textContent=s+' sınıfında artık '+(c?c.ogrenciler.length:0)+' öğrenci var.';setTimeout(()=>{h.textContent='';h.style.color='';},4000);}
   catch(err){h.textContent=err.message;}
 });
+// "Ad Soyad[, kullanıcıadı[, şifre]]" satırlarını çözer (köprüdeki ogrenciSatirlari_ ile aynı kurallar)
+function satirlariCoz(metin,hatalar){
+  const sonuc=[];
+  String(metin||'').split(/\r?\n/).forEach((satir,i)=>{
+    const p=nfc(satir).replace(/^\s*\d+[.)-]?\s*/,'').split(/[,;]/).map(x=>x.trim());const ad=(p[0]||'').slice(0,60);
+    if(!ad){if(p.some(Boolean))hatalar.push((i+1)+'. satırda ad yok.');return;}
+    const o={ad};
+    if(p[1]){o.kullanici=girisMetni(p[1]);if(!/^[a-z0-9._-]{3,20}$/.test(o.kullanici))hatalar.push((i+1)+'. satır ('+ad+'): kullanıcı adı 3-20 harf ya da rakam olmalı.');}
+    if(p[2]){o.sifre=girisMetni(p[2]);if(!/^[a-z0-9._-]{6,20}$/.test(o.sifre))hatalar.push((i+1)+'. satır ('+ad+'): şifre 6-20 harf ya da rakam olmalı.');}
+    sonuc.push(o);
+  });
+  return sonuc;
+}
 function sifreKartlari(c){
   const g=el('div','kartlar');
   c.ogrenciler.forEach(o=>{const k=el('div','sifre-karti');k.append(el('b',null,o.ad),el('small',null,'Kullanıcı adı'),el('span','kb',o.kullanici||'—'),el('small',null,'Şifre'),el('span','kb',o.sifre||'—'));g.append(k);});
@@ -1565,8 +1579,11 @@ const Mock=(()=>{
     teacherLogout:()=>null,
     tGetClasses:()=>cls(),
     tAddStudents:(p,s,t)=>{let sn=siniflar.find(x=>x.ad===s);if(!sn){sn={ad:s,ogretmen:BEN};siniflar.push(sn);}
-      const var_=new Set(og.filter(o=>o.sinif===s).map(o=>o.ad.toLocaleLowerCase('tr')));
-      t.split(/\r?\n/).map(x=>x.replace(/^\s*\d+[.)-]?\s*/,'').trim()).filter(Boolean).forEach(a=>{if(var_.has(a.toLocaleLowerCase('tr')))return;var_.add(a.toLocaleLowerCase('tr'));og.push({id:'o'+(++n),sinif:s,ad:a,kullanici:kAdi(a),sifre:rs()});});return cls();},
+      const var_=new Set(og.filter(o=>o.sinif===s).map(o=>o.ad.toLocaleLowerCase('tr')));const hata=[];
+      const yeni=satirlariCoz(t,hata).filter(o=>{const k=o.ad.toLocaleLowerCase('tr');if(var_.has(k))return false;var_.add(k);return true;});
+      const kul=new Set(og.map(o=>o.kullanici));yeni.forEach(o=>{if(o.kullanici&&kul.has(o.kullanici))hata.push('"'+o.kullanici+'" kullanıcı adı okulda başka bir öğrencide var ('+o.ad+').');if(o.kullanici)kul.add(o.kullanici);});
+      if(hata.length)throw new Error(hata.join(' ')+' Hiçbir öğrenci eklenmedi; düzeltip tekrar deneyin.');
+      yeni.forEach(o=>og.push({id:'o'+(++n),sinif:s,ad:o.ad,kullanici:o.kullanici||kAdi(o.ad),sifre:o.sifre||rs()}));return cls();},
     tRemoveStudent:(p,id)=>{const i=og.findIndex(o=>o.id===id);if(i>=0)og.splice(i,1);return cls();},
     tResetPassword:(p,id)=>{const o=og.find(x=>x.id===id);if(o)o.sifre=rs();return cls();},
     tRenameClass:(p,e,y)=>{if(e!==y&&siniflar.some(x=>x.ad===y))throw new Error('"'+y+'" adında bir sınıf zaten var.');sinifBul(e).ad=y;og.forEach(o=>{if(o.sinif===e)o.sinif=y;});return cls();},

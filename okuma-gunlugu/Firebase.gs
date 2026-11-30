@@ -153,13 +153,13 @@ const ISLEMLER = {
   ogrenciEkle: (kim, g) => {
     const ad = nfc_(g.sinif).slice(0, 30);
     if (!ad) throw new Error('Sınıf adı boş olamaz.');
-    const adlar = String(g.adlar || '').split(/\r?\n/).map(x => nfc_(x).replace(/^\d+[.)-]?\s*/, '')).filter(Boolean);
-    if (!adlar.length) throw new Error('En az bir öğrenci adı yazın.');
-    if (adlar.length > 60) throw new Error('Bir seferde en fazla 60 öğrenci eklenebilir.');
+    const girisler = ogrenciSatirlari_(g.adlar);
+    if (!girisler.length) throw new Error('En az bir öğrenci adı yazın.');
+    if (girisler.length > 60) throw new Error('Bir seferde en fazla 60 öğrenci eklenebilir.');
     let sinif = sinifBul_(ad);
     if (sinif) yetki_(kim, sinif);
     else sinif = sinifOlustur_(ad, kim.eposta);
-    const eklenen = ogrencileriEkle_(sinif, adlar);
+    const eklenen = ogrencileriEkle_(sinif, girisler);
     return { eklenen: eklenen.length };
   },
 
@@ -390,19 +390,52 @@ function sinifListesiYaz_(sinif) {
   ];
 }
 
-/** Yeni adları sınıfa ekler; aynı adlı öğrenci varsa atlar. Eklenenleri döndürür. */
-function ogrencileriEkle_(sinif, adlar, eskiKayitlar) {
+/**
+ * Öğretmenin yazdığı listeyi çözer. Her satır: "Ad Soyad" ya da "Ad Soyad, kullanıcıadı" ya da
+ * "Ad Soyad, kullanıcıadı, şifre". Başındaki sıra numarası atılır. Hatalı satır varsa hiçbirini eklemeden hata verir.
+ */
+function ogrenciSatirlari_(metin) {
+  const sonuc = [], hatalar = [];
+  String(metin || '').split(/\r?\n/).forEach((satir, i) => {
+    const p = nfc_(satir).replace(/^\d+[.)-]?\s*/, '').split(/[,;]/).map(x => x.trim());
+    const ad = (p[0] || '').slice(0, 60);
+    if (!ad) { if (p.some(Boolean)) hatalar.push((i + 1) + '. satırda ad yok.'); return; }
+    const o = { ad: ad, satir: i + 1 };
+    if (p[1]) {
+      o.kullanici = girisMetni_(p[1]);
+      if (!KULLANICI_KALIBI.test(o.kullanici)) hatalar.push((i + 1) + '. satır (' + ad + '): kullanıcı adı 3-20 harf ya da rakam olmalı.');
+    }
+    if (p[2]) {
+      o.sifre = girisMetni_(p[2]);
+      if (!/^[a-z0-9._-]{6,20}$/.test(o.sifre)) hatalar.push((i + 1) + '. satır (' + ad + '): şifre 6-20 harf ya da rakam olmalı.');
+    }
+    sonuc.push(o);
+  });
+  if (hatalar.length) throw new Error(hatalar.join(' '));
+  return sonuc;
+}
+
+/** Yeni öğrencileri sınıfa ekler; aynı adlı öğrenci varsa atlar. Eklenenleri döndürür. */
+function ogrencileriEkle_(sinif, girisler) {
   sinif.ogrenciler = sinif.ogrenciler || [];
   const adSet = new Set(sinif.ogrenciler.map(x => x.ad.toLocaleLowerCase('tr')));
   const kullanilan = tumKullanicilar_();
-  const eklenen = [];
-  adlar.forEach(ad => {
-    ad = ad.slice(0, 60);
-    const k = ad.toLocaleLowerCase('tr');
-    if (adSet.has(k)) return;
+  const secilen = [];
+  girisler = girisler.filter(o => {
+    const k = o.ad.toLocaleLowerCase('tr');
+    if (adSet.has(k)) return false;
     adSet.add(k);
-    eklenen.push({ id: yeniKimlik_(), ad: ad, kullanici: kullaniciUret_(ad, kullanilan), sifre: sifreUret_() });
+    return true;
   });
+  // önce öğretmenin seçtiği kullanıcı adlarını ayır, sonra diğerlerine kendiliğinden ver
+  const hatalar = [];
+  girisler.forEach(o => {
+    if (!o.kullanici) return;
+    if (kullanilan.has(o.kullanici)) hatalar.push('"' + o.kullanici + '" kullanıcı adı okulda başka bir öğrencide var (' + o.ad + ').');
+    kullanilan.add(o.kullanici);
+  });
+  if (hatalar.length) throw new Error(hatalar.join(' ') + ' Hiçbir öğrenci eklenmedi; düzeltip tekrar deneyin.');
+  const eklenen = girisler.map(o => ({ id: yeniKimlik_(), ad: o.ad, kullanici: o.kullanici || kullaniciUret_(o.ad, kullanilan), sifre: o.sifre || sifreUret_() }));
   eklenen.forEach(o => authOlustur_(o.id, o.kullanici, o.sifre, o.ad));
   sinif.ogrenciler = sinif.ogrenciler.concat(eklenen);
   const yazilar = sinifListesiYaz_(sinif);
