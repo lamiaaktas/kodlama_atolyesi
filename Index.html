@@ -4635,8 +4635,8 @@ function duzeyHesapla(v,sinif){
     else d=3;
   }else{                                  // 2. sınıf kriterleri
     if(sr.b<10) d=1;                                          // adım sıralamada desteğe ihtiyaç duyar
-    else if(sr.ort<2||dg.b<5||dg.ort<2) d=2;                  // sıralar; döngüde desteğe ihtiyaç duyar
-    else if(sr.ort>2.5&&dg.b>=10&&dg.ort>2.5&&ks.b>=10&&ks.ort>2.5) d=4;   // döngü + koşullu ifadeler
+    else if(sr.b<15||sr.ort<2.5||dg.b<10||dg.ort<2.2) d=2;    // sıralar; döngüde desteğe ihtiyaç duyar
+    else if(dg.b>=15&&dg.ort>2.7&&sr.ort>2.7&&ks.b>=12&&ks.ort>2.7) d=4;   // döngü + koşullu ifadeler
     else d=3;                                                 // blokları uygun seçer, örüntüyü (döngü) fark eder
   }
   return {d:d,ad:DUZEYLER[d],gerekce:toplam?gerekce:'Henüz seviye oynamadı'};
@@ -4646,9 +4646,9 @@ function duzeyKurallari(sinif){
   const ul=el('ul'); (ikinci?[
     [0,'Robotumu Yürüt’te hiç seviye geçmemiş.'],
     [1,'Sıralama bölümünde 10’dan az seviye geçmiş (adım sıralamada desteğe ihtiyaç duyuyor).'],
-    [2,'Sıralama’da en az 10 seviye geçmiş; ancak Döngüler’de 5’ten az seviye geçmiş ya da yıldız ortalaması 2’nin altında (döngü kullanımında desteğe ihtiyaç duyuyor).'],
-    [3,'Sıralama’da en az 10, Döngüler’de en az 5 seviye; ikisinde de ortalama en az 2 yıldız (blokları amacına uygun seçiyor, örüntüleri fark ediyor).'],
-    [4,'Sıralama, Döngüler ve Koşullar’ın her birinde en az 10 seviye; üçünün de yıldız ortalaması 2,5’in üzerinde (örüntüyü döngüye alıyor, koşullu ifadeleri kullanıyor). “Arkadaşlarına destek olur” kısmını siz gözlemlersiniz.']
+    [2,'Sıralama’da en az 10 seviye geçmiş; ama Başarılı şartlarını henüz karşılamıyor (döngü kullanımında desteğe ihtiyaç duyuyor).'],
+    [3,'Sıralama’nın 15 seviyesinin hepsi (ortalama en az 2,5 yıldız) ve Döngüler’de en az 10 seviye (ortalama en az 2,2 yıldız) (blokları amacına uygun seçiyor, örüntüleri fark ediyor).'],
+    [4,'Sıralama ve Döngüler’in 15 seviyesinin hepsi, Koşullar’da en az 12 seviye; üç bölümde de yıldız ortalaması 2,7’nin üzerinde (örüntüyü döngüye alıyor, koşullu ifadeleri kullanıyor). “Arkadaşlarına destek olur” kısmını siz gözlemlersiniz.']
   ]:[
     [0,'Robotumu Yürüt’te hiç seviye geçmemiş.'],
     [1,'Sıralama bölümünde 5’ten az seviye geçmiş (adım sıralamada desteğe ihtiyaç duyuyor).'],
