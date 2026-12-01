@@ -543,6 +543,36 @@ function etkinlikKaydet(sifre, sinif, durum) {
   }
 }
 
+/* ---------- karne düzeyi kuralları (Robotumu Yürüt) ---------- */
+
+/* Kayıtlı kurallar; hiç kaydedilmediyse null (sayfa varsayılanları kullanır). */
+function duzeyKurallari(sifre) {
+  sifreKontrol_(sifre);
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DUZEY_KURAL') || 'null'); } catch (e) { return null; }
+}
+
+/* kurallar: { "1": { Y: { sira: [5, 0] }, B: {...}, U: {...} }, "2": {...} } — null gönderilirse varsayılana döner. */
+function duzeyKurallariKaydet(sifre, kurallar) {
+  sifreKontrol_(sifre);
+  const p = PropertiesService.getScriptProperties();
+  if (!kurallar) { p.deleteProperty('DUZEY_KURAL'); return null; }
+  const temiz = {};
+  ['1', '2', '3', '4'].forEach(function (g) {
+    const k = kurallar[g]; if (!k) return;
+    temiz[g] = {};
+    ['Y', 'B', 'U'].forEach(function (d) {
+      temiz[g][d] = {};
+      Object.keys(k[d] || {}).forEach(function (id) {
+        const u = String(id).replace(/[^\w-]/g, '').slice(0, 20), x = k[d][id] || [];
+        const m = Math.max(0, Math.min(50, Math.round(Number(x[0]) || 0))), o = Math.max(0, Math.min(3, Math.round((Number(x[1]) || 0) * 10) / 10));
+        if (u && (m || o)) temiz[g][d][u] = [m, o];
+      });
+    });
+  });
+  p.setProperty('DUZEY_KURAL', JSON.stringify(temiz));
+  return temiz;
+}
+
 /* ---------- öğretmen ---------- */
 
 function ogretmenGiris(sifre) {

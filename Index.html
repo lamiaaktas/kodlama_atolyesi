@@ -819,6 +819,22 @@ body.y-oynuyor .y-pk,body.y-oynuyor .y-sil,body.y-oynuyor .y-dongu-bas,body.y-oy
 .duzey.d4{background:#e8e2fb;color:#5b3fb0;border-color:#cfc3f5}
 .sira-tablo td.sira-dz{text-align:left}
 .sira-dz small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px;white-space:nowrap}
+.duzey-ayar{background:#fff;border:2px solid var(--cizgi);border-radius:16px;padding:14px 16px;display:grid;gap:12px}
+.duzey-ayar h3{margin:0;font-size:17px}
+.duzey-ayar .da-sinif{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.duzey-ayar .da-sinif button{border:2px solid var(--cizgi);background:#fff;border-radius:999px;padding:6px 14px;font-weight:800;cursor:pointer;font-family:inherit}
+.duzey-ayar .da-sinif button[aria-pressed="true"]{background:#2a2d34;border-color:#2a2d34;color:#fff}
+.duzey-ayar .da-kap{overflow-x:auto}
+.duzey-ayar table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+.duzey-ayar th{font-size:13px;text-align:center;padding:6px 4px;border-bottom:2px solid var(--cizgi)}
+.duzey-ayar th:first-child{text-align:left}
+.duzey-ayar td{padding:8px 4px;border-bottom:1px solid var(--cizgi);text-align:center;vertical-align:middle}
+.duzey-ayar td:first-child{text-align:left}
+.da-hucre{display:inline-grid;grid-template-columns:auto 58px;gap:4px 6px;align-items:center;font-size:12px;color:var(--muted);font-weight:700}
+.da-hucre input{width:58px;padding:5px 6px;border:2px solid var(--cizgi);border-radius:8px;font:inherit;font-size:14px;font-weight:800;color:#2a2d34;text-align:center}
+.da-hucre input.bos{color:#b9b2a7}
+.da-alt{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.da-alt .not{flex:1;min-width:220px;margin:0;font-size:13px;color:var(--muted)}
 .duzey-acikla{background:#fff;border:2px solid var(--cizgi);border-radius:14px;padding:10px 14px;font-size:14px}
 .duzey-acikla summary{cursor:pointer;font-weight:800}
 .duzey-acikla ul{margin:8px 0 2px;padding-left:4px;list-style:none;display:grid;gap:6px}
@@ -2260,10 +2276,12 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
       <div class="filtre">
         <label for="sSinif">Sınıf<select id="sSinif"></select></label>
         <button class="cb beyaz k" id="sYenile">Yenile</button>
+        <button class="cb beyaz k" id="sAyarBtn" title="Düzeylerin seviye ve yıldız şartlarını değiştirin">⚙ Kuralları ayarla</button>
         <button class="cb beyaz k" id="sKopya" title="Düzeyleri sınıf listesi sırasıyla kopyalar; karne tablosundaki sütuna yapıştırabilirsiniz">Düzeyleri kopyala</button>
       </div>
       <div class="sira-uniteler" id="sUniteler" role="group" aria-label="Bölüm"></div>
       <p class="not">Robotumu Yürüt'te öğrenciler toplam yıldıza göre sıralanır. Eşitlikte daha çok seviye geçen, o da eşitse daha kısa sürede çözen öne geçer. Bir bölüme dokunursanız sıralama o bölüme göre yapılır.</p>
+      <div id="sAyar" class="duzey-ayar" hidden></div>
       <div id="sTablo"></div>
       <details class="duzey-acikla" id="sAcikla"><summary>“Algoritmik düşünme” düzeyi nasıl hesaplanıyor?</summary><div id="sKural"></div></details>
     </div>
@@ -3538,6 +3556,8 @@ const DEMO=(function(){
     pdfGonder:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return {tamam:true,demo:true}; },
     etkinlikDurumu:function(s){ return (ls('kat3:demo:etk')||{})[s]||{}; },
     etkinlikleriGetir:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:etk')||{}; },
+    duzeyKurallari:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:duzey')||null; },
+    duzeyKurallariKaydet:function(sf,k){ if(sf!=='1234') throw new Error('Şifre yanlış.'); ls('kat3:demo:duzey',k); return k; },
     etkinlikKaydet:function(sf,s,d){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:etk')||{}; h[s]=Object.assign(h[s]||{},d); ls('kat3:demo:etk',h); return h; }
   };
 })();
@@ -4611,7 +4631,8 @@ function siraUniteCiz(){ const k=$('sUniteler'); k.innerHTML='';
     b.innerHTML=(u.id?'<span class="sira-ub-res">'+yUniteSVG(u.id)+'</span>':'')+'<span>'+u.ad+'</span>'; b.onclick=function(){ SIRA.unite=u.id; siraUniteCiz(); siraCiz(); }; k.appendChild(b); }); }
 async function siraYukle(){
   const t=$('sTablo'), sinif=$('sSinif').value; SIRA.sinif=sinif; t.innerHTML='<span class="spin"></span>';
-  duzeyKurallari(sinif);
+  await kurallariYukle(); duzeyKurallari(sinif);
+  if(!$('sAyar').hidden){ SIRA.ayarSinif=sinifKademe(sinif); kuralAyarCiz(); }
   try{ SIRA.veri=await sunucu('yuruSiralama',S.sifre,sinif); if(SIRA.sinif!==sinif) return; siraCiz(); }
   catch(e){ t.innerHTML=''; const m=hataMetni(e); t.appendChild(el('div','bos',/yuruSiralama/.test(m)?'Bu bölümün çalışması için Apps Script\'teki Code.gs güncellenmeli ve yeni sürüm dağıtılmalı.':m)); }
 }
@@ -4621,44 +4642,103 @@ function siraOzet(v,u){ let y=0,b=0,sn=0,d=0; (u?[u]:Y_UNITE).forEach(function(u
 const DUZEYLER=['Gözlemlenmedi','Geliştirilmeli','Yeterli','Başarılı','Üstün'];
 function sinifSeviyesi(ad){ const m=/\d/.exec(String(ad||'')); return m?Number(m[0]):1; }
 function uniteOzet(v,id){ const u=yUniteBul(id); let b=0,y=0; if(u&&v) u.seviyeler.forEach(function(_,i){ const x=v.seviye[id+'-'+i]; if(x){ b++; y+=x.y||0; } }); return {b:b,ort:b?y/b:0,n:u?u.seviyeler.length:15}; }
+/* Varsayılan kurallar: her düzey için bölüm başına [en az geçilen seviye, en az yıldız ortalaması]. 0 = şart yok.
+   Düzeyler merdiven gibidir: üst düzey, alttakilerin şartlarını da sağlamalıdır. */
+function yz(t,c,m){ const e=el(t,c); e.textContent=m; return e; }
+const DUZEY_VARS={
+  '1':{Y:{sira:[5,0]},B:{sira:[10,2],dongu:[5,0]},U:{sira:[10,2.6],dongu:[10,2.6],kosul:[5,2.6]}},
+  '2':{Y:{sira:[10,0],dongu:[5,0]},B:{sira:[15,2.5],dongu:[10,2.5]},U:{sira:[15,2.8],dongu:[15,2.8],kosul:[12,2.8]}}
+};
+DUZEY_VARS['3']=JSON.parse(JSON.stringify(DUZEY_VARS['2'])); DUZEY_VARS['4']=JSON.parse(JSON.stringify(DUZEY_VARS['2']));
+const DUZEY_KOD={Y:2,B:3,U:4};
+function sinifKademe(sinif){ return String(Math.min(4,Math.max(1,sinifSeviyesi(sinif)))); }
+function kademeKurali(g){ return (SIRA.kural&&SIRA.kural[g])||DUZEY_VARS[g]; }
+function sartTamam(sart,oz){ return Object.keys(sart||{}).every(function(id){ const x=sart[id]||[], m=Number(x[0])||0, a=Number(x[1])||0, o=oz[id];
+  if(!o) return true; if(m>0&&o.b<m) return false; if(a>0&&(!o.b||o.ort<a-1e-9)) return false; return true; }); }
+function kuralBolumleri(k){ const ids=[]; ['Y','B','U'].forEach(function(d){ Object.keys(k[d]||{}).forEach(function(id){ const x=k[d][id]; if(((x[0]||0)>0||(x[1]||0)>0)&&ids.indexOf(id)<0) ids.push(id); }); });
+  return Y_UNITE.filter(function(u){ return ids.indexOf(u.id)>=0; }).map(function(u){ return u.id; }); }
 function duzeyHesapla(v,sinif){
-  const sr=uniteOzet(v,'sira'), dg=uniteOzet(v,'dongu'), ks=uniteOzet(v,'kosul'), ikinci=sinifSeviyesi(sinif)>=2;
+  const k=kademeKurali(sinifKademe(sinif)), oz={};
+  Y_UNITE.forEach(function(u){ oz[u.id]=uniteOzet(v,u.id); });
   const toplam=v?Object.keys(v.seviye||{}).length:0;
-  const yaz=function(o,ad){ return ad+' '+o.b+'/'+o.n+(o.b?' · '+o.ort.toFixed(1).replace('.',',')+'★':''); };
-  const gerekce=[yaz(sr,'Sıralama'),yaz(dg,'Döngü'),yaz(ks,'Koşul')].join(' · ');
-  let d;
-  if(!toplam) d=0;
-  else if(!ikinci){                       // 1. sınıf kriterleri
-    if(sr.b<5) d=1;
-    else if(sr.b<10||sr.ort<2||dg.b<5) d=2;
-    else if(sr.ort>2.5&&dg.b>=10&&dg.ort>2.5&&ks.b>=5&&ks.ort>2.5) d=4;
-    else d=3;
-  }else{                                  // 2. sınıf kriterleri
-    if(sr.b<10||dg.b<5) d=1;                                  // adım sıralamada / döngüde desteğe ihtiyaç duyar
-    else if(sr.b<15||sr.ort<2.5||dg.b<10||dg.ort<2.5) d=2;    // sıralar; döngüde desteğe ihtiyaç duyar
-    else if(dg.b>=15&&dg.ort>2.7&&sr.ort>2.7&&ks.b>=12&&ks.ort>2.7) d=4;   // döngü + koşullu ifadeler
-    else d=3;                                                 // blokları uygun seçer, örüntüyü (döngü) fark eder
-  }
-  return {d:d,ad:DUZEYLER[d],gerekce:toplam?gerekce:'Henüz seviye oynamadı'};
+  const yaz=function(id){ const o=oz[id], u=yUniteBul(id); return u.ad.replace('ler','').replace('lar','')+' '+o.b+'/'+o.n+(o.b?' · '+o.ort.toFixed(1).replace('.',',')+'★':''); };
+  let ids=kuralBolumleri(k); if(!ids.length) ids=['sira'];
+  let d=0;
+  if(toplam){ d=1; if(sartTamam(k.Y,oz)){ d=2; if(sartTamam(k.B,oz)){ d=3; if(sartTamam(k.U,oz)) d=4; } } }
+  return {d:d,ad:DUZEYLER[d],gerekce:toplam?ids.map(yaz).join(' · '):'Henüz seviye oynamadı'};
+}
+function sayi(x){ return String(x).replace('.',','); }
+function sartMetni(sart){
+  const p=[]; Y_UNITE.forEach(function(u){ const x=sart&&sart[u.id]; if(!x) return; const m=x[0]||0, a=x[1]||0; if(!m&&!a) return;
+    const kalin=/[aıou][^aeıioöuü]*$/.test(u.ad), sert=/[çfhkpsşt]$/.test(u.ad);
+    p.push(u.ad+'’'+(sert?'t':'d')+(kalin?'a':'e')+' '+(m?'en az '+m+' seviye':'')+(m&&a?' (ortalama en az '+sayi(a)+'★)':a?'yıldız ortalaması en az '+sayi(a)+'★':'')); });
+  return p.length?p.join(', '):'Ek şart yok';
 }
 function duzeyKurallari(sinif){
-  const ikinci=sinifSeviyesi(sinif)>=2, k=$('sKural'); k.innerHTML='';
-  const ul=el('ul'); (ikinci?[
-    [0,'Robotumu Yürüt’te hiç seviye geçmemiş.'],
-    [1,'Sıralama’da 10’dan az seviye ve/veya Döngüler’de 5’ten az seviye geçmiş (adım sıralamada ve döngü kullanımında desteğe ihtiyaç duyuyor).'],
-    [2,'Sıralama’da en az 10, Döngüler’de en az 5 seviye geçmiş; ama Döngüler’in yıldız ortalaması 2,5’in altında ya da Başarılı şartlarını henüz karşılamıyor.'],
-    [3,'Sıralama’nın 15 seviyesinin hepsi ve Döngüler’de en az 10 seviye; ikisinde de ortalama en az 2,5 yıldız (blokları amacına uygun seçiyor, örüntüleri fark ediyor).'],
-    [4,'Sıralama ve Döngüler’in 15 seviyesinin hepsi, Koşullar’da en az 12 seviye; üç bölümde de yıldız ortalaması 2,7’nin üzerinde (örüntüyü döngüye alıyor, koşullu ifadeleri kullanıyor). “Arkadaşlarına destek olur” kısmını siz gözlemlersiniz.']
-  ]:[
-    [0,'Robotumu Yürüt’te hiç seviye geçmemiş.'],
-    [1,'Sıralama bölümünde 5’ten az seviye geçmiş (adım sıralamada desteğe ihtiyaç duyuyor).'],
-    [2,'Sıralama’da en az 5 seviye geçmiş, ama Döngüler’de 5 seviyeyi geçememiş (ya da Başarılı şartlarını henüz karşılamıyor).'],
-    [3,'Sıralama’da en az 10 seviye (ortalama en az 2 yıldız) ve Döngüler’de en az 5 seviye geçmiş (blokları amacına uygun seçip sıralıyor, örüntüleri fark ediyor).'],
-    [4,'Sıralama’da ve Döngüler’de en az 10’ar seviye, Koşullar’da en az 5 seviye geçmiş; üç bölümün de yıldız ortalaması 2,5’in üzerinde.']
-  ]).forEach(function(x){ const li=el('li'); li.appendChild(el('span','duzey d'+x[0],DUZEYLER[x[0]])); li.appendChild(el('span',null,x[1])); ul.appendChild(li); });
-  k.appendChild(el('p','not','Yıldızlar en kısa yolu bulup tüm yıldızları toplamayı gösterir. Bu bir öneridir; karneye yazmadan önce kendi gözleminizle karşılaştırın. '+(ikinci?'2. sınıf ve üstü':'1. sınıf')+' kriterleri kullanılıyor.'));
-  k.appendChild(ul);
+  const g=sinifKademe(sinif), k=kademeKurali(g), el2=$('sKural'); el2.innerHTML='';
+  const ul=el('ul');
+  [[0,'Robotumu Yürüt’te hiç seviye geçmemiş.'],
+   [1,'Yeterli şartlarını henüz karşılamıyor.'],
+   [2,sartMetni(k.Y)+'.'],
+   [3,sartMetni(k.B)+'; ayrıca Yeterli şartları.'],
+   [4,sartMetni(k.U)+'; ayrıca Başarılı ve Yeterli şartları.']
+  ].forEach(function(x){ const li=el('li'); li.appendChild(el('span','duzey d'+x[0],DUZEYLER[x[0]])); li.appendChild(yz('span',null,x[1])); ul.appendChild(li); });
+  el2.appendChild(yz('p','not','Yıldızlar en kısa yolu bulup tüm yıldızları toplamayı gösterir. Bu bir öneridir; karneye yazmadan önce kendi gözleminizle karşılaştırın. '+g+'. sınıf kuralları kullanılıyor'+(SIRA.kural&&SIRA.kural[g]?' (sizin ayarınız).':' (varsayılan).')+' Değiştirmek için “⚙ Kuralları ayarla”.'));
+  el2.appendChild(ul);
 }
+/* ---- kural ayar paneli ---- */
+async function kurallariYukle(){
+  if(SIRA.kuralYuklendi) return; SIRA.kuralYuklendi=true;
+  try{ SIRA.kural=await sunucu('duzeyKurallari',S.sifre); SIRA.kuralYerel=false; }
+  catch(e){ SIRA.kural=ls('kat3:duzeyKural')||null; SIRA.kuralYerel=true; }
+}
+function kuralAyarAc(){
+  const k=$('sAyar'); if(!k.hidden){ kuralAyarKapat(); return; }
+  SIRA.kayitli=SIRA.kural?JSON.parse(JSON.stringify(SIRA.kural)):null;
+  SIRA.taslak=JSON.parse(JSON.stringify(SIRA.kural||{}));
+  ['1','2','3','4'].forEach(function(g){ if(!SIRA.taslak[g]) SIRA.taslak[g]=JSON.parse(JSON.stringify(DUZEY_VARS[g])); });
+  SIRA.ayarSinif=sinifKademe(SIRA.sinif); k.hidden=false; kuralAyarCiz();
+}
+function kuralAyarKapat(geri){ const k=$('sAyar'); k.hidden=true; k.innerHTML=''; if(geri!==false){ SIRA.kural=SIRA.kayitli; duzeyKurallari(SIRA.sinif); siraCiz(); } }
+function kuralAyarCiz(){
+  const k=$('sAyar'), g=SIRA.ayarSinif, t=SIRA.taslak[g]; k.innerHTML='';
+  SIRA.kural=SIRA.taslak;   // önizleme: tablo yazdıkça güncellenir
+  k.appendChild(yz('h3',null,'Algoritma düzeyi kuralları'));
+  const sec=el('div','da-sinif'); sec.appendChild(yz('b',null,'Sınıf seviyesi:'));
+  ['1','2','3','4'].forEach(function(x){ const b=yz('button',null,x+'. sınıf'); b.setAttribute('aria-pressed',x===g); b.onclick=function(){ SIRA.ayarSinif=x; kuralAyarCiz(); }; sec.appendChild(b); });
+  k.appendChild(sec);
+  const kap=el('div','da-kap'), tb=el('table'); let h='<thead><tr><th>Düzey</th>';
+  Y_UNITE.forEach(function(u){ h+='<th style="color:'+u.koyu+'">'+u.ad+'</th>'; }); h+='</tr></thead>'; tb.innerHTML=h;
+  const gv=el('tbody');
+  ['Y','B','U'].forEach(function(d){ const tr=el('tr'), ilk=el('td'); ilk.appendChild(el('span','duzey d'+DUZEY_KOD[d],DUZEYLER[DUZEY_KOD[d]])); tr.appendChild(ilk);
+    Y_UNITE.forEach(function(u){ const td=el('td'), x=(t[d]&&t[d][u.id])||[0,0], hc=el('div','da-hucre');
+      const m=el('input'); m.type='number'; m.min=0; m.max=u.seviyeler.length; m.step=1; m.value=x[0]||0; m.title=u.ad+': en az geçilen seviye (0 = şart yok)';
+      const a=el('input'); a.type='number'; a.min=0; a.max=3; a.step=0.1; a.value=x[1]||0; a.title=u.ad+': en az yıldız ortalaması (0 = şart yok)';
+      const boya=function(){ m.classList.toggle('bos',!(Number(m.value)>0)); a.classList.toggle('bos',!(Number(a.value)>0)); };
+      const degis=function(){ t[d]=t[d]||{}; const mv=Math.max(0,Math.min(u.seviyeler.length,Math.round(Number(m.value)||0))), av=Math.max(0,Math.min(3,Number(String(a.value).replace(',','.'))||0));
+        if(mv||av) t[d][u.id]=[mv,Math.round(av*10)/10]; else delete t[d][u.id]; boya(); if(g===sinifKademe(SIRA.sinif)){ duzeyKurallari(SIRA.sinif); siraCiz(); } };
+      m.oninput=degis; a.oninput=degis; boya();
+      hc.appendChild(yz('span',null,'Seviye ≥')); hc.appendChild(m); hc.appendChild(yz('span',null,'Ort. ★ ≥')); hc.appendChild(a);
+      td.appendChild(hc); tr.appendChild(td); });
+    gv.appendChild(tr); });
+  tb.appendChild(gv); kap.appendChild(tb); k.appendChild(kap);
+  const alt=el('div','da-alt');
+  alt.appendChild(yz('p','not','0 yazılan kutu şart sayılmaz. Bir düzeye ulaşmak için alt düzeylerin şartları da sağlanmalıdır. Değiştirdikçe aşağıdaki tablo önizleme olarak güncellenir; kalıcı olması için “Kaydet”e basın.'+(SIRA.kuralYerel?' (Code.gs henüz güncellenmediği için ayar yalnızca bu cihazda saklanır.)':'')));
+  const vars=yz('button','cb beyaz k',g+'. sınıfı varsayılana döndür'); vars.onclick=function(){ SIRA.taslak[g]=JSON.parse(JSON.stringify(DUZEY_VARS[g])); kuralAyarCiz(); duzeyKurallari(SIRA.sinif); siraCiz(); };
+  const vaz=yz('button','cb beyaz k','Vazgeç'); vaz.onclick=function(){ kuralAyarKapat(); };
+  const kay=yz('button','cb yesil k','Kaydet'); kay.onclick=async function(){
+    kay.disabled=true; const veri={};
+    Object.keys(SIRA.taslak).forEach(function(x){ if(JSON.stringify(SIRA.taslak[x])!==JSON.stringify(DUZEY_VARS[x])) veri[x]=SIRA.taslak[x]; });
+    try{
+      if(SIRA.kuralYerel) ls('kat3:duzeyKural',veri);
+      else SIRA.kural=await sunucu('duzeyKurallariKaydet',S.sifre,veri);
+      if(SIRA.kuralYerel) SIRA.kural=veri;
+      SIRA.kayitli=SIRA.kural; kuralAyarKapat(false); duzeyKurallari(SIRA.sinif); siraCiz(); bildir('Düzey kuralları kaydedildi.');
+    }catch(e){ kay.disabled=false; bildir(hataMetni(e)); }
+  };
+  alt.appendChild(vars); alt.appendChild(vaz); alt.appendChild(kay); k.appendChild(alt);
+}
+$('sAyarBtn').onclick=async function(){ await kurallariYukle(); kuralAyarAc(); };
 $('sKopya').onclick=async function(){
   const V=SIRA.veri; if(!V) return;
   const metin=V.ogrenciler.map(function(o){ return duzeyHesapla(V.veri[o],SIRA.sinif).ad; }).join('\n');
