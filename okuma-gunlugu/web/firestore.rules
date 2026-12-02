@@ -29,10 +29,11 @@ service cloud.firestore {
       return string(t.year()) + '-' + (ay < 10 ? '0' : '') + string(ay) + '-' + (gun < 10 ? '0' : '') + string(gun);
     }
 
-    // Tek bir okuma kaydı: s = sayfa, k = kitap, a = ne anladı, b = kitabı bitirdi, z = kayıt zamanı
+    // Tek bir okuma kaydı: s = sayfa, k = kitap, a = ne anladı, b = kitabı bitirdi, d = dakika, z = kayıt zamanı
     function kayitGecerli(k) {
       return k.keys().hasAll(['s', 'k', 'a', 'b'])
-        && k.keys().hasOnly(['s', 'k', 'a', 'b', 'z'])
+        && k.keys().hasOnly(['s', 'k', 'a', 'b', 'd', 'z'])
+        && (!('d' in k) || (k.d is int && k.d >= 1 && k.d <= 600))
         && k.s is int && k.s >= 1 && k.s <= 1000
         && k.k is string && k.k.size() >= 1 && k.k.size() <= 120
         && k.a is string && k.a.size() >= 15 && k.a.size() <= 2000
@@ -40,13 +41,21 @@ service cloud.firestore {
         && (!('z' in k) || k.z == request.time);
     }
 
-    // Öğrenci yalnızca bugünün kaydını ekleyebilir ya da değiştirebilir
+    // Bir günde en çok 5 kayıt: "2026-11-23", "2026-11-23_2" … "_5" (kitap bitince yeni kitap için yeni kayıt)
+    function anahtarGecerli(fark, yeni, a) {
+      return !(a in fark) || (a in yeni && yeni[a] is map && kayitGecerli(yeni[a]));
+    }
+
+    // Öğrenci yalnızca bugünün kayıtlarını ekleyebilir ya da değiştirebilir; silemez
     function okumaGecerli() {
       let eski = resource.data.get('okumalar', {});
       let yeni = request.resource.data.get('okumalar', {});
       let fark = yeni.diff(eski).affectedKeys();
+      let g = bugun();
       return fark.size() == 0
-        || (fark.hasOnly([bugun()]) && bugun() in yeni && yeni[bugun()] is map && kayitGecerli(yeni[bugun()]));
+        || (fark.hasOnly([g, g + '_2', g + '_3', g + '_4', g + '_5'])
+          && anahtarGecerli(fark, yeni, g) && anahtarGecerli(fark, yeni, g + '_2') && anahtarGecerli(fark, yeni, g + '_3')
+          && anahtarGecerli(fark, yeni, g + '_4') && anahtarGecerli(fark, yeni, g + '_5'));
     }
 
     match /yoneticiler/{e} {

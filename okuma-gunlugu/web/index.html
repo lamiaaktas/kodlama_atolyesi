@@ -94,6 +94,16 @@ label.etiket{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
 .sayac{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sayac button{width:56px;height:56px;border-radius:14px;background:var(--yaprak-acik);font-weight:800;font-size:1.1rem;color:var(--murekkep)}
 .sayac input{width:110px;text-align:center;font-family:var(--f-baslik);font-size:2rem;font-weight:800;padding:4px}
+.sayac .birim{font-weight:800;font-size:1.1rem}
+.sure-uyari{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px 16px;border-radius:14px;background:#e2553e;color:#fff;font-weight:800;font-size:1.05rem;box-shadow:0 0 0 0 rgba(226,85,62,.6)}
+.sure-uyari[hidden]{display:none}
+.sure-uyari.yanip{animation:yanipSon 0.9s ease-in-out infinite}
+@keyframes yanipSon{0%,100%{background:#e2553e;box-shadow:0 0 0 0 rgba(226,85,62,.55)}50%{background:#b8321d;box-shadow:0 0 0 8px rgba(226,85,62,0)}}
+@media (prefers-reduced-motion:reduce){.sure-uyari.yanip{animation:none}}
+#dakika.eksik{border-color:#e2553e;outline:3px solid #e2553e}
+.bugun-kayitlar{display:flex;flex-direction:column;gap:6px}
+.bugun-kayitlar .bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--zemin);border-radius:12px;padding:8px 12px;font-weight:700}
+.bugun-kayitlar .bk button{margin-left:auto}
 .not{background:var(--yaprak-acik);border-radius:12px;padding:10px 14px;font-weight:700;font-size:.95rem}
 .ipucu{font-size:.88rem;color:var(--soluk);display:flex;justify-content:space-between;gap:10px;margin-top:6px}
 .gecmis{display:flex;flex-direction:column;gap:10px}
@@ -535,6 +545,7 @@ body[data-mod="cocuk"]{
       <h2>Bugünkü okumam</h2>
       <p class="soluk" id="secili-tarih"></p>
       <p class="not" id="var-notu" hidden>Bugün için kaydın var. Değiştirip yeniden kaydedebilirsin.</p>
+      <div class="not" id="ikinci-notu" hidden><p id="ikinci-yazi" style="margin:0 0 8px"></p><div class="bugun-kayitlar" id="bugun-kayitlar"></div></div>
       <div><p class="etiket" id="kitap-etiket"><span class="adim r1" aria-hidden="true">1</span>Hangi kitabı okudun?</p>
         <div class="kitap-secenek" id="kitap-secenek" role="radiogroup" aria-labelledby="kitap-etiket"></div>
         <div id="yeni-kitap-kutu"><label class="etiket" for="kitap" id="yeni-kitap-etiket" hidden>Yeni kitabın adı</label><input id="kitap" maxlength="120" autocomplete="off" autocapitalize="words" placeholder="Kitabın adını yaz"></div>
@@ -543,7 +554,11 @@ body[data-mod="cocuk"]{
       <div><label class="etiket" for="sayfa"><span class="adim r4" aria-hidden="true">2</span>Kaç sayfa okudun?</label>
         <div class="sayac"><button type="button" data-ekle="-5">−5</button><button type="button" data-ekle="-1">−1</button><input id="sayfa" type="number" inputmode="numeric" min="1" max="1000" value="10"><button type="button" data-ekle="1">+1</button><button type="button" data-ekle="5">+5</button></div>
       </div>
-      <div><label class="etiket" for="anlam"><span class="adim r5" aria-hidden="true">3</span>Bugün okuduklarından ne anladın?</label>
+      <div><label class="etiket" for="dakika"><span class="adim r2" aria-hidden="true">3</span>Kaç dakika okudun?</label>
+        <div class="sayac"><button type="button" data-dk="-5" aria-label="5 dakika azalt">−5</button><button type="button" data-dk="-1" aria-label="1 dakika azalt">−1</button><input id="dakika" type="number" inputmode="numeric" min="1" max="300" placeholder="0" aria-describedby="sure-uyari"><button type="button" data-dk="1" aria-label="1 dakika artır">+1</button><button type="button" data-dk="5" aria-label="5 dakika artır">+5</button><span class="birim">dakika</span></div>
+        <div class="sure-uyari" id="sure-uyari" role="alert" hidden></div>
+      </div>
+      <div><label class="etiket" for="anlam"><span class="adim r5" aria-hidden="true">4</span>Bugün okuduklarından ne anladın?</label>
         <textarea id="anlam" maxlength="2000" placeholder="Kimler vardı? Ne oldu? Sana en ilginç gelen ne oldu?"></textarea>
         <div class="ipucu"><span>Kendi cümlelerinle anlat.</span><span id="anlam-sayac">0</span></div>
       </div>
@@ -721,7 +736,10 @@ function authMesaj(e){
   if(/operation-not-allowed/.test(c))return'Bu giriş yöntemi Firebase\'de açık değil. Yönetici, Authentication → Oturum açma yöntemi bölümünden açmalı.';
   return(e&&e.message)||'Bir sorun oluştu.';
 }
-function okumaListesi(okumalar){return Object.keys(okumalar||{}).sort().map(t=>{const k=okumalar[t]||{};return[t,Number(k.s)||0,nfc(k.k||''),k.b?1:0,nfc(k.a||'')];});}
+// Bir günde birden çok kayıt olabilir: "2026-12-02", "2026-12-02_2", ... (kitap bitince yeni kitap için yeni kayıt)
+// Satır: [tarih, sayfa, kitap, bitti, yazı, dakika, anahtar]
+const EN_COK_KAYIT=5,EN_AZ_DAKIKA=16;
+function okumaListesi(okumalar){return Object.keys(okumalar||{}).sort().map(t=>{const k=okumalar[t]||{};return[t.slice(0,10),Number(k.s)||0,nfc(k.k||''),k.b?1:0,nfc(k.a||''),Number(k.d)||0,t];});}
 function tebrikSec(id,dun){let h=0;for(const c of id+dun)h=(h*31+c.charCodeAt(0))>>>0;return TEBRIKLER[h%TEBRIKLER.length];}
 const OTURUM={eposta:'',yonetici:false,siniflar:{}}; // sınıf adı → belge kimliği
 const Fb={
@@ -732,16 +750,19 @@ const Fb={
     const ref=F.doc(db,'ogrenciler',id);let s;
     try{s=await F.getDoc(ref);}catch(e){await Au.signOut(auth);return{ok:false,msg:'Kaydın açılamadı. İnternet bağlantısını kontrol et.'};}
     if(!s.exists()){await Au.signOut(auth);return{ok:false,msg:'Kaydın bulunamadı. Öğretmenine söyle.'};}
-    const d=s.data(),bugun=bugunIst(),dun=gunEkle(bugun,-1),r=(d.okumalar||{})[dun];let tebrik=null;
-    if(r&&r.s>=TEBRIK_ESIGI&&d.tebrik!==dun){
-      tebrik={mesaj:tebrikSec(id,dun),sayfa:r.s,kitap:r.k,imza:d.imza||'Öğretmenin'};
+    const d=s.data(),bugun=bugunIst(),dun=gunEkle(bugun,-1),dunKayit=okumaListesi(d.okumalar).filter(x=>x[0]===dun);let tebrik=null;
+    const dunSayfa=dunKayit.reduce((a,x)=>a+x[1],0);
+    if(dunSayfa>=TEBRIK_ESIGI&&d.tebrik!==dun){
+      tebrik={mesaj:tebrikSec(id,dun),sayfa:dunSayfa,kitap:dunKayit[dunKayit.length-1][2],imza:d.imza||'Öğretmenin'};
       F.updateDoc(ref,{tebrik:dun}).catch(()=>{});
     }
     return{ok:true,tebrik,ogrenci:{id,ad:d.ad,sinif:d.sinif},bugun,dun,liste:okumaListesi(d.okumalar)};
   },
   async saveReading(id,sifre,v){
     const{F,db}=await fbHazir();
-    try{await F.updateDoc(F.doc(db,'ogrenciler',id),{['okumalar.'+v.tarih]:{s:v.sayfa,k:v.kitap,a:v.anladiklarim,b:!!v.bitti,z:F.serverTimestamp()}});}
+    const anahtar=/^\d{4}-\d{2}-\d{2}(_[2-5])?$/.test(v.anahtar||'')&&v.anahtar.slice(0,10)===v.tarih?v.anahtar:v.tarih;
+    const kayit={s:v.sayfa,k:v.kitap,a:v.anladiklarim,b:!!v.bitti,z:F.serverTimestamp()};if(v.dakika)kayit.d=v.dakika;
+    try{await F.updateDoc(F.doc(db,'ogrenciler',id),{['okumalar.'+anahtar]:kayit});}
     catch(e){
       if(e.code==='permission-denied')throw new Error('Kayıt kabul edilmedi. Tabletin tarihi ve saati doğru mu? Doğruysa çıkış yapıp yeniden gir.');
       if(e.code==='unavailable')throw new Error('İnternet bağlantısı yok gibi görünüyor.');
@@ -781,7 +802,7 @@ const Fb={
     if(!id)throw new Error('Sınıf bulunamadı. Yenile düğmesine basın.');
     const kosul=[F.where('sinifId','==',id)];if(!OTURUM.yonetici)kosul.push(F.where('ogretmen','==',OTURUM.eposta));
     const s=await F.getDocs(F.query(F.collection(db,'ogrenciler'),...kosul));const ogr=[],ok=[];
-    s.docs.forEach(d=>{const x=d.data();ogr.push({id:d.id,ad:nfc(x.ad)});okumaListesi(x.okumalar).forEach(r=>ok.push([r[0],d.id,r[1],r[2],r[3],r[4]]));});
+    s.docs.forEach(d=>{const x=d.data();ogr.push({id:d.id,ad:nfc(x.ad)});okumaListesi(x.okumalar).forEach(r=>ok.push([r[0],d.id,r[1],r[2],r[3],r[4],r[5]]));});
     ogr.sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));ok.sort((a,b)=>a[0].localeCompare(b[0]));
     return{bugun:bugunIst(),ogrenciler:ogr,okumalar:ok};
   },
@@ -811,9 +832,9 @@ const Fb={
     const{F,db}=await fbHazir();const s=await F.getDocs(F.collection(db,'ogrenciler'));
     const bugun=bugunIst(),bas=gunEkle(bugun,-6),o={};
     s.docs.forEach(d=>{const x=d.data(),k=nfc(x.sinif);const z=o[k]=o[k]||{okuyan:0,sayfa:0,bugun:0};
-      const gunler=Object.keys(x.okumalar||{}).filter(t=>t>=bas&&t<=bugun);
-      if(gunler.length)z.okuyan++;if((x.okumalar||{})[bugun])z.bugun++;
-      gunler.forEach(t=>z.sayfa+=Number(x.okumalar[t].s)||0);});
+      const kayit=okumaListesi(x.okumalar).filter(r=>r[0]>=bas&&r[0]<=bugun);
+      if(kayit.length)z.okuyan++;if(kayit.some(r=>r[0]===bugun))z.bugun++;
+      kayit.forEach(r=>z.sayfa+=r[1]);});
     return o;
   },
   async aAddTeacher(pin,eposta,ad){await Fb.kopru('ogretmenEkle',{eposta,ad});return Fb.aSchool();},
@@ -867,7 +888,7 @@ $('#giris-form').addEventListener('submit',async e=>{
     const r=await api('studentLogin',kullanici,sifre);
     if(!r.ok){h.textContent=r.msg;kart.classList.remove('salla');void kart.offsetWidth;kart.classList.add('salla');$('#sifre').value='';$('#sifre').focus();return;}
     S.ogr={id:r.ogrenci.id,ad:r.ogrenci.ad};
-    S.veri=hesapla(r);if(r.tebrik)mesajAc(r.tebrik);else if(S.veri.okumadigiGun)yorgunAc();else gunlukAc();
+    S.duzelt=null;S.veri=hesapla(r);if(r.tebrik)mesajAc(r.tebrik);else if(S.veri.okumadigiGun)yorgunAc();else gunlukAc();
   }catch(err){h.textContent=err.message;}
   finally{kart.classList.remove('yukleniyor');b.disabled=false;}
 });
@@ -880,7 +901,7 @@ function hesapla(r){
     const yazi={};(r.gecmis||[]).forEach(g=>yazi[g.tarih]=g.anladiklarim);
     liste=(r.kurt||[]).map(([t,s,k])=>[t,s,k,0,yazi[t]]);
   }
-  liste=liste.map(x=>[x[0],Number(x[1])||0,nfc(x[2]),x[3]?1:0,x[4]!=null?nfc(x[4]):undefined]).sort((a,b)=>a[0].localeCompare(b[0]));
+  liste=liste.map(x=>[x[0],Number(x[1])||0,nfc(x[2]),x[3]?1:0,x[4]!=null?nfc(x[4]):undefined,Number(x[5])||0,x[6]||x[0]]).sort((a,b)=>a[6].localeCompare(b[6]));
   const v={ogrenci:r.ogrenci,bugun:r.bugun,dun:r.dun,liste};
   const gunler=new Set(liste.filter(x=>x[1]>0).map(x=>x[0]));
   let seri=0,t=gunler.has(v.bugun)?v.bugun:gunEkle(v.bugun,-1);
@@ -903,7 +924,7 @@ function hesapla(r){
   if(liste.length){let t=liste[0][0];const son=gunler.has(v.bugun)?v.bugun:gunEkle(v.bugun,-1);
     while(t<=son){enerji=gunler.has(t)?Math.min(4,enerji+1):Math.max(0,enerji-1);t=gunEkle(t,1);}}
   v.enerji=enerji;v.eksik=4-enerji;
-  v.gecmis=liste.slice(-14).reverse().map(x=>({tarih:x[0],sayfa:x[1],kitap:x[2],bitti:x[3],anladiklarim:x[4]||''}));
+  v.gecmis=liste.slice(-14).reverse().map(x=>({tarih:x[0],sayfa:x[1],kitap:x[2],bitti:x[3],anladiklarim:x[4]||'',dakika:x[5]}));
   return v;
 }
 
@@ -963,7 +984,29 @@ function istatistikCiz(){const v=S.veri;$('#g-seri').textContent=v.seri;$('#g-to
 
 /* ---------- kitap seçimi ---------- */
 function seciliTarih(){return S.veri.bugun;}
-function mevcutKayit(){const t=seciliTarih();return S.veri.liste.find(x=>x[0]===t);}
+function bugunKayitlari(){const t=seciliTarih();return S.veri.liste.filter(x=>x[0]===t);}
+function mevcutKayit(){return S.formAnahtar?S.veri.liste.find(x=>x[6]===S.formAnahtar):undefined;}
+// Formun hangi kaydı düzenleyeceğine karar verir: bugünün son kaydı bitmiş bir kitapsa yeni kitap için yeni kayıt açılır.
+function formAnahtariSec(){
+  const t=seciliTarih(),kay=bugunKayitlari(),son=kay[kay.length-1];
+  if(S.duzelt&&kay.some(x=>x[6]===S.duzelt))return S.duzelt;
+  if(!son)return null;
+  if(son[3]&&kay.length<EN_COK_KAYIT)return null;
+  return son[6];
+}
+function yeniAnahtar(){const t=seciliTarih(),n=bugunKayitlari().length+1;return n===1?t:t+'_'+n;}
+// Bugünkü diğer kayıtların dakikaları (düzenlenen kayıt hariç)
+function digerDakika(){const yeni=S.formAnahtar&&typeof baskaKitapMi==='function'&&$('#kitap')&&baskaKitapMi();
+  return bugunKayitlari().filter(x=>yeni||x[6]!==S.formAnahtar).reduce((a,x)=>a+x[5],0);}
+function sureKontrol(goster){
+  const u=$('#sure-uyari'),i=$('#dakika'),dk=parseInt(i.value)||0,toplam=dk+digerDakika(),kalan=EN_AZ_DAKIKA-toplam;
+  const eksik=kalan>0;
+  if(eksik&&(goster||i.value!=='')){
+    u.textContent='⏰ '+(digerDakika()?'Bugün toplam en az '+EN_AZ_DAKIKA+' dakika okumalısın. ':'En az '+EN_AZ_DAKIKA+' dakika okumalısın. ')+kalan+' dakika daha okumalısın.';
+    u.hidden=false;u.classList.add('yanip');i.classList.add('eksik');
+  }else{u.hidden=true;u.classList.remove('yanip');i.classList.remove('eksik');}
+  return!eksik;
+}
 function kitapSecenekleri(){
   const k=mevcutKayit();const liste=S.veri.aktifKitaplar.slice();
   if(k&&!liste.some(x=>kitapAnahtari(x)===kitapAnahtari(k[2])))liste.unshift(k[2]); // bugünkü kayıttaki kitap bitmiş olsa da seçilebilsin
@@ -983,22 +1026,45 @@ function kitapCiz(){
   bittiYazisi();
 }
 function seciliKitap(){return S.kitap===YENI?nfc($('#kitap').value).replace(/\s+/g,' ').trim():S.kitap;}
-function bittiYazisi(){const k=seciliKitap();$('#bitti-yazi').textContent=k?'«'+k+'» kitabını bitirdim':'Bu kitabı bitirdim';}
+// Bugünkü kaydı düzenlerken başka bir kitap seçilirse eski kayıt silinmez, yeni kayıt eklenir
+function baskaKitapMi(){const m=mevcutKayit(),k=seciliKitap();return!!(m&&k&&kitapAnahtari(k)!==kitapAnahtari(m[2])&&bugunKayitlari().length<EN_COK_KAYIT);}
+function bittiYazisi(){const k=seciliKitap();$('#bitti-yazi').textContent=k?'«'+k+'» kitabını bitirdim':'Bu kitabı bitirdim';
+  const vn=$('#var-notu');if(!S.veri||!mevcutKayit())return;
+  if(baskaKitapMi()){vn.hidden=false;vn.textContent='Başka bir kitap seçtin. Bu, bugünün yeni bir kaydı olarak eklenecek; «'+mevcutKayit()[2]+'» kaydın silinmez.';}
+  else{vn.textContent='Bugün için kaydın var. Değiştirip yeniden kaydedebilirsin.';vn.hidden=$('#ikinci-notu').hidden===false;}}
 $('#kitap').addEventListener('input',bittiYazisi);
 
 function formDoldur(){
   const t=seciliTarih();
   $('#secili-tarih').textContent=trTarih(t);
-  const k=mevcutKayit();
-  $('#var-notu').hidden=!k;
+  S.formAnahtar=formAnahtariSec();
+  const k=mevcutKayit(),kay=bugunKayitlari();
+  // bugün başka kayıt varsa (ör. bir kitabı bitirip yenisine başladıysa) onları göster
+  const digerleri=kay.filter(x=>x[6]!==S.formAnahtar);
+  $('#var-notu').hidden=!k||digerleri.length>0;
+  const ik=$('#ikinci-notu');ik.hidden=!digerleri.length;
+  if(digerleri.length){
+    const bitti=digerleri.filter(x=>x[3]);
+    $('#ikinci-yazi').textContent=k?'Bugünkü kayıtların. Aşağıdaki formda seçtiğin kaydı düzeltiyorsun.'
+      :(bitti.length?'Bugün «'+bitti[bitti.length-1][2]+'» kitabını bitirdin 🎉 Yeni bir kitaba başladıysan onu da aşağıya ekleyebilirsin.':'Bugünkü kayıtların:');
+    const bk=$('#bugun-kayitlar');bk.innerHTML='';
+    digerleri.forEach(x=>{const d=el('div','bk');const i=el('i');i.style.cssText='width:12px;height:12px;border-radius:50%;background:'+kitapRengi(x[2]);
+      d.append(i,document.createTextNode(x[2]+' · '+x[1]+' sayfa'+(x[5]?' · '+x[5]+' dk':'')+(x[3]?' · bitirdin ✓':'')));
+      const b=el('button','btn ikincil kucuk','Düzelt');b.type='button';b.onclick=()=>{S.duzelt=x[6];formDoldur();$('#okuma-form').scrollIntoView({behavior:'smooth'});};
+      d.append(b);bk.append(d);});
+    if(k&&S.duzelt){const y=el('button','btn ikincil kucuk','Yeni kitap kaydına dön');y.type='button';y.style.marginTop='8px';y.onclick=()=>{S.duzelt=null;formDoldur();};bk.append(y);}
+  }
   S.kitap=k?k[2]:(S.veri.aktifKitaplar[0]||YENI);
   $('#kitap').value='';
   $('#sayfa').value=k?k[1]:10;
+  $('#dakika').value=k&&k[5]?k[5]:'';sureKontrol(false);
   $('#anlam').value=k?(k[4]||''):'';
   $('#bitti').checked=!!(k&&k[3]);
   $('#form-hata').textContent='';anlamSay();kitapCiz();
 }
 document.querySelectorAll('[data-ekle]').forEach(b=>b.onclick=()=>{const i=$('#sayfa');i.value=Math.min(1000,Math.max(1,(parseInt(i.value)||0)+Number(b.dataset.ekle)));});
+document.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{const i=$('#dakika');i.value=Math.min(300,Math.max(1,(parseInt(i.value)||0)+Number(b.dataset.dk)));sureKontrol(false);});
+$('#dakika').addEventListener('input',()=>sureKontrol(false));
 function anlamSay(){const n=$('#anlam').value.trim().length;$('#anlam-sayac').textContent=n+' harf';}
 $('#anlam').addEventListener('input',anlamSay);
 $('#cikis').onclick=()=>{S.ogr=null;S.veri=null;api('studentLogout').catch(()=>{});goster('s-sinif');};
@@ -1006,17 +1072,21 @@ $('#cikis').onclick=()=>{S.ogr=null;S.veri=null;api('studentLogout').catch(()=>{
 $('#okuma-form').addEventListener('submit',ev=>{
   ev.preventDefault();
   if(S.kaydediliyor)return;
-  const veri={tarih:seciliTarih(),kitap:seciliKitap(),sayfa:parseInt($('#sayfa').value),anladiklarim:nfc($('#anlam').value).trim(),bitti:$('#bitti').checked};
+  const yeniKayit=!S.formAnahtar||baskaKitapMi();
+  const veri={tarih:seciliTarih(),anahtar:yeniKayit?yeniAnahtar():S.formAnahtar,kitap:seciliKitap(),sayfa:parseInt($('#sayfa').value),dakika:parseInt($('#dakika').value)||0,anladiklarim:nfc($('#anlam').value).trim(),bitti:$('#bitti').checked};
   const h=$('#form-hata');h.textContent='';
   if(!veri.kitap){h.textContent=S.kitap===YENI&&kitapSecenekleri().length?'Yeni kitabının adını yaz ya da yukarıdan bir kitap seç.':'Kitabının adını yazmayı unutma.';return;}
   if(!(veri.sayfa>=1&&veri.sayfa<=1000)){h.textContent='Sayfa sayısını kontrol et.';return;}
+  if(!(veri.dakika>=1&&veri.dakika<=300)){sureKontrol(true);h.textContent='Kaç dakika okuduğunu yaz.';$('#dakika').focus();return;}
+  if(!sureKontrol(true)){$('#dakika').focus();$('#sure-uyari').scrollIntoView({block:'center',behavior:'smooth'});return;}
   if(veri.anladiklarim.length<15){h.textContent='Ne anladığını biraz daha anlatır mısın? En az bir iki cümle yaz.';return;}
   // Aynı adı farklı yazdıysa önceki yazılışı kullan
   const ayni=S.veri.liste.slice().reverse().find(x=>kitapAnahtari(x[2])===kitapAnahtari(veri.kitap));if(ayni)veri.kitap=ayni[2];
 
   // Kutlama ekranını hemen göster, kayıt arka planda gitsin.
   const onceki=S.veri;S.oncekiEnerji=onceki.enerji;
-  const yeniListe=onceki.liste.filter(x=>x[0]!==veri.tarih).concat([[veri.tarih,veri.sayfa,veri.kitap,veri.bitti?1:0,veri.anladiklarim]]);
+  const yeniListe=onceki.liste.filter(x=>x[6]!==veri.anahtar).concat([[veri.tarih,veri.sayfa,veri.kitap,veri.bitti?1:0,veri.anladiklarim,veri.dakika,veri.anahtar]]);
+  S.duzelt=null;
   S.veri=hesapla(Object.assign({},onceki,{liste:yeniListe}));
   tamamGoster(veri);
   S.kaydediliyor=true;
@@ -1036,7 +1106,7 @@ $('#okuma-form').addEventListener('submit',ev=>{
 function tamamGoster(veri){
   const v=S.veri;
   $('#t-sayfa').textContent=veri.sayfa;
-  $('#t-mesaj').textContent='sayfa okudun, '+ilkAd(v.ogrenci.ad)+'. Harika!';
+  $('#t-mesaj').textContent='sayfa okudun, '+ilkAd(v.ogrenci.ad)+'. Harika!'+(veri.dakika?' ('+veri.dakika+' dakika)':'');
   const doldu=v.enerji>S.oncekiEnerji,en=$('#t-enerji');en.hidden=!doldu;
   if(doldu)en.textContent=v.eksik?'🔋 Kitap kurdunun enerjisi yerine gelmeye başladı!':'🔋 Kitap kurdunun enerjisi tamamen yerine geldi!';
   $('#t-seri').textContent=(v.seri>1?v.seri+' gündür üst üste okuyorsun. ':'')+(veri.bitti?'':'Kitap kurdun artık '+bogumSayisi(v.kurt)+' boğum!');
@@ -1047,7 +1117,7 @@ function tamamGoster(veri){
     const gun=v.kurt.filter(x=>kitapAnahtari(x[2])===kitapAnahtari(veri.kitap)&&!x[3]).length+1;
     kb.textContent='«'+veri.kitap+'» kitabını bitirdin! Bu senin '+v.bitenKitaplar.length+'. kitabın. '+(gun>1?'Bu kitabın '+gun+' boğumu birleşip süslü tek bir boğum oldu!':'Kurduna süslü bir boğum eklendi!');
     // önce birleşmemiş hali (boğumlar titreşir), sonra süslü tek boğum
-    const once=v.kurt.map(x=>x[0]===veri.tarih?[x[0],x[1],x[2],0]:x);
+    const once=v.kurt.map(x=>x[0]===veri.tarih&&kitapAnahtari(x[2])===kitapAnahtari(veri.kitap)?[x[0],x[1],x[2],0]:x);
     kurtCiz($('#t-kurt'),once,null,Object.assign({},kOps,{birlesecek:veri.kitap,yeniBar:-1}));
     S.birlesmeZaman=setTimeout(()=>{if(!$('#s-tamam').hidden)kurtCiz($('#t-kurt'),v.kurt,veri.tarih,kOps);},1600);
   }else kurtCiz($('#t-kurt'),v.kurt,veri.tarih,kOps);
@@ -1060,6 +1130,7 @@ function yaprakEl(t){const[,m,d]=t.split('-').map(Number);const y=el('div','yapr
   y.append(el('span','yaprak-ay',AYLAR[m-1]),el('b',null,d),el('small',null,gunAdi(t)));return y;}
 function kayitIcerik(g){
   const sag=el('div');const ust=el('p');ust.append(el('strong',null,g.kitap+' '),el('span','sayfa-pill',g.sayfa+' sayfa'));
+  if(g.dakika)ust.append(document.createTextNode(' '),el('span','sayfa-pill',g.dakika+' dk'));
   if(g.bitti)ust.append(document.createTextNode(' '),el('span','cip bitti','Bitirdi'));
   sag.append(ust);if(g.anladiklarim)sag.append(el('p','soluk',g.anladiklarim));return sag;}
 function gecmisCiz(){
@@ -1080,8 +1151,10 @@ function takvimCiz(){
   const k=$('#gecmis');k.innerHTML='';
   const v=S.veri,buAy=v.bugun.slice(0,7),ilkAy=(v.liste[0]?v.liste[0][0]:v.bugun).slice(0,7);
   const ay=S.takvimAy||buAy;const[Y,M]=ay.split('-').map(Number);
-  const harita={};v.liste.forEach(x=>harita[x[0]]=x);
-  const ayKayit=v.liste.filter(x=>x[0].startsWith(ay));
+  // bir günde birden çok kayıt olabilir: sayfaları topla, rengi son kitaptan al
+  const harita={},gunKayit={};v.liste.forEach(x=>{(gunKayit[x[0]]=gunKayit[x[0]]||[]).push(x);const h=harita[x[0]];
+    harita[x[0]]=h?[x[0],h[1]+x[1],x[2],h[3]||x[3],x[4],h[5]+x[5],x[6]]:x.slice();});
+  const ayKayit=Object.values(harita).filter(x=>x[0].startsWith(ay)).sort((a,b)=>a[0].localeCompare(b[0]));
   if(!S.takvimGun||!S.takvimGun.startsWith(ay))S.takvimGun=ay===buAy?v.bugun:(ayKayit.length?ayKayit[ayKayit.length-1][0]:ay+'-01');
   const ayKaydir=n=>{const d=new Date(Date.UTC(Y,M-1+n,1));S.takvimAy=d.toISOString().slice(0,7);S.takvimGun=null;takvimCiz();};
   // üst: ay adı ve oklar
@@ -1090,7 +1163,7 @@ function takvimCiz(){
   const ileri=el('button',null,'›');ileri.type='button';ileri.setAttribute('aria-label','Sonraki ay');ileri.disabled=ay>=buAy;ileri.onclick=()=>ayKaydir(1);
   ust.append(geri,el('h4',null,AYLAR[M-1]+' '+Y),ileri);
   const oz=el('div','ozet-cubuk');
-  const sayfa=ayKayit.reduce((a,x)=>a+x[1],0),biten=ayKayit.filter(x=>x[3]).length;
+  const sayfa=ayKayit.reduce((a,x)=>a+x[1],0),biten=v.liste.filter(x=>x[0].startsWith(ay)&&x[3]).length;
   oz.append(el('span','cip',ayKayit.length+' gün okudun'),el('span','cip',sayfa+' sayfa'));oz.append(el('span','soluk','Kutudaki sayı o gün okuduğun sayfa.'));
   if(biten)oz.append(el('span','cip bitti',biten+' kitap bitirdin'));
   // ızgara: hafta pazartesi başlar
@@ -1110,7 +1183,8 @@ function takvimCiz(){
   // seçili günün yaprağı
   const det=el('div','takvim-detay'),x=harita[S.takvimGun];
   det.append(yaprakEl(S.takvimGun));
-  if(x)det.append(kayitIcerik({kitap:x[2],sayfa:x[1],bitti:x[3],anladiklarim:x[4]||''}));
+  if(x){const ic=el('div');ic.style.display='flex';ic.style.flexDirection='column';ic.style.gap='10px';
+    gunKayit[S.takvimGun].forEach(y=>ic.append(kayitIcerik({kitap:y[2],sayfa:y[1],bitti:y[3],anladiklarim:y[4]||'',dakika:y[5]})));det.append(ic);}
   else{const bos=el('div');bos.append(el('p',null,S.takvimGun===v.bugun?'Bugün henüz okuma kaydın yok.':'Bu gün okuma kaydın yok.'));
     if(S.takvimGun===v.bugun){const g=el('button','btn kucuk','Bugünün okumasını gir');g.type='button';g.style.marginTop='8px';
       g.onclick=()=>{$('#okuma-form').scrollIntoView({behavior:'smooth'});};bos.append(g);}
@@ -1287,7 +1361,7 @@ async function sinifVeri(sinif,zorla){
   if(!zorla&&v&&(v.yukleniyor||Date.now()-v.zaman<120000))return v.yukleniyor||v;
   const yuk=api('tClassData',S.pin,sinif).then(r=>{
     const adlar={};r.ogrenciler.forEach(o=>adlar[o.id]=nfc(o.ad));
-    const okumalar=r.okumalar.map(x=>({tarih:x[0],ogrenciId:x[1],ad:adlar[x[1]]||'(listeden çıkarılan öğrenci)',sayfa:Number(x[2])||0,kitap:nfc(x[3]),bitti:!!x[4],anladiklarim:nfc(x[5]||'')}));
+    const okumalar=r.okumalar.map(x=>({tarih:x[0],ogrenciId:x[1],ad:adlar[x[1]]||'(listeden çıkarılan öğrenci)',sayfa:Number(x[2])||0,kitap:nfc(x[3]),bitti:!!x[4],anladiklarim:nfc(x[5]||''),dakika:Number(x[6])||0}));
     const d={zaman:Date.now(),bugun:r.bugun,ogrenciler:r.ogrenciler.map(o=>({id:o.id,ad:nfc(o.ad)})),okumalar};
     BUGUN=r.bugun||BUGUN;SINIF_VERI[sinif]=d;return d;
   }).catch(e=>{delete SINIF_VERI[sinif];
@@ -1343,7 +1417,9 @@ async function gunlukYukle(){
   const girdi=new Set(gunun.map(o=>o.ogrenciId));
   const toplam=gunun.reduce((a,o)=>a+o.sayfa,0);
   oz.innerHTML='';
-  oz.append(el('span','cip',trTarih(t)),el('span','cip',gunun.length+' / '+r.ogrenciler.length+' öğrenci girdi'),el('span','cip',toplam+' sayfa'));
+  const dk=gunun.reduce((a,o)=>a+o.dakika,0);
+  oz.append(el('span','cip',trTarih(t)),el('span','cip',girdi.size+' / '+r.ogrenciler.length+' öğrenci girdi'),el('span','cip',toplam+' sayfa'));
+  if(dk)oz.append(el('span','cip',dk+' dakika'));
   const biten=gunun.filter(o=>o.bitti).length;if(biten)oz.append(el('span','cip bitti',biten+' kitap bitti'));
   const eksikler=r.ogrenciler.filter(o=>!girdi.has(o.id));
   if(eksikler.length)oz.append(el('span','cip uyari',eksikler.length+' öğrenci girmedi'));
@@ -1353,7 +1429,7 @@ async function gunlukYukle(){
     const k=el('div','okuma-kart');
     const sol=el('div');const ad=el('button','ad-link ad',o.ad);ad.onclick=()=>ogrenciGoster(sinif,o.ogrenciId);
     const kit=el('div','soluk',o.kitap+' ');const bc=bittiCip(o);if(bc)kit.append(bc);sol.append(ad,kit);
-    const sag=el('div','sag');sag.append(el('b',null,o.sayfa),el('span','soluk','sayfa'));
+    const sag=el('div','sag');sag.append(el('b',null,o.sayfa),el('span','soluk','sayfa'));if(o.dakika)sag.append(el('div','soluk',o.dakika+' dakika'));
     k.append(sol,sag,el('div','anl',o.anladiklarim||'(yazı 3 aydan eski)'));liste.append(k);
   });
   $('#pg-eksik-kart').hidden=!eksikler.length;eks.innerHTML='';
@@ -1371,15 +1447,16 @@ async function haftalikYukle(){
   const hafta=r.okumalar.filter(o=>o.tarih>=bas&&o.tarih<=son);
   $('#ph-grafik').append(barGrafik(gunlukDizi(hafta,bas,7)));
   const gunler=[...Array(7)].map((_,i)=>gunEkle(bas,i));
-  const idx={};hafta.forEach(o=>idx[o.ogrenciId+'|'+o.tarih]=o);
+  const idx={};hafta.forEach(o=>(idx[o.ogrenciId+'|'+o.tarih]=idx[o.ogrenciId+'|'+o.tarih]||[]).push(o));
   const tb=el('table');const th=el('thead');const hr=el('tr');hr.append(el('th',null,'Öğrenci'));
   gunler.forEach(g=>{const c=el('th');c.append(document.createTextNode(gunAdi(g).slice(0,3)),el('br'),document.createTextNode(trTarih(g,false)));hr.append(c);});
   hr.append(el('th',null,'Toplam'),el('th',null,'Gün'));th.append(hr);tb.append(th);
   const bd=el('tbody');const gunToplam=Array(7).fill(0);
   r.ogrenciler.forEach(o=>{
     const tr=el('tr');const ad=el('td');const ab=el('button','ad-link',o.ad);ab.onclick=()=>ogrenciGoster(sinif,o.id);ad.append(ab);tr.append(ad);let top=0,say=0;
-    gunler.forEach((g,i)=>{const k=idx[o.id+'|'+g];const td=el('td',k?'hucre':'bos');
-      if(k){const b=el('button',null,k.sayfa+(k.bitti?' ✓':''));b.title=k.bitti?'Kitabı bitirdi · ne anladığını oku':'Ne anladığını oku';b.onclick=()=>detayGoster(k);td.append(b);top+=k.sayfa;say++;gunToplam[i]+=k.sayfa;}else td.textContent='·';tr.append(td);});
+    gunler.forEach((g,i)=>{const ks=idx[o.id+'|'+g];const td=el('td',ks?'hucre':'bos');
+      if(ks){const sy=ks.reduce((a,k)=>a+k.sayfa,0),bt=ks.some(k=>k.bitti);
+        const b=el('button',null,sy+(bt?' ✓':''));b.title=(bt?'Kitabı bitirdi · ':'')+(ks.length>1?ks.length+' kitap · ':'')+'ne anladığını oku';b.onclick=()=>detayGoster(ks);td.append(b);top+=sy;say++;gunToplam[i]+=sy;}else td.textContent='·';tr.append(td);});
     tr.append(el('td','top',top),el('td','top',say+'/7'));bd.append(tr);
   });
   const ft=el('tr');ft.append(el('td','top','Sınıf toplamı'));gunToplam.forEach(t=>ft.append(el('td','top',t||'')));
@@ -1410,12 +1487,13 @@ async function ogrenciYukle(){
   const tum=r.okumalar.filter(o=>o.ogrenciId===id);
   const gun=Number($('#po-donem').value),bas=gunEkle(r.bugun,-(gun-1));
   const donem=tum.filter(o=>o.tarih>=bas);
-  const top=donem.reduce((a,o)=>a+o.sayfa,0);
+  const top=donem.reduce((a,o)=>a+o.sayfa,0),okuduguGun=new Set(donem.map(o=>o.tarih)).size,dk=donem.reduce((a,o)=>a+o.dakika,0),dkGun=new Set(donem.filter(o=>o.dakika).map(o=>o.tarih)).size;
   const bitenler=tum.filter(o=>o.bitti);
-  oz.append(el('span','cip',donem.length+' / '+gun+' gün okudu'),el('span','cip',top+' sayfa'),
-    el('span','cip','günde ort. '+(donem.length?Math.round(top/donem.length):0)+' sayfa'),
+  oz.append(el('span','cip',okuduguGun+' / '+gun+' gün okudu'),el('span','cip',top+' sayfa'),
+    el('span','cip','günde ort. '+(okuduguGun?Math.round(top/okuduguGun):0)+' sayfa'),
     el('span','cip','tüm zamanlar: '+tum.reduce((a,o)=>a+o.sayfa,0)+' sayfa'),
     el('span','cip bitti',bitenler.length+' kitap bitirdi'));
+  if(dkGun)oz.append(el('span','cip','günde ort. '+Math.round(dk/dkGun)+' dakika'));
   const son=tum[tum.length-1];
   if(!son||son.tarih<gunEkle(r.bugun,-2))oz.append(el('span','cip uyari',son?'Son okuma: '+trTarih(son.tarih,false):'Hiç kayıt yok'));
   gr.append(barGrafik(gunlukDizi(donem,bas,gun)));
@@ -1428,7 +1506,7 @@ async function ogrenciYukle(){
     const k=el('div','okuma-kart');
     const kit=el('div','soluk',o.kitap+' ');const bc=bittiCip(o);if(bc)kit.append(bc);
     const sol=el('div');sol.append(el('div','ad',trTarih(o.tarih)),kit);
-    const sag=el('div','sag');sag.append(el('b',null,o.sayfa),el('span','soluk','sayfa'));
+    const sag=el('div','sag');sag.append(el('b',null,o.sayfa),el('span','soluk','sayfa'));if(o.dakika)sag.append(el('div','soluk',o.dakika+' dakika'));
     k.append(sol,sag,el('div','anl',o.anladiklarim||'(yazı 3 aydan eski)'));ls.append(k);
   });
 }
@@ -1438,9 +1516,11 @@ function modal(icerik){
   const kapat=el('button','btn ikincil kucuk','Kapat');kapat.style.alignSelf='flex-end';kapat.onclick=()=>z.remove();
   m.append(kapat,...icerik);z.append(m);z.onclick=e=>{if(e.target===z)z.remove();};$('#modal-yer').append(z);return z;
 }
-function detayGoster(k){
-  const p=el('p',null,k.anladiklarim||'(yazı 3 aydan eski)');p.style.whiteSpace='pre-wrap';
-  modal([el('h3',null,k.ad),el('p','soluk',trTarih(k.tarih)+' · '+k.kitap+' · '+k.sayfa+' sayfa'+(k.bitti?' · kitabı bitirdi':'')),p]);
+function detayGoster(ks){
+  ks=[].concat(ks);const ic=[el('h3',null,ks[0].ad)];
+  ks.forEach(k=>{const p=el('p',null,k.anladiklarim||'(yazı 3 aydan eski)');p.style.whiteSpace='pre-wrap';
+    ic.push(el('p','soluk',trTarih(k.tarih)+' · '+k.kitap+' · '+k.sayfa+' sayfa'+(k.dakika?' · '+k.dakika+' dakika':'')+(k.bitti?' · kitabı bitirdi':'')),p);});
+  modal(ic);
 }
 
 /* sınıf listeleri */
@@ -1689,21 +1769,22 @@ const Mock=(()=>{
   const cumleler=['Bugün kahramanımız yeni bir gezegene gitti ve orada yalnız yaşayan bir kralla tanıştı. Kral herkese emir vermek istiyordu.','Çocuklar oyun alanlarını korumak için plan yaptılar. Nemeçek çok cesurdu ama hastalandı, buna üzüldüm.','Fabrikaya giren çocuklardan biri kurallara uymadı ve başına ilginç bir şey geldi. Kurallara uymanın önemini anladım.','Zeze ağacıyla konuşuyordu. Ailesi onu anlamadığı için üzülüyordu. Hayal gücünün insanı mutlu edebileceğini düşündüm.'];
   const ok=[];
   og.filter(o=>o.sinif==='4-A').forEach((o,i)=>{for(let d=45;d>=1;d--){if((i+d)%4===0||(d>7&&(i*3+d)%5===0))continue;const blok=Math.floor((d+i)/16);
-    ok.push({tarih:gunEkle(T(),-d),ogrenciId:o.id,kitap:kitaplar[(i+blok)%4],sayfa:d===1?15+i:6+((i*7+d*3)%18),anl:cumleler[(i+d)%4],bitti:0});}});
+    ok.push({tarih:gunEkle(T(),-d),ogrenciId:o.id,kitap:kitaplar[(i+blok)%4],sayfa:d===1?15+i:6+((i*7+d*3)%18),dk:16+((i*5+d*7)%25),anl:cumleler[(i+d)%4],bitti:0});}});
   {const z=og.find(o=>o.ad==='Zeynep Koç');for(let d=14;d>=4;d--){if(d%3===0)continue;ok.push({tarih:gunEkle(T(),-d),ogrenciId:z.id,kitap:'Şeker Portakalı',sayfa:8+d%5,anl:cumleler[3],bitti:0});}}
   og.forEach(o=>{const k=ok.filter(r=>r.ogrenciId===o.id);for(let j=0;j<k.length-1;j++){if(k[j].kitap!==k[j+1].kitap)k[j].bitti=1;}});
-  [0,1,2,4].forEach(i=>{const o=og[i];const k=ok.filter(r=>r.ogrenciId===o.id);const sonKitap=k.length?k[k.length-1].kitap:kitaplar[0];ok.push({tarih:T(),ogrenciId:o.id,kitap:sonKitap,sayfa:8+i*3,anl:cumleler[i%4],bitti:0});});
+  [0,1,2,4].forEach(i=>{const o=og[i];const k=ok.filter(r=>r.ogrenciId===o.id);const sonKitap=k.length?k[k.length-1].kitap:kitaplar[0];ok.push({tarih:T(),ogrenciId:o.id,kitap:sonKitap,sayfa:8+i*3,dk:18+i*4,anl:cumleler[i%4],bitti:0});});
+  ok.forEach(r=>{if(!r.anahtar)r.anahtar=r.tarih;});
   const tr=(a,b)=>a.localeCompare(b,'tr');
-  const liste=id=>ok.filter(r=>r.ogrenciId===id).sort((a,b)=>a.tarih.localeCompare(b.tarih)).map(r=>[r.tarih,r.sayfa,r.kitap,r.bitti,r.anl]);
+  const liste=id=>ok.filter(r=>r.ogrenciId===id).sort((a,b)=>a.anahtar.localeCompare(b.anahtar)).map(r=>[r.tarih,r.sayfa,r.kitap,r.bitti,r.anl,r.dk||0,r.anahtar]);
   const sinifBul=ad=>{const s=siniflar.find(x=>x.ad===ad);if(!s)throw new Error('Sınıf bulunamadı.');return s;};
   const cls=()=>siniflar.map(s=>({sinif:s.ad,ogretmen:s.ogretmen,ogrenciler:og.filter(o=>o.sinif===s.ad).map(o=>({id:o.id,ad:o.ad,kullanici:o.kullanici,sifre:o.sifre})).sort((a,b)=>tr(a.ad,b.ad))})).sort((a,b)=>tr(a.sinif,b.sinif));
   const okul=()=>({ogretmenler:ogretmenler.slice(),siniflar:siniflar.map(s=>({sinif:s.ad,ogretmen:s.ogretmen,ogrenciSayisi:og.filter(o=>o.sinif===s.ad).length})).sort((a,b)=>tr(a.sinif,b.sinif))});
   return{
     studentLogin:(k,p)=>{const s=og.find(x=>x.kullanici===k);if(!s||s.sifre!==p)return{ok:false,msg:'Kullanıcı adı ya da şifre yanlış. Tekrar dene.'};const id=s.id;
-      const dn=gunEkle(T(),-1);let tebrik=null;const r=ok.find(x=>x.ogrenciId===id&&x.tarih===dn);
-      if(r&&r.sayfa>=TEBRIK_ESIGI&&goruldu[id]!==dn){goruldu[id]=dn;tebrik={mesaj:tebrikSec(id,dn),sayfa:r.sayfa,kitap:r.kitap,imza:(sinifBul(s.sinif).ogretmen===BEN&&imza)||'Öğretmenin'};}
+      const dn=gunEkle(T(),-1);let tebrik=null;const dr=ok.filter(x=>x.ogrenciId===id&&x.tarih===dn),r=dr[dr.length-1],ds=dr.reduce((a,x)=>a+x.sayfa,0);
+      if(r&&ds>=TEBRIK_ESIGI&&goruldu[id]!==dn){goruldu[id]=dn;tebrik={mesaj:tebrikSec(id,dn),sayfa:ds,kitap:r.kitap,imza:(sinifBul(s.sinif).ogretmen===BEN&&imza)||'Öğretmenin'};}
       return{ok:true,tebrik,ogrenci:{id,ad:s.ad,sinif:s.sinif},bugun:T(),dun:dn,liste:liste(id)};},
-    saveReading:(id,p,v)=>{const i=ok.findIndex(r=>r.ogrenciId===id&&r.tarih===v.tarih);const r={tarih:v.tarih,ogrenciId:id,kitap:v.kitap,sayfa:v.sayfa,anl:v.anladiklarim,bitti:v.bitti?1:0};if(i>=0)ok[i]=r;else ok.push(r);return null;},
+    saveReading:(id,p,v)=>{const a=v.anahtar||v.tarih;const i=ok.findIndex(r=>r.ogrenciId===id&&r.anahtar===a);const r={tarih:v.tarih,anahtar:a,ogrenciId:id,kitap:v.kitap,sayfa:v.sayfa,dk:v.dakika||0,anl:v.anladiklarim,bitti:v.bitti?1:0};if(i>=0)ok[i]=r;else ok.push(r);return null;},
     studentLogout:()=>null,
     teacherLogin:()=>({ok:true,bugun:T(),ogretmenAdi:imza,eposta:BEN,yonetici:true,siniflar:cls()}),
     teacherLogout:()=>null,
@@ -1721,7 +1802,7 @@ const Mock=(()=>{
     tSetPassword:(p,id,v)=>{const o=og.find(x=>x.id===id);if(o)o.sifre=v;return cls();},
     tSetUsername:(p,id,k)=>{if(og.some(o=>o.kullanici===k&&o.id!==id))throw new Error('"'+k+'" kullanıcı adı başka bir öğrencide var.');const o=og.find(x=>x.id===id);if(o)o.kullanici=k;return cls();},
     tClassData:(p,s)=>{const o=og.filter(x=>x.sinif===s).sort((a,b)=>tr(a.ad,b.ad));const ids=new Set(o.map(x=>x.id));
-      return{bugun:T(),ogrenciler:o.map(x=>({id:x.id,ad:x.ad})),okumalar:ok.filter(r=>ids.has(r.ogrenciId)).sort((a,b)=>a.tarih.localeCompare(b.tarih)).map(r=>[r.tarih,r.ogrenciId,r.sayfa,r.kitap,r.bitti,r.anl])};},
+      return{bugun:T(),ogrenciler:o.map(x=>({id:x.id,ad:x.ad})),okumalar:ok.filter(r=>ids.has(r.ogrenciId)).sort((a,b)=>a.anahtar.localeCompare(b.anahtar)).map(r=>[r.tarih,r.ogrenciId,r.sayfa,r.kitap,r.bitti,r.anl,r.dk||0])};},
     tSetTeacherName:(p,a)=>{imza=String(a||'').trim();return{ok:true};},
     aSchool:()=>okul(),
     aSchoolSummary:()=>{const b=gunEkle(T(),-6),o={};siniflar.forEach(s=>{const ids=og.filter(x=>x.sinif===s.ad).map(x=>x.id);const r=ok.filter(x=>ids.includes(x.ogrenciId)&&x.tarih>=b);
