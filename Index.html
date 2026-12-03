@@ -1447,9 +1447,11 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
     <div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="6" width="84" height="84" rx="14" fill="#2d8a6e"/><path d="M28 6V90M48 6V90M68 6V90M6 28H90M6 48H90M6 68H90" stroke="#5fb397" stroke-width="2"/><path d="M48 22l7.6 15.4 17 2.5-12.3 12 2.9 16.9L48 60.8l-15.2 8 2.9-16.9-12.3-12 17-2.5z" fill="#ffd23f"/></svg><span>KESİM ATÖLYESİ</span></div>
     <div class="arac">
       <button class="ab ev" id="mEtk" aria-label="Etkinlikler" title="Etkinlikler"></button>
+      <button class="ab" id="mCalismalarim" aria-label="Çalışmalarım" title="Çalışmalarım"></button>
+      <button class="cb beyaz hap" id="mPanelDon" hidden></button>
     </div>
     <div class="sag">
-      <button class="ben" id="mBen" aria-label="Profilim"><span id="mkimAv"></span><span class="ben-yazi"><b id="mkimAd"></b><small id="mkimAlt"></small></span><span class="ben-kalem" id="mbenKalem"></span></button>
+      <button class="ben" id="mBen" aria-label="Profilim"><span id="mkimAv"></span><span class="ben-yazi"><b id="mkimAd"></b><small id="mkimAlt"></small></span><span class="etiket" id="mkimInceleme" hidden>İnceleme</span><span class="ben-kalem" id="mbenKalem"></span></button>
       <button class="ab tam" id="mTamEkran" aria-label="Tam ekran" title="Tam ekran"></button>
       <button class="ab" id="mCikis" aria-label="Çıkış" title="Çıkış"></button>
       <button class="kapat-sayfa" aria-label="Sayfayı kapat" title="Sayfayı kapat"></button>
@@ -4461,7 +4463,7 @@ async function gonderGercek(puan,d,paket){
   try{
     const pk=await paket();
     const r=await sunucu('calismaGonder',Object.assign({sinif:S.sinif,ogrenci:S.ogrenci,puan:puan},pk));
-    if(S.ekran==='robot') robotTaslak(); else if(S.ekran==='lego') legoTaslak(); else taslakKaydet(true); konfeti(); ton(523,150); setTimeout(function(){ ton(659,150); },150); setTimeout(function(){ ton(784,260); },300);
+    if(S.ekran==='robot') robotTaslak(); else if(S.ekran==='lego') legoTaslak(); else if(S.ekran!=='kesim') taslakKaydet(true); konfeti(); ton(523,150); setTimeout(function(){ ton(659,150); },150); setTimeout(function(){ ton(784,260); },300);
     const o=el('div','ortu'), dd=el('div','dialog'); dd.setAttribute('role','dialog'); dd.setAttribute('aria-modal','true');
     const bk=el('div','buyuk'); bk.appendChild(yuzEl(S.sinif,S.ogrenci));
     dd.append(bk,el('h2',null,'Gönderildi!'),yildizEl(puan,'yildizlar orta'),el('p',null,'Öğretmenin çalışmanı aldı · '+r.saat));
@@ -4497,7 +4499,7 @@ function calismalarimAc(){
           const c=calismaCoz(k.ornek?DEMO.calismaAc('1234',k.id):await sunucu('calismamiAc',S.sinif,S.ogrenci,k.id));
           if(!c) throw new Error('Bu çalışma açılamadı.');
           if(!etkinlikAcikMi(c.tur,kilit)){ bildir(etkAd(c.tur)+' şu an kapalı.'); return; }
-          onayla({e:c.tur==='robot'?'🤖':c.tur==='lego'?'🧱':'📂'},'Bu çalışma açılsın mı? Ekrandaki çalışmanın yerine geçer.',function(){ eskiyiAc(c); });
+          onayla({e:c.tur==='robot'?'🤖':c.tur==='lego'?'🧱':c.tur==='kesim'?'✂️':'📂'},'Bu çalışma açılsın mı? Ekrandaki çalışmanın yerine geçer.',function(){ eskiyiAc(c); });
         }catch(e){ bildir(hataMetni(e)); }
         finally{ b.disabled=false; const y=kare.querySelector('.cal-yukle'); if(y) y.remove(); }
       };
@@ -4514,6 +4516,7 @@ function eskiyiAc(c){
   if(S.ekran==='yuru'){ yTik(); Y.token++; yuruKaydet(); }
   if(S.ekran==='lego') legoTaslak();
   if(c.tur==='lego'){ legoAc(c.veri).then(legoTaslak); }
+  else if(c.tur==='kesim'){ kesimGir(c.veri); }
   else if(c.tur==='robot'){ garajaEkle(c.veri); robotAc(c.veri); robotTaslak(); }
   else if(c.tur==='yuru'){ const v=yuruBirlestir(c.veri,yuruDuzelt(ls(yuruAnahtar()))); yuruAc(v); yuruKaydet(); }
   else { editorAc(c.veri); taslakKaydet(true); }
@@ -4853,6 +4856,7 @@ function isResmi(k){
   if(k.ornek){ const c=calismaCoz(DEMO.calismaAc('1234',k.id)); if(c&&c.tur==='robot'){ const r=el('div','resyok'); r.innerHTML=sahneSVG(c.veri,{anim:false}); return r; }
     if(c&&c.tur==='yuru'){ const r=el('div','resyok'); r.innerHTML=yuruOzetSVG(c.veri); return r; }
     if(c&&c.tur==='lego'){ const r=el('div','resyok'); r.innerHTML=legoOzetSVG(c.veri); return r; }
+    if(c&&c.tur==='kesim'){ const r=el('div','resyok'); r.innerHTML=kesimOzetSVG(c.veri); return r; }
     const t=el('canvas'); t.width=480; t.height=360; const p=gecerliProje(DEMO.calismaAc('1234',k.id)); if(p){ const f=function(){ sahneCiz(t.getContext('2d'),480,360,p.scenes[0],[]); }; f(); resimleriBekle(p).then(f); setTimeout(f,800); } return t; }
   return el('div','resyok','Resim yok');
 }
@@ -4987,6 +4991,7 @@ async function pdfGorsel(k){
     if(c.tur==='robot') return await svgResim(sahneSVG(c.veri,{anim:false,boyut:[960,720]}));
     if(c.tur==='yuru') return await svgResim(yuruOzetSVG(c.veri,[960,720]));
     if(c.tur==='lego') return await svgResim(legoOzetSVG(c.veri,[960,720]));
+    if(c.tur==='kesim') return await svgResim(kesimOzetSVG(c.veri,[960,720]));
     await Promise.race([resimleriBekle(c.veri),new Promise(function(r){ setTimeout(r,4000); })]);
     const t=document.createElement('canvas'); t.width=W*2; t.height=H*2; sahneCiz(t.getContext('2d'),W*2,H*2,c.veri.scenes[0],[]);
     if(guvenliURL(t,'image/png')) return t;
@@ -5085,6 +5090,7 @@ async function yazdirResim(c){
   if(c.tur==='robot'){ const r=el('div','yz-res'); r.innerHTML=sahneSVG(c.veri,{anim:false}); return r; }
   if(c.tur==='yuru'){ const r=el('div','yz-res'); r.innerHTML=yuruOzetSVG(c.veri); return r; }
   if(c.tur==='lego'){ const r=el('div','yz-res'); r.innerHTML=legoOzetSVG(c.veri); return r; }
+  if(c.tur==='kesim'){ const r=el('div','yz-res'); r.innerHTML=kesimOzetSVG(c.veri); return r; }
   await Promise.race([resimleriBekle(c.veri),new Promise(function(r){ setTimeout(r,4000); })]);
   const t=document.createElement('canvas'); t.width=W*2; t.height=H*2; sahneCiz(t.getContext('2d'),W*2,H*2,c.veri.scenes[0],[]);
   const u=guvenliURL(t,'image/png'); const r=el('div','yz-res');
@@ -7427,14 +7433,41 @@ function kesimKartResim(){
     '<rect x="44" y="88" width="112" height="40" rx="12" fill="#0ea5e9" stroke="#fff" stroke-width="4"/><rect x="60" y="102" width="80" height="12" rx="6" fill="#fff"/>'+
     '<rect x="36" y="80" width="128" height="56" rx="18" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/></svg>';
 }
-async function kesimGir(){
+/* Gönderilen tasarım: {tur:'kesim',v:1,W,H,objs:[...],cizim:{vb:[x,y,g,y],p:[[yol,renk],...]}}
+   objs uygulamanın kendi biçimidir (uygulama açarken ayrıca temizler); cizim panelde resim için kullanılır. */
+function kesimDuzelt(p){
+  if(!p||p.tur!=='kesim') return null;
+  const sayi=function(x){ x=+x; return isFinite(x)?x:0; }, c=(p.cizim&&typeof p.cizim==='object')?p.cizim:{};
+  let vb=Array.isArray(c.vb)?c.vb.slice(0,4).map(sayi):[]; if(vb.length!==4||vb[2]<=0||vb[3]<=0) vb=[0,0,100,100];
+  const yol=(Array.isArray(c.p)?c.p:[]).slice(0,3000).filter(function(q){ return Array.isArray(q)&&typeof q[0]==='string'&&/^[MLCQZ0-9.\s-]*$/.test(q[0])&&/^#[0-9a-fA-F]{6}$/.test(q[1]); }).map(function(q){ return [q[0],q[1]]; });
+  return {tur:'kesim',v:1,W:sayi(p.W)||305,H:sayi(p.H)||305,objs:Array.isArray(p.objs)?p.objs.slice(0,500):[],cizim:{vb:vb,p:yol}};
+}
+function kesimOzetSVG(v,boyut){
+  const b=v.cizim.vb, pad=Math.max(b[2],b[3])*.08+2, x=b[0]-pad, y=b[1]-pad, g=b[2]+2*pad, h=b[3]+2*pad;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[x,y,g,h].join(' ')+'"'+(boyut?' width="'+boyut[0]+'" height="'+boyut[1]+'"':'')+' preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block">'+
+    '<rect x="'+(x-g*3)+'" y="'+(y-h*3)+'" width="'+(g*7)+'" height="'+(h*7)+'" fill="#2d8a6e"/>'+
+    v.cizim.p.map(function(q){ return '<path d="'+q[0]+'" fill="'+q[1]+'"/>'; }).join('')+'</svg>';
+}
+window.kesimKopru={
+  gonder:function(pk){
+    if(S.inceleme||!S.ogrenci||S.ekran!=='kesim'||!pk) return;
+    const p={proje:String(pk.proje||''),resim:/^data:image\/png;base64,/.test(pk.resim)?pk.resim:'',kucuk:/^data:image\/jpeg;base64,/.test(pk.kucuk)?pk.kucuk:''};
+    if(!kesimDuzelt(JSON.parse(p.proje))) return;
+    const g=el('div','r-gonder-res'); if(p.resim){ const im=el('img'); im.src=p.resim; im.alt=''; g.appendChild(im); }
+    gonderAc(async function(){ return p; },g,'Tasarımını ne kadar beğendin? Yıldızları seç.');
+  }
+};
+async function kesimGir(tasarim){
   goster('kesim'); benCiz();
+  const inc=!!S.inceleme;
+  $('mEtk').hidden=inc; $('mCalismalarim').hidden=inc; $('mCikis').hidden=inc; $('mbenKalem').hidden=inc; $('mBen').disabled=inc; $('mkimInceleme').hidden=!inc;
+  $('mPanelDon').hidden=!inc; $('mPanelDon').textContent=S.linkten?'Öğretmen paneli':'← Panele dön';
   const f=$('kesimCerceve'), y=$('kesimYukle'); f.srcdoc=''; y.hidden=false;
   y.innerHTML='<span class="spin"></span><span>Kesim Atölyesi hazırlanıyor…</span>';
   try{ if(!kesimHtml){ const r=await fetch(KESIM_URL+'?t='+Math.floor(Date.now()/300000)); if(!r.ok) throw new Error(r.status); kesimHtml=await r.text(); } }
   catch(e){ y.innerHTML=''; y.append(el('span',null,'Kesim Atölyesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.')); return; }
   if(S.ekran!=='kesim') return;
-  const ayar={anahtar:'kat3:kesim:'+S.sinif+':'+S.ogrenci};
+  const ayar=inc?{anahtar:null,inceleme:true,tasarim:tasarim||null,ad:gorunenAd(S.inceleme.sinif,S.inceleme.ogrenci)}:{anahtar:'kat3:kesim:'+S.sinif+':'+S.ogrenci,inceleme:false,tasarim:tasarim||null,ad:gorunenAd(S.sinif,S.ogrenci)};
   f.srcdoc=kesimHtml.replace('<head>','<head><script>window.KA='+JSON.stringify(ayar).replace(/</g,'\\u003c')+'<\/script>');
   y.hidden=true;
 }
@@ -7442,8 +7475,10 @@ function kesimKapat(){ $('kesimCerceve').srcdoc=''; }
 $('mEtk').onclick=function(){ kesimKapat(); etkinlikAc(); };
 $('mCikis').onclick=function(){ onayla({e:'👋'},'Çıkış yapılsın mı? Tasarımın bu bilgisayarda saklı kalır.',function(){ kesimKapat(); cikisYap(); }); };
 $('mTamEkran').onclick=tamEkran;
+$('mCalismalarim').onclick=calismalarimAc;
+$('mPanelDon').onclick=function(){ kesimKapat(); S.inceleme=null; panelGoster(); };
 $('mBen').onclick=profilAc;
-setIc('mEtk','apps'); setIc('mCikis','exit'); setIc('mbenKalem','pencil');
+setIc('mEtk','apps'); setIc('mCalismalarim','folder'); setIc('mCikis','exit'); setIc('mbenKalem','pencil');
 /* ================= CANLI DERS =================
    Öğretmen panelinden başlatılan derste öğrenci, tahtadaki slaytı ve soruları kendi ekranında görür.
    Öğrenci ve öğretmen ekranları #canliOgrKaynak / #canliOgtKaynak şablonlarından çerçeveye yüklenir;
@@ -7487,10 +7522,11 @@ function calismaCoz(js){
     if(p.tur==='robot'){ const r=robotDuzelt(p); return r?{tur:'robot',veri:r}:null; }
     if(p.tur==='yuru'){ const v=yuruDuzelt(p); return v?{tur:'yuru',veri:v}:null; }
     if(p.tur==='lego'){ const v=legoDuzelt(p); return v?{tur:'lego',veri:v}:null; }
+    if(p.tur==='kesim'){ const v=kesimDuzelt(p); return v?{tur:'kesim',veri:v}:null; }
     const k=projeDuzelt(p); return k?{tur:'kod',veri:k}:null;
   }catch(e){ return null; }
 }
-function calismaAcTur(c){ if(c.tur==='robot') robotAc(c.veri); else if(c.tur==='yuru') yuruAc(c.veri); else if(c.tur==='lego') legoAc(c.veri); else editorAc(c.veri); }
+function calismaAcTur(c){ if(c.tur==='robot') robotAc(c.veri); else if(c.tur==='yuru') yuruAc(c.veri); else if(c.tur==='lego') legoAc(c.veri); else if(c.tur==='kesim') kesimGir(c.veri); else editorAc(c.veri); }
 
 /* ================= açılış ================= */
 function simgeler(){

@@ -37,7 +37,7 @@ header h1{font-size:30px}header p{margin:2px 0 0;color:var(--mut);font-size:14px
  <div class="acts">
   <button id="undo" title="Geri al (Ctrl+Z)">↶ Geri</button><button id="redo" title="Yinele (Ctrl+Y)">↷ İleri</button>
   <button id="pngBtn">PNG (Yazdır-Kes)</button><button id="copyBtn">SVG kodunu kopyala</button>
-  <button id="svgBtn" class="pri">SVG indir</button>
+  <button id="svgBtn" class="pri">SVG indir</button><button id="sendBtn" class="pri" hidden>✉ Öğretmene gönder</button>
  </div>
 </header>
 <div id="msg" role="status"></div>
@@ -254,19 +254,29 @@ const dOf=o=>tcmds(o).map(cd);
 const colOf=(o,i)=>okCol(o.k==='k'?(o.cols&&o.cols[i])||STI[o.st].L[i][0]:o.fill);
 function aspect(o){const b=geom(o).bb;return((b[2]-b[0])||1)/((b[3]-b[1])||1)}
 
-const KEY=(window.KA&&window.KA.anahtar)||'kesimAtolyesi';if(window.KA)document.body.classList.add('gomulu');
+// Kodlama Atölyesi sitesinin içinde açılınca window.KA gelir: {anahtar, inceleme, tasarim, ad}
+const KA=window.KA&&typeof window.KA==='object'?window.KA:null,KEY=KA?(typeof KA.anahtar==='string'?KA.anahtar:null):'kesimAtolyesi';if(KA)document.body.classList.add('gomulu');
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function temiz(a){const n=v=>{v=+v;return isFinite(v)?v:0};return(Array.isArray(a)?a:[]).slice(0,500).map(o=>{if(!o||typeof o!=='object')return null;const r={k:o.k,id:0,x:n(o.x),y:n(o.y),w:Math.max(1,n(o.w)),h:Math.max(1,n(o.h)),rot:n(o.rot),flip:!!o.flip,fill:okCol(String(o.fill)),free:!!o.free};
+ if(o.k==='t'){if(typeof o.text!=='string'||!has(FT,o.font))return null;r.text=o.text.slice(0,300);r.font=o.font;r.sp=n(o.sp)}
+ else if(o.k==='s'){if(!has(SN,o.shape))return null;r.shape=o.shape}
+ else if(o.k==='k'){if(!has(STI,o.st))return null;r.st=o.st;if(Array.isArray(o.cols))r.cols=o.cols.slice(0,12).map(c=>okCol(String(c)))}
+ else if(o.k==='p'){if(!Array.isArray(o.poly))return null;r.poly=o.poly.slice(0,200).map(p=>Array.isArray(p)?p.slice(0,5000).map(q=>[n(q&&q[0]),n(q&&q[1])]):[]).filter(p=>p.length>2);if(!r.poly.length)return null}
+ else return null;return r}).filter(Boolean).map((o,i)=>(o.id=i+1,o))}
+function yukle(s){const W=Math.min(1200,Math.max(50,+s.W||305)),H=Math.min(3600,Math.max(50,+s.H||305)),m=W+'x'+H;return{W,H,mat:MATS.some(x=>x[0]===m)?m:'custom',snap:s.snap!==false,objs:temiz(s.objs)}}
 let S={W:305,H:305,mat:'305x305',snap:true,objs:[]},sel=null,nid=1,hist=[],fut=[];
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.objs))S=s}catch(e){}
+if(KA&&KA.tasarim&&typeof KA.tasarim==='object')S=yukle(KA.tasarim);
+else try{const s=KEY&&JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.objs))S=yukle(s)}catch(e){}
 S.objs.forEach(o=>nid=Math.max(nid,o.id+1));
 const cur=()=>S.objs.find(o=>o.id===sel);
 function snapshot(){hist.push(JSON.stringify(S.objs));if(hist.length>80)hist.shift();fut=[]}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function persist(){if(!KEY)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function msg(t){$('#msg').textContent=t}
 
 function mk(o){o.id=nid++;o.rot=o.rot||0;o.flip=!!o.flip;S.objs.push(o);return o}
 function addText(text='Merhaba',font='baloo',x=S.W/2,y=S.H/2,h=25,fill='#e3427a'){const o={k:'t',text,font,sp:0,x,y,h,fill};o.w=h*aspect(o);return mk(o)}
 function addShape(shape,x=S.W/2,y=S.H/2,w=60,h,fill='#ffd23f'){const o={k:'s',shape,x,y,w,fill};o.h=h||w/aspect(o);return mk(o)}
-let fresh=true;try{fresh=!localStorage.getItem(KEY)}catch(e){}
+let fresh=!(KA&&KA.tasarim);try{if(fresh&&KEY)fresh=!localStorage.getItem(KEY)}catch(e){}
 if(!S.objs.length&&fresh){addShape('badge',150,140,170,170,'#ffd23f');addText('Süper\nÖğrenci','pacifico',150,140,70,'#e3427a');addShape('star',150,252,34,0,'#1d4ed8');addShape('star',105,250,22,0,'#0ea5e9');addShape('star',195,250,22,0,'#0ea5e9');S.objs.forEach(o=>o.demo=1)}
 
 const cv=$('#cv'),gm=$('#mat'),go=$('#objs'),gv=$('#ov');
@@ -386,7 +396,19 @@ $('#pngBtn').onclick=()=>{const px=300/25.4,r=buildSVG(px);if(!r)return;const im
  img.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(r.w*px);c.height=Math.round(r.h*px);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(bl=>bl?give(`cricut-yazdir-kes-${stamp()}.png`,bl):msg('PNG oluşturulamadı.'),'image/png')};img.onerror=()=>msg('PNG oluşturulamadı.');img.src=u;
  if(r.w>171||r.h>235)msg('Not: Yazdır-Kes en fazla 17,1×23,5 cm olabilir; Design Space küçültmenizi isteyecek.')};
 
+// --- öğretmene gönder (Kodlama Atölyesi) ---
+const kopru=(()=>{try{return window.parent!==window&&window.parent.kesimKopru||null}catch(e){return null}})();
+const ogrenci=!!(KA&&!KA.inceleme&&kopru),inceleme=!!(KA&&KA.inceleme);
+if(ogrenci){['pngBtn','copyBtn','svgBtn'].forEach(i=>$('#'+i).hidden=true);$('#sendBtn').hidden=false}
+const yollar=()=>S.objs.flatMap(o=>dOf(o).map((d,i)=>[d,colOf(o,i)]));
+function raster(w,h,type,q){const b=worldBB(S.objs),pad=Math.max(b[2]-b[0],b[3]-b[1])*.08+2,vb=[b[0]-pad,b[1]-pad,b[2]-b[0]+2*pad,b[3]-b[1]+2*pad];
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb.map(N).join(' ')}" preserveAspectRatio="xMidYMid meet"><rect x="${N(vb[0]-vb[2]*3)}" y="${N(vb[1]-vb[3]*3)}" width="${N(vb[2]*7)}" height="${N(vb[3]*7)}" fill="#2d8a6e"/>`+yollar().map(([d,c])=>`<path d="${d}" fill="${c}"/>`).join('')+'</svg>';
+ return new Promise(res=>{const im=new Image(),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);try{res(c.toDataURL(type,q))}catch(e){res('')}};im.onerror=()=>res('');im.src=u})}
+$('#sendBtn').onclick=async()=>{if(!kopru)return;if(!S.objs.length)return msg('Önce bir şey tasarla!');const b=worldBB(S.objs);
+ const proje={tur:'kesim',v:1,W:S.W,H:S.H,objs:JSON.parse(JSON.stringify(S.objs)).map(o=>(delete o.demo,o)),cizim:{vb:[N(b[0]),N(b[1]),N(b[2]-b[0]),N(b[3]-b[1])],p:yollar()}};
+ $('#sendBtn').disabled=true;msg('Gönderime hazırlanıyor…');try{const resim=await raster(960,720,'image/png'),kucuk=await raster(240,180,'image/jpeg',.8);kopru.gonder({proje:JSON.stringify(proje),resim,kucuk});msg('')}catch(e){msg('Hazırlanamadı, tekrar dene.')}$('#sendBtn').disabled=false};
 drawMat();full();
+if(inceleme)msg(`${String(KA.ad||'Öğrenci')} adlı öğrencinin tasarımı. “SVG indir” ile Cricut Design Space'e hazırlayın. Burada yaptığınız değişiklikler saklanmaz.`);
 if(S.objs.some(o=>o.demo))msg('Örnek tasarım yüklendi. Silip kendi tasarımınızı yapabilirsiniz.');
 }
 </script>
