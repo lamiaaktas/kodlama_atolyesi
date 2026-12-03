@@ -1033,6 +1033,12 @@ body.y-oynuyor .y-pk,body.y-oynuyor .y-sil,body.y-oynuyor .y-dongu-bas,body.y-oy
   body.duzen-r .r-cerceve{width:min(100%,calc((100dvh - 150px) * 4 / 3));max-width:none}
 }
 /* ---------- küçük kâşif ---------- */
+#kesim{display:flex;flex-direction:column;height:100vh;height:100dvh;position:relative}
+#kesim .ust{flex:none}
+#kesimCerceve{flex:1;min-height:0;width:100%;border:0;display:block;background:#eef1ec;border-radius:22px}
+.kesim-yukle{position:absolute;left:0;right:0;top:110px;bottom:0;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;color:#2d8a6e;text-align:center;padding:20px}
+.kesim-yukle[hidden]{display:none}
+.etk-kesim{width:min(260px,100%);display:block;height:auto}
 #kasif{display:flex;flex-direction:column;height:100vh;height:100dvh}
 #kasif .ust{flex:none}
 #kasifCerceve{flex:1;min-height:0;width:100%;border:0;display:block;background:#eef3ec;border-radius:22px}
@@ -1433,6 +1439,24 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
       <div class="y-kutu y-palet-kutu"><div class="y-baslik"><span id="yPaletBaslik">OKLAR</span></div><div class="y-palet" id="yPalet"></div></div>
     </div>
   </div>
+</section>
+
+<!-- KESİM ATÖLYESİ (Cricut tasarımı): uygulama kesim-atolyesi/index.html dosyasından çerçeveye yüklenir. -->
+<section id="kesim" hidden>
+  <header class="ust">
+    <div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="6" width="84" height="84" rx="14" fill="#2d8a6e"/><path d="M28 6V90M48 6V90M68 6V90M6 28H90M6 48H90M6 68H90" stroke="#5fb397" stroke-width="2"/><path d="M48 22l7.6 15.4 17 2.5-12.3 12 2.9 16.9L48 60.8l-15.2 8 2.9-16.9-12.3-12 17-2.5z" fill="#ffd23f"/></svg><span>KESİM ATÖLYESİ</span></div>
+    <div class="arac">
+      <button class="ab ev" id="mEtk" aria-label="Etkinlikler" title="Etkinlikler"></button>
+    </div>
+    <div class="sag">
+      <button class="ben" id="mBen" aria-label="Profilim"><span id="mkimAv"></span><span class="ben-yazi"><b id="mkimAd"></b><small id="mkimAlt"></small></span><span class="ben-kalem" id="mbenKalem"></span></button>
+      <button class="ab tam" id="mTamEkran" aria-label="Tam ekran" title="Tam ekran"></button>
+      <button class="ab" id="mCikis" aria-label="Çıkış" title="Çıkış"></button>
+      <button class="kapat-sayfa" aria-label="Sayfayı kapat" title="Sayfayı kapat"></button>
+    </div>
+  </header>
+  <div class="kesim-yukle" id="kesimYukle" hidden><span class="spin"></span><span>Kesim Atölyesi hazırlanıyor…</span></div>
+  <iframe id="kesimCerceve" title="Kesim Atölyesi"></iframe>
 </section>
 
 <!-- KÜÇÜK KÂŞİF -->
@@ -3499,7 +3523,7 @@ function benCiz(){
   const inc=!!S.inceleme, sinif=inc?S.inceleme.sinif:S.sinif, ad=inc?S.inceleme.ogrenci:S.ogrenci;
   if(!sinif||!ad) return;
   const yil=inc&&S.inceleme.puan?' · '+'★'.repeat(S.inceleme.puan)+'☆'.repeat(3-S.inceleme.puan):'';
-  ['','r','y','l','k','c'].forEach(function(p){
+  ['','r','y','l','k','c','m'].forEach(function(p){
     const av=$(p+'kimAv'); av.innerHTML=''; av.appendChild(yuzEl(sinif,ad));
     $(p+'kimAd').textContent=gorunenAd(sinif,ad);
     $(p+'kimAlt').textContent=inc?(sinif+' · '+tarihYazi(S.inceleme.tarih)+' · '+S.inceleme.saat+yil):(sinif+' · '+tarihYazi(S.bugun));
@@ -4501,7 +4525,7 @@ $('eCalismalarim').onclick=calismalarimAc;
 $('benBtn').onclick=profilAc;
 $('yeniBtn').onclick=function(){ onayla({e:'✨'},'Yeni boş proje açılsın mı? Ekrandaki çalışma silinir. Göndermediysen önce gönder.',function(){ projeYukle(yeniProje()); taslakKaydet(true); bildir('Yeni proje hazır'); }); };
 function tamEkranMi(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
-function tamEkranGuncelle(){ const a=tamEkranMi(); setIc('tamEkranBtn',a?'tamkapa':'tamac'); setIc('rTamEkran',a?'tamkapa':'tamac'); setIc('yTamEkran',a?'tamkapa':'tamac'); setIc('lTamEkran',a?'tamkapa':'tamac'); setIc('kTamEkran',a?'tamkapa':'tamac'); setIc('cTamEkran',a?'tamkapa':'tamac'); $('tamEkranBtn').title=a?'Tam ekrandan çık':'Tam ekran'; $('tamEkranBtn').setAttribute('aria-label',$('tamEkranBtn').title);
+function tamEkranGuncelle(){ const a=tamEkranMi(); setIc('tamEkranBtn',a?'tamkapa':'tamac'); setIc('rTamEkran',a?'tamkapa':'tamac'); setIc('yTamEkran',a?'tamkapa':'tamac'); setIc('lTamEkran',a?'tamkapa':'tamac'); setIc('kTamEkran',a?'tamkapa':'tamac'); setIc('cTamEkran',a?'tamkapa':'tamac'); setIc('mTamEkran',a?'tamkapa':'tamac'); $('tamEkranBtn').title=a?'Tam ekrandan çık':'Tam ekran'; $('tamEkranBtn').setAttribute('aria-label',$('tamEkranBtn').title);
   $('tamEkranGiris').innerHTML=ic(a?'tamkapa':'tamac')+(a?'Tam ekrandan çık':'Tam ekran'); setTimeout(sahneBoyut,150); }
 function tamEkran(){
   const d=document, e=d.documentElement;
@@ -4560,7 +4584,7 @@ $('arkaBtn').onclick=arkaSecici;
 $('izgaraBtn').onclick=function(){ S.izgara=!S.izgara; this.setAttribute('aria-pressed',String(S.izgara)); this.classList.toggle('on',S.izgara); };
 
 /* ================= giriş ================= */
-function goster(e){ S.ekran=e; document.body.dataset.ekran=e; ['giris','etkinlik','editor','robot','yuru','lego','kasif','canliDers','panel'].forEach(function(x){ $(x).hidden=x!==e; }); document.body.classList.toggle('duzen-y',e==='yuru'); document.body.classList.toggle('duzen-l',e==='lego'); document.body.classList.remove('sunum'); document.body.classList.toggle('duzen',e==='editor'); document.body.classList.toggle('duzen-r',e==='robot'); window.scrollTo(0,0); if(e==='editor') requestAnimationFrame(sahneBoyut); }
+function goster(e){ S.ekran=e; document.body.dataset.ekran=e; ['giris','etkinlik','editor','robot','yuru','lego','kasif','kesim','canliDers','panel'].forEach(function(x){ $(x).hidden=x!==e; }); document.body.classList.toggle('duzen-y',e==='yuru'); document.body.classList.toggle('duzen-l',e==='lego'); document.body.classList.remove('sunum'); document.body.classList.toggle('duzen',e==='editor'); document.body.classList.toggle('duzen-r',e==='robot'); window.scrollTo(0,0); if(e==='editor') requestAnimationFrame(sahneBoyut); }
 function sahneBoyut(){ const k=document.querySelector('.sahne-kutu'), c=document.querySelector('.cerceve'); if(!k||!c) return;
   if(!document.body.classList.contains('duzen')||document.body.classList.contains('sunum')||getComputedStyle(k).overflow!=='hidden'){ c.style.width=''; return; }
   const w=k.clientWidth, h=k.clientHeight; c.style.width=Math.max(240,Math.min(w,(h-34)*4/3+28))+'px'; }
@@ -5135,7 +5159,8 @@ const ETKINLIKLER=[
   {id:'yuru',ad:'Robotumu Yürüt',varsayilan:false,simge:function(){ return yHucreSVG('pil'); },renk:'#3fb56a',koyu:'#2b8a4c',zemin:'#e6f8ec',resim:function(){ return yuruKartResim(); },ac:function(){ yuruGir(); }},
   {id:'lego',ad:'Lego Atölyesi',varsayilan:false,simge:function(){ return legoOzetSVG({bricks:[lS(-1,-1,2,2,0,"Kırmızı"),lS(-1,-1,2,2,1,"Sarı")]}); },renk:'#e3242b',koyu:'#b5181d',zemin:'#ffecec',resim:function(){ return legoKartResim(); },ac:function(){ legoGir(); }},
   {id:'kasif',ad:'Küçük Kâşif',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="6" width="84" height="84" rx="12" fill="#9fd17a"/><rect x="34" y="34" width="28" height="28" rx="6" fill="#c98a4b"/><path d="M48 22l9 10H39z" fill="#ff7a1a"/></svg>'; },renk:'#c98a4b',koyu:'#8c5e30',zemin:'#fbefdf',resim:function(){ return kasifKartResim(); },ac:function(){ kasifGir(); }},
-  {id:'canli',ad:'Canlı Ders',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="54" rx="9" fill="#4f46e5"/><rect x="16" y="22" width="64" height="38" rx="4" fill="#eef0ff"/><circle cx="74" cy="22" r="10" fill="#ef4444"/></svg>'; },renk:'#4f46e5',koyu:'#3730a3',zemin:'#eef0ff',resim:function(){ return canliKartResim(); },ac:function(){ canliGir(); }}
+  {id:'canli',ad:'Canlı Ders',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="54" rx="9" fill="#4f46e5"/><rect x="16" y="22" width="64" height="38" rx="4" fill="#eef0ff"/><circle cx="74" cy="22" r="10" fill="#ef4444"/></svg>'; },renk:'#4f46e5',koyu:'#3730a3',zemin:'#eef0ff',resim:function(){ return canliKartResim(); },ac:function(){ canliGir(); }},
+  {id:'kesim',ad:'Kesim Atölyesi',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="6" width="84" height="84" rx="14" fill="#2d8a6e"/><path d="M48 18l8.8 17.8 19.6 2.9-14.2 13.8 3.4 19.5L48 62.8l-17.6 9.2 3.4-19.5-14.2-13.8 19.6-2.9z" fill="#ffd23f"/></svg>'; },renk:'#2d8a6e',koyu:'#1f6650',zemin:'#e4f3ec',resim:function(){ return kesimKartResim(); },ac:function(){ kesimGir(); }}
 ];
 function kodKartResim(){
   return '<div class="etk-blok"><span class="blk tetik c-bas">'+ic('flag')+'</span><span class="blk c-har">'+ic('right')+'</span><span class="blk c-har">'+ic('up')+'</span><span class="blk son c-bit">'+ic('end')+'</span></div>';
@@ -7388,6 +7413,37 @@ $('kEtk').onclick=function(){ $('kasifCerceve').srcdoc=''; etkinlikAc(); };
 $('kCikis').onclick=function(){ onayla({e:'👋'},'Çıkış yapılsın mı? Görevlerdeki ilerlemen bu bilgisayarda saklı kalır.',function(){ $('kasifCerceve').srcdoc=''; cikisYap(); }); };
 $('kTamEkran').onclick=tamEkran;
 $('kBen').onclick=profilAc;
+/* ================= KESİM ATÖLYESİ =================
+   Cricut için yazı, şekil, isim etiketi ve sticker tasarımı; SVG/PNG olarak indirilir.
+   Uygulama kesim-atolyesi/index.html dosyasında durur (yazı tipleri içinde olduğu için büyüktür);
+   ilk açılışta GitHub'dan bir kez çekilip çerçeveye yüklenir. Tasarım bu bilgisayarda öğrenciye göre saklanır. */
+const KESIM_URL='https://raw.githubusercontent.com/lamiaaktas/kodlama_atolyesi/main/kesim-atolyesi/index.html';
+let kesimHtml=null;
+function kesimKartResim(){
+  let g=''; for(let i=1;i<10;i++){ g+='<path d="M'+(i*20)+' 4V146M4 '+(i*15)+'H196" stroke="#5fb397" stroke-width="1"/>'; }
+  return '<svg class="etk-kesim" viewBox="0 0 200 150" aria-hidden="true"><rect x="2" y="2" width="196" height="146" rx="14" fill="#2d8a6e"/>'+g+
+    '<path d="M60 38c0-12 14-18 22-8 8-10 22-4 22 8 0 16-22 28-22 28s-22-12-22-28z" fill="#e3427a" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>'+
+    '<path d="M140 30l7 14 15.5 2.3-11.2 10.9 2.6 15.4L140 65.3l-13.9 7.3 2.6-15.4-11.2-10.9 15.5-2.3z" fill="#ffd23f" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>'+
+    '<rect x="44" y="88" width="112" height="40" rx="12" fill="#0ea5e9" stroke="#fff" stroke-width="4"/><rect x="60" y="102" width="80" height="12" rx="6" fill="#fff"/>'+
+    '<rect x="36" y="80" width="128" height="56" rx="18" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/></svg>';
+}
+async function kesimGir(){
+  goster('kesim'); benCiz();
+  const f=$('kesimCerceve'), y=$('kesimYukle'); f.srcdoc=''; y.hidden=false;
+  y.innerHTML='<span class="spin"></span><span>Kesim Atölyesi hazırlanıyor…</span>';
+  try{ if(!kesimHtml){ const r=await fetch(KESIM_URL+'?t='+Math.floor(Date.now()/300000)); if(!r.ok) throw new Error(r.status); kesimHtml=await r.text(); } }
+  catch(e){ y.innerHTML=''; y.append(el('span',null,'Kesim Atölyesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.')); return; }
+  if(S.ekran!=='kesim') return;
+  const ayar={anahtar:'kat3:kesim:'+S.sinif+':'+S.ogrenci};
+  f.srcdoc=kesimHtml.replace('<head>','<head><script>window.KA='+JSON.stringify(ayar).replace(/</g,'\\u003c')+'<\/script>');
+  y.hidden=true;
+}
+function kesimKapat(){ $('kesimCerceve').srcdoc=''; }
+$('mEtk').onclick=function(){ kesimKapat(); etkinlikAc(); };
+$('mCikis').onclick=function(){ onayla({e:'👋'},'Çıkış yapılsın mı? Tasarımın bu bilgisayarda saklı kalır.',function(){ kesimKapat(); cikisYap(); }); };
+$('mTamEkran').onclick=tamEkran;
+$('mBen').onclick=profilAc;
+setIc('mEtk','apps'); setIc('mCikis','exit'); setIc('mbenKalem','pencil');
 /* ================= CANLI DERS =================
    Öğretmen panelinden başlatılan derste öğrenci, tahtadaki slaytı ve soruları kendi ekranında görür.
    Öğrenci ve öğretmen ekranları #canliOgrKaynak / #canliOgtKaynak şablonlarından çerçeveye yüklenir;
