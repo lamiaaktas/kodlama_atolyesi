@@ -232,7 +232,7 @@ function cdGorsel(sinif, dosyaId) {
   return cdGorselOku_(dosyaId);
 }
 
-function cdCevap(sinif, ogrenci, sessId, qid, deger) {
+function cdCevap(sinif, ogrenci, sessId, qid, deger, oto) {
   const s = cdSinif_(sinif);
   const ad = cdOgrenciKontrol_(s, ogrenci);
   const canli = cdCanliOku_(s.ad);
@@ -240,7 +240,8 @@ function cdCevap(sinif, ogrenci, sessId, qid, deger) {
   const it = cdDersOku_(canli.lessonId).items[canli.idx];
   if (!it || it.type !== 'question' || it.id !== qid) throw new Error('Öğretmen başka bir sayfaya geçti.');
   if (canli.reveal) throw new Error('Cevaplar kapandı.');
-  if (canli.timerEnd && Date.now() > canli.timerEnd + 1500) throw new Error('Süre doldu, cevaplar kilitlendi.');
+  // Süre dolarken tabletin kendiliğinden gönderdiği cevap ağ gecikmesiyle biraz geç gelebilir: ona 8 sn tanınır.
+  if (canli.timerEnd && Date.now() > canli.timerEnd + (oto ? 8000 : 1500)) throw new Error('Süre doldu, cevaplar kilitlendi.');
   let v = deger;
   if (it.kind === 'mc' || it.kind === 'poll') v = Number(v);
   if (it.kind === 'tf') v = (v === true || v === 'true');

@@ -476,9 +476,9 @@ function soruKur(d){
   guncelle(d);
 }
 
-async function gonder(deger){
+async function gonder(deger,oto){
   const it=soru.it, s=soru;
-  try{ await sunucu('cdCevap',K.sinif,K.ogrenci,son.sessId,it.id,deger); s.gonderilen=deger; return true; }
+  try{ await sunucu('cdCevap',K.sinif,K.ogrenci,son.sessId,it.id,deger,!!oto); s.gonderilen=deger; return true; }
   catch(e){ uyar(hata(e),true); return false; }
 }
 
@@ -575,6 +575,8 @@ function cizimKur(it){
   d.onclick=async function(){ if(kilitli()) return; bitir(); if(!M.cizgiler.length) return uyar('Önce bir şeyler çiz.',true); d.disabled=true; await gonder(disari()); d.disabled=false; durumYaz(); };
   const satir=el('div','alt-satir'); satir.appendChild(d);
   soru.dugme=d; soru.tuval=kutu; M.bitir=function(){ bitir(); };
+  M.disari=function(){ return disari(); };
+  M.dolu=function(){ return M.cizgiler.some(function(x){ return !x.yazi||String(x.metin||'').trim(); }); };
   soru.alan.style.cssText='display:grid;gap:12px'; soru.alan.append(cubuk,kutu,satir);
 
   function boyut(){
@@ -585,9 +587,9 @@ function cizimKur(it){
     kutu.style.height=y+'px';
     const dpr=window.devicePixelRatio||1; tv.width=Math.round(kutu.clientWidth*dpr); tv.height=Math.round(y*dpr); ciz(); duzenStil();
   }
-  function cizgiler(c,w,h){
+  function cizgiler(c,w,h,hepsi){
     M.cizgiler.forEach(function(s){
-      if(s.yazi){ if(s!==(duzen&&duzen.o)) yaziCiz(c,s,w,h); return; }
+      if(s.yazi){ if(hepsi||s!==(duzen&&duzen.o)) yaziCiz(c,s,w,h); return; }
       c.save(); c.globalCompositeOperation=s.silgi?'destination-out':'source-over';
       c.strokeStyle=s.renk; c.lineWidth=s.kalin*w/800; c.lineCap='round'; c.lineJoin='round'; c.beginPath();
       s.n.forEach(function(p,i){ if(i) c.lineTo(p[0]*w,p[1]*h); else c.moveTo(p[0]*w,p[1]*h); });
@@ -598,7 +600,7 @@ function cizimKur(it){
   function ciz(){ const c=tv.getContext('2d'); c.clearRect(0,0,tv.width,tv.height); cizgiler(c,tv.width,tv.height); }
   function disari(){
     const w=640,h=Math.round(640/M.oran);
-    const kat=document.createElement('canvas'); kat.width=w; kat.height=h; cizgiler(kat.getContext('2d'),w,h);
+    const kat=document.createElement('canvas'); kat.width=w; kat.height=h; cizgiler(kat.getContext('2d'),w,h,true);
     const s=document.createElement('canvas'); s.width=w; s.height=h; const c=s.getContext('2d');
     c.fillStyle='#fff'; c.fillRect(0,0,w,h); if(M.arka) c.drawImage(M.arka,0,0,w,h); c.drawImage(kat,0,0);
     let q=.7, v=s.toDataURL('image/jpeg',q); while(v.length>90000&&q>.2){ q-=.15; v=s.toDataURL('image/jpeg',q); } return v;
@@ -677,7 +679,9 @@ function durumYaz(){
   const it=soru.it, g=soru.gonderilen, ac=!!son.reveal, k=soru.durum;
   k.replaceChildren();
   let sinif='', html='';
-  if(!ac&&sureBitti()){
+  if(!ac&&soru.otoMesaj){
+    sinif='kayit'; html=ikon('saat')+'<span><b>Süre doluyor!</b> Cevabın gönderiliyor…</span>';
+  }else if(!ac&&sureBitti()){
     sinif='notr'; html=ikon('saat')+(g==null?'<span><b>Süre doldu!</b> Bu soruya cevap veremedin.</span>':'<span><b>Süre doldu!</b> Cevabın gönderildi. Öğretmenin doğru cevabı açıklayınca burada göreceksin.</span>');
   }else if(!ac){
     if(g==null) return;
@@ -705,10 +709,39 @@ function guncelle(d){
   if(!soru) return;
   if(soru.gonderilen==null&&d.myAnswer!=null) soru.gonderilen=d.myAnswer;
   if(d.reveal){ soru.it=d.item; }
-  soru.bitis=d.timerLeft!=null&&!d.reveal?performance.now()+d.timerLeft:null; soru.sureToplam=d.timerTotal||null;
+  const yeniBitis=d.timerLeft!=null&&!d.reveal?performance.now()+d.timerLeft:null;
+  if(yeniBitis==null||soru.bitis==null||Math.abs(yeniBitis-soru.bitis)>3000){ soru.otoErken=false; soru.otoSon=false; }  // yeni / uzatılan süre
+  soru.bitis=yeniBitis; soru.sureToplam=d.timerTotal||null;
   kilitUygula();
   soru.begeni.hidden=!(d.reward&&d.reward.liked);
   sureCiz();
+}
+/* Süre dolarken gönderilmemiş yazı / çizim kendiliğinden gönderilir:
+   bitmeden ~1,5 sn önce bir kez, süre bittiğinde de son anda değiştiyse bir kez daha. */
+const OTO_ONCE=1500;
+function taslak(){
+  if(!soru) return null;
+  if(soru.metin){ const v=soru.metin.value.trim(); return v&&v!==soru.gonderilen?v:null; }
+  const M=soru.motor;
+  if(M&&M.disari&&M.dolu()){ const v=M.disari(); return v!==soru.gonderilen?v:null; }
+  return null;
+}
+async function otoGonder(){
+  const s=soru;
+  if(!s||son.reveal) return;
+  if(s.otoSuruyor){ s.otoBekleyen=true; return; }   // gönderim sürerken değiştiyse, bitince yeniden gönder
+  const v=taslak(); if(v==null) return;
+  s.otoSuruyor=true; s.otoMesaj=true; durumYaz();
+  try{ await gonder(v,true); } finally{
+    s.otoSuruyor=false;
+    if(soru===s){ s.otoMesaj=false; durumYaz(); if(s.otoBekleyen){ s.otoBekleyen=false; otoGonder(); } }
+  }
+}
+function otoKontrol(){
+  if(!soru||soru.bitis==null||son.reveal) return;
+  const kalan=soru.bitis-performance.now();
+  if(!soru.otoErken&&kalan<=OTO_ONCE){ soru.otoErken=true; otoGonder(); }
+  if(!soru.otoSon&&kalan<=0){ soru.otoSon=true; otoGonder(); }
 }
 function sureBitti(){ return !!(soru&&soru.bitis!=null&&performance.now()>=soru.bitis); }
 function kilitli(){ return !!son.reveal||sureBitti(); }
@@ -731,6 +764,7 @@ function sureCiz(){
   s.className='sure-bant'+(kalan<=0?' bitti':kalan<=5000?' az':'');
   s.firstChild.textContent=kalan<=0?'⏰ Süre doldu':'⏱ '+Math.floor(sn/60)+':'+String(sn%60).padStart(2,'0');
   s.lastChild.style.width=kalan<=0?'0':(soru.sureToplam?Math.min(100,100*kalan/(soru.sureToplam*1000)):100)+'%';
+  otoKontrol();
   if(soru.kilitDurum!==kilitli()) kilitUygula();
 }
 setInterval(sureCiz,250);
