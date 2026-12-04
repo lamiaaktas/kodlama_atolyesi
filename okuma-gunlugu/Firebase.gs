@@ -668,6 +668,63 @@ function fbWebAyari_() {
   return { apiKey: a.apiKey, authDomain: a.authDomain, projectId: a.projectId, appId: a.appId, messagingSenderId: a.messagingSenderId };
 }
 
+/**
+ * Okulun alan adını (OZEL_ALAN_ADI) siteye bağlar. Önce en üstteki OZEL_ALAN_ADI satırını doldurun.
+ * - Adresi Firebase Hosting'e özel alan adı olarak ekler,
+ * - öğretmenlerin Google ile girebilmesi için Authentication'ın yetkili alan adlarına ekler,
+ * - bilgi işlemin DNS'e eklemesi gereken kayıtları günlüğe yazar.
+ * Tekrar çalıştırmak güvenlidir: her seferinde bağlantının durumunu gösterir.
+ */
+function alanAdiBagla() {
+  fbProjeKontrol_();
+  const alan = String(OZEL_ALAN_ADI || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!alan || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(alan)) throw new Error('Önce Firebase.gs\'in en üstündeki OZEL_ALAN_ADI satırına adresi yazın, örneğin \'okuma.okulunuz.k12.tr\', kaydedip tekrar çalıştırın.');
+
+  // 1) Google ile giriş için yetkili alan adı
+  const ayarUrl = 'https://identitytoolkit.googleapis.com/admin/v2/projects/' + FIREBASE_PROJE + '/config';
+  const ayar = gIstek_('get', ayarUrl) || {};
+  const yetkili = ayar.authorizedDomains || [];
+  if (yetkili.indexOf(alan) < 0) {
+    gIstek_('patch', ayarUrl + '?updateMask=authorizedDomains', { authorizedDomains: yetkili.concat([alan]) });
+    Logger.log('✓ ' + alan + ' Google girişi için yetkili alan adlarına eklendi.');
+  } else Logger.log('✓ ' + alan + ' zaten yetkili alan adlarında.');
+
+  // 2) Hosting'e özel alan adı
+  const site = PropertiesService.getScriptProperties().getProperty('FB_SITE') || fbSite_();
+  const taban = 'https://firebasehosting.googleapis.com/v1beta1/projects/' + FIREBASE_PROJE + '/sites/' + site + '/customDomains';
+  let r = gIstek_('get', taban + '/' + encodeURIComponent(alan), null, true);
+  if (r.kod === 404) {
+    const e = gIstek_('post', taban + '?customDomainId=' + encodeURIComponent(alan), {}, true);
+    if (e.kod >= 300) throw new Error('Alan adı Firebase\'e eklenemedi: ' + e.hata +
+      ' — Firebase konsolunda Hosting → Özel alan adı ekle ile elle de ekleyebilirsiniz.');
+    Logger.log('✓ ' + alan + ' Firebase Hosting\'e eklendi.');
+    Utilities.sleep(5000);
+    r = gIstek_('get', taban + '/' + encodeURIComponent(alan), null, true);
+  } else if (r.kod >= 300) throw new Error('Alan adı bilgisi alınamadı: ' + r.hata);
+  const cd = r.veri || {};
+
+  // 3) Durum ve bilgi işleme iletilecek DNS kayıtları
+  const hazir = cd.hostState === 'HOST_ACTIVE' && cd.ownershipState === 'OWNERSHIP_ACTIVE';
+  const sertifika = (cd.cert && cd.cert.state) || '';
+  const satirlar = [];
+  ((cd.requiredDnsUpdates && cd.requiredDnsUpdates.desired) || []).forEach(k =>
+    (k.records || []).forEach(x => { if (x.requiredAction && x.requiredAction !== 'NONE') satirlar.push(x); }));
+  if (hazir && /CERT_ACTIVE/.test(sertifika)) {
+    Logger.log('🎉 Hazır! Site şu adreste açılıyor: https://' + alan);
+    return;
+  }
+  if (satirlar.length) {
+    Logger.log('Bilgi işlemin ' + alan.split('.').slice(-3).join('.') + ' alan adının DNS ayarlarına yapması gerekenler:');
+    satirlar.forEach(x => Logger.log((x.requiredAction === 'REMOVE' ? '  SİL   ' : '  EKLE  ') + x.type + '  ' + x.domainName + '  →  ' + x.rdata));
+    Logger.log('Kayıtlar eklendikten sonra bu işlevi birkaç saat arayla tekrar çalıştırın; "Hazır!" yazınca adres çalışır.');
+  } else if (!cd.requiredDnsUpdates) {
+    Logger.log('Firebase DNS kayıtlarını hazırlıyor. Bir dakika sonra bu işlevi tekrar çalıştırın.');
+  } else {
+    Logger.log('DNS kayıtları doğru görünüyor. Firebase doğrulamayı ve güvenlik sertifikasını hazırlıyor (birkaç saat sürebilir).');
+  }
+  Logger.log('Durum: ' + (cd.hostState || '?') + ' / ' + (cd.ownershipState || '?') + (sertifika ? ' / sertifika: ' + sertifika : ''));
+}
+
 function fbSite_() {
   const taban = 'https://firebasehosting.googleapis.com/v1beta1/projects/' + FIREBASE_PROJE + '/sites';
   const siteler = (gIstek_('get', taban) || {}).sites || [];
