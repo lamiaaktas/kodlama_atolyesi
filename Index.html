@@ -4694,11 +4694,11 @@ function duzeyHesapla(v,sinif){
   if(toplam){ d=1; if(sartTamam(k.Y,oz)){ d=2; if(sartTamam(k.B,oz)){ d=3; if(sartTamam(k.U,oz)) d=4; } } }
   return {d:d,ad:DUZEYLER[d],gerekce:toplam?ids.map(yaz).join(' · '):'Henüz seviye oynamadı'};
 }
-function sayi(x){ return String(x).replace('.',','); }
+function sayiVirgul(x){ return String(x).replace('.',','); }
 function sartMetni(sart){
   const p=[]; Y_UNITE.forEach(function(u){ const x=sart&&sart[u.id]; if(!x) return; const m=x[0]||0, a=x[1]||0; if(!m&&!a) return;
     const kalin=/[aıou][^aeıioöuü]*$/.test(u.ad), sert=/[çfhkpsşt]$/.test(u.ad);
-    p.push(u.ad+'’'+(sert?'t':'d')+(kalin?'a':'e')+' '+(m?'en az '+m+' seviye':'')+(m&&a?' (ortalama en az '+sayi(a)+'★)':a?'yıldız ortalaması en az '+sayi(a)+'★':'')); });
+    p.push(u.ad+'’'+(sert?'t':'d')+(kalin?'a':'e')+' '+(m?'en az '+m+' seviye':'')+(m&&a?' (ortalama en az '+sayiVirgul(a)+'★)':a?'yıldız ortalaması en az '+sayiVirgul(a)+'★':'')); });
   return p.length?p.join(', '):'Ek şart yok';
 }
 function duzeyKurallari(sinif){
