@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Makey Makey Laboratuvarı</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* Kodlama Atölyesi · Makey Makey Laboratuvarı (3-4. sınıf).
+   Çerçeveye yüklenir; window.MK = {anahtar, ad} ana sayfadan gelir. İlerleme bu bilgisayarda öğrenciye göre saklanır. */
+:root{--zemin:#eef3f8;--izgara:#dbe5ef;--kart:#fff;--lacivert:#1d2b45;--yazi:#1d2b45;--soluk:#5f6f86;--cizgi:#d3deea;
+  --sari:#ffc933;--kirmizi:#e5484d;--yesil:#2fa864;--mavi:#2f7fd8;--turuncu:#f08a24;--mor:#7d5bd0;--board:#e0432b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--zemin);color:var(--yazi);font:700 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Rubik,Nunito,sans-serif;margin:0;line-height:1.15;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--mavi);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{border-radius:12px;padding:9px 15px;min-height:42px;background:#fff;border:2px solid var(--cizgi);font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:#b6c6d8}
+.btn.ana{background:var(--lacivert);border-color:var(--lacivert);color:#fff}
+.btn.yesil{background:var(--yesil);border-color:var(--yesil);color:#fff}
+.btn:active{transform:translateY(1px)}
+
+/* ---------- bölüm haritası ---------- */
+#harita{height:100%;overflow:auto;background:var(--zemin) repeating-linear-gradient(0deg,transparent 0 31px,var(--izgara) 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,var(--izgara) 31px 32px)}
+.h-ic{max-width:1100px;margin:0 auto;padding:22px 18px 40px}
+.h-bas{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--lacivert);color:#fff;border-radius:22px;padding:20px 24px}
+.h-bas h1{font-size:clamp(26px,3.4vw,36px)}
+.h-bas p{margin:4px 0 0;color:#c8d4e6;max-width:62ch}
+.h-bas svg{width:120px;flex:none}
+.h-ozet{margin-left:auto;text-align:right;font-family:Rubik;font-size:15px;color:#c8d4e6}
+.h-ozet b{display:block;font-size:30px;color:var(--sari)}
+.unite{margin-top:22px}
+.unite-bas{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.unite-bas h2{font-size:22px}
+.unite-bas span{color:var(--soluk);font-size:14px}
+.kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.bkart{background:#fff;border:2px solid var(--cizgi);border-radius:16px;padding:12px 14px;text-align:left;display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:center;transition:transform .12s,border-color .12s}
+.bkart:hover{transform:translateY(-2px);border-color:#9fb4cc}
+.bkart .no{grid-row:span 2;width:44px;height:44px;border-radius:12px;background:#eef3f8;display:grid;place-items:center;font:800 18px Rubik;color:var(--lacivert)}
+.bkart.bitti .no{background:var(--yesil);color:#fff}
+.bkart b{font-family:Rubik;font-weight:600;font-size:16px;line-height:1.2}
+.bkart small{color:var(--soluk);font-size:13px}
+.bkart .yd{color:var(--sari);letter-spacing:2px;font-size:14px}
+.bkart .yd i{color:#d3deea;font-style:normal}
+.uyari-kutu{margin-top:22px;background:#fff4d6;border:2px solid #f3d27a;border-radius:16px;padding:12px 16px;display:flex;gap:12px;align-items:center;font-size:15px}
+.uyari-kutu b{font-family:Rubik}
+
+/* ---------- bölüm ekranı ---------- */
+#bolum{height:100%;display:flex;flex-direction:column}
+.b-ust{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+.b-ust .ad{display:flex;flex-direction:column;margin-right:auto}
+.b-ust .ad small{color:var(--soluk);font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.b-ust .ad h2{font-size:22px}
+.b-govde{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;padding:0 14px 14px}
+.sahne-kutu{background:#fff;border-radius:18px;border:2px solid var(--cizgi);overflow:hidden;display:flex;min-height:0}
+#sahne{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.panel{background:#fff;border-radius:18px;border:2px solid var(--cizgi);padding:16px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+#yonerge{font-size:17px}
+#yonerge b{color:var(--lacivert)}
+.gorev-no{display:inline-block;font:800 12px Rubik;letter-spacing:.06em;text-transform:uppercase;color:var(--mavi);margin-bottom:4px}
+#secenekler{display:flex;flex-direction:column;gap:8px}
+#secenekler:empty{display:none}
+#secenekler .btn{justify-content:flex-start;text-align:left;width:100%}
+#secenekler .btn.dogru{border-color:var(--yesil);background:#e5f6ec}
+#secenekler .btn.yanlis{border-color:var(--kirmizi);background:#fdeaea}
+.ikili{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ikili .btn{justify-content:center!important;text-align:center!important}
+.mesaj{border-radius:14px;padding:11px 13px;font-size:15px;display:none}
+.mesaj.goster{display:block;animation:gel .25s}
+.mesaj.iyi{background:#e5f6ec;color:#17603a}
+.mesaj.kotu{background:#fdeaea;color:#a1232a}
+.mesaj.bilgi{background:#eaf2fd;color:#1f4f8a}
+.mesaj .yildiz{display:block;font-size:26px;letter-spacing:3px;color:var(--sari);line-height:1.1;margin-bottom:4px}
+.mesaj .yildiz i{color:#cfd9e4;font-style:normal}
+.kavram{border-top:2px dashed var(--cizgi);padding-top:10px;font-size:14px;color:var(--soluk)}
+.kavram b{font-family:Rubik;color:var(--lacivert);font-weight:600}
+.kavram:empty{display:none}
+.panel-alt{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px}
+@keyframes gel{from{opacity:0;transform:translateY(4px)}}
+@media (max-width:860px){
+  body{overflow:auto}
+  #bolum{height:auto;min-height:100%}
+  .b-govde{grid-template-columns:1fr}
+  .sahne-kutu{aspect-ratio:8/5}
+}
+
+/* ---------- SVG ---------- */
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.akim{fill:none;stroke:#ffd84a;stroke-width:5;stroke-linecap:round;stroke-dasharray:2 13;animation:akim .55s linear infinite;filter:url(#parla);pointer-events:none}
+@keyframes akim{to{stroke-dashoffset:-15}}
+.yumusak{transition:transform .45s cubic-bezier(.3,.8,.3,1)}
+.tutamac{cursor:grab}
+.tutamac:active{cursor:grabbing}
+.nab{animation:nab 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes nab{50%{opacity:.35;transform:scale(1.25)}}
+.tik{cursor:pointer}
+.nesne{cursor:grab}
+.sallan{animation:sallan .35s}
+@keyframes sallan{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.akim,.nab{animation:none}.yumusak{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="harita">
+  <div class="h-ic">
+    <div class="h-bas">
+      <svg viewBox="0 0 170 110" aria-hidden="true"><rect x="5" y="8" width="160" height="96" rx="18" fill="#e0432b"/><g fill="#f4f6fa" stroke="#9aa5b8" stroke-width="2"><circle cx="40" cy="34" r="10"/><circle cx="40" cy="78" r="10"/><circle cx="18" cy="56" r="10"/><circle cx="62" cy="56" r="10"/><circle cx="110" cy="52" r="13"/><circle cx="142" cy="52" r="10"/><rect x="16" y="88" width="138" height="10" rx="4"/></g><rect x="74" y="2" width="22" height="10" rx="2" fill="#c9ccd6"/><circle cx="96" cy="20" r="4" fill="#ffd84a"/></svg>
+      <div><h1>Makey Makey Laboratuvarı</h1><p>Önce elektriğin bir devrede nasıl aktığını deneylerle keşfet. Sonra Makey Makey'i bilgisayara bağla; muzu, kalemi, hatta arkadaşlarını klavye tuşuna dönüştür.</p></div>
+      <div class="h-ozet">Toplam<b id="hToplam">0 ★</b></div>
+    </div>
+    <div class="unite"><div class="unite-bas"><h2>1. Elektriğin Yolu</h2><span>Devre, akım, iletken ve yalıtkan</span></div><div class="kartlar" id="u1"></div></div>
+    <div class="unite"><div class="unite-bas"><h2>2. Makey Makey</h2><span>Nesneleri bilgisayar tuşuna dönüştür</span></div><div class="kartlar" id="u2"></div></div>
+    <div class="uyari-kutu"><span style="font-size:28px">⚠️</span><span><b>Laboratuvar kuralı:</b> Bu deneylerde yalnızca pil ve Makey Makey kullanırız; ikisinin de elektriği çok azdır. Prizdeki elektrik ise çok güçlüdür ve insana zarar verir. Prizle asla deney yapılmaz.</span></div>
+  </div>
+</section>
+
+<section id="bolum" hidden>
+  <div class="b-ust">
+    <button class="btn" id="geri">← Bölümler</button>
+    <div class="ad"><small id="bUnite"></small><h2 id="bAd"></h2></div>
+    <button class="btn" id="dinle" title="Yönergeyi sesli oku">🔊 Dinle</button>
+    <button class="btn" id="bastan" title="Bölümü baştan başlat">↺ Baştan</button>
+  </div>
+  <div class="b-govde">
+    <div class="sahne-kutu"><svg id="sahne" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" aria-label="Deney alanı"></svg></div>
+    <aside class="panel">
+      <div><span class="gorev-no" id="gorevNo">Görev</span><div id="yonerge"></div></div>
+      <div id="secenekler"></div>
+      <div class="mesaj" id="mesaj" role="status"></div>
+      <div class="kavram" id="kavram"></div>
+      <div class="panel-alt"><button class="btn" id="ipucuBtn">💡 İpucu</button><button class="btn ana" id="sonraki" hidden>Sonraki bölüm →</button></div>
+    </aside>
+  </div>
+</section>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const SV=$('sahne');
+const MK=window.MK||{};
+const ANAHTAR=MK.anahtar||'makey:ilerleme';
+let ILER={}; try{ ILER=JSON.parse(localStorage.getItem(ANAHTAR))||{}; }catch(e){ ILER={}; }
+function ilerKaydet(){ try{ localStorage.setItem(ANAHTAR,JSON.stringify(ILER)); }catch(e){} }
+
+/* ================= çizim yardımcıları ================= */
+function s(tag,a,p){ const e=document.createElementNS(NS,tag); if(a) for(const k in a) if(a[k]!=null) e.setAttribute(k,a[k]); if(p) p.appendChild(e); return e; }
+function g(p,a){ return s('g',a,p); }
+function yazi(p,m,x,y,boy,renk,o){ o=o||{}; const t=s('text',{x:x,y:y,'font-size':boy||18,fill:renk||'#1d2b45','text-anchor':o.a||'middle','dominant-baseline':'central','font-weight':o.w||800,'font-family':o.f||'Nunito, sans-serif'},p); t.textContent=m; return t; }
+function emo(p,ch,x,y,boy){ const t=s('text',{x:x,y:y,'font-size':boy,'text-anchor':'middle','dominant-baseline':'central',class:'emo'},p); t.textContent=ch; return t; }
+function nokta(e){ const p=SV.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; return p.matrixTransform(SV.getScreenCTM().inverse()); }
+function uzak(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function tasi(el,x,y,yum){ el.classList.toggle('yumusak',!!yum); el.style.transform='translate('+x+'px,'+y+'px)'; }
+function sallaEl(el){ el.classList.remove('sallan'); void el.getBoundingClientRect(); el.classList.add('sallan'); }
+
+/* Sürükleme: fare ve dokunmatikte aynı. tik = sürüklemeden bırakma. */
+function surukle(el,o){
+  el.addEventListener('pointerdown',function(e){
+    if(e.button>0||(o.izin&&!o.izin())) return; e.preventDefault(); e.stopPropagation();
+    const p0=nokta(e); let tasindi=false; try{ el.setPointerCapture(e.pointerId); }catch(x){}
+    if(o.bas) o.bas(p0);
+    const m=function(ev){ const p=nokta(ev); if(!tasindi&&uzak(p,p0)>5) tasindi=true; if(tasindi&&o.hareket) o.hareket(p,p0); };
+    const u=function(ev){ el.removeEventListener('pointermove',m); el.removeEventListener('pointerup',u); el.removeEventListener('pointercancel',u);
+      const p=nokta(ev); if(tasindi){ if(o.birak) o.birak(p); } else if(o.tik) o.tik(p); else if(o.birak) o.birak(p); };
+    el.addEventListener('pointermove',m); el.addEventListener('pointerup',u); el.addEventListener('pointercancel',u);
+  });
+}
+function tikla(el,fn){ el.classList.add('tik'); el.addEventListener('pointerdown',function(e){ if(e.button>0) return; e.preventDefault(); fn(e); }); }
+
+/* ================= ses ================= */
+let AC=null;
+function sesAc(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch(e){ AC=null; } return AC; }
+function ton(f,ms,tip,gec,vol,kay){ const a=sesAc(); if(!a) return; const t=a.currentTime+(gec||0), o=a.createOscillator(), gg=a.createGain();
+  o.type=tip||'triangle'; o.frequency.setValueAtTime(f,t); if(kay) o.frequency.exponentialRampToValueAtTime(kay,t+ms/1000);
+  gg.gain.setValueAtTime(vol||.2,t); gg.gain.exponentialRampToValueAtTime(.001,t+ms/1000); o.connect(gg); gg.connect(a.destination); o.start(t); o.stop(t+ms/1000+.03); }
+function davul(){ const a=sesAc(); if(!a) return; const n=a.sampleRate*.22, b=a.createBuffer(1,n,a.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3); const k=a.createBufferSource(); k.buffer=b; const gg=a.createGain(); gg.gain.value=.45; k.connect(gg); gg.connect(a.destination); k.start(); ton(120,200,'sine',0,.35,50); }
+const NOTA={Do:261.6,Re:293.7,Mi:329.6,Fa:349.2,Sol:392,La:440};
+const SESLER=[['🥁','Davul',function(){ davul(); }],['🔔','Zil',function(){ ton(1320,500,'sine',0,.18); ton(1980,400,'sine',0,.06); }],['🎹','Piyano',function(){ ton(523,450,'triangle',0,.25); }],['🐶','Hav',function(){ ton(420,120,'sawtooth',0,.15,260); ton(380,140,'sawtooth',.16,.15,230); }]];
+const yasasin=function(){ [523,659,784,1047].forEach(function(f,i){ ton(f,180,'triangle',i*.09,.18); }); };
+const hataSes=function(){ ton(210,180,'square',0,.09); ton(170,220,'square',.14,.09); };
+const takSes=function(){ ton(880,50,'square',0,.06); ton(1320,40,'square',.05,.05); };
+const miyav=function(){ ton(700,380,'sawtooth',0,.12,1100); ton(1100,260,'sawtooth',.3,.1,600); };
+const deklanşor=function(){ ton(2400,40,'square',0,.08); ton(1200,60,'square',.06,.06); };
+
+/* ================= sesli okuma ================= */
+function konus(t){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,' ').replace(/\s+/g,' '));
+  u.lang='tr-TR'; const v=speechSynthesis.getVoices().find(function(v){ return /^tr/i.test(v.lang); }); if(v) u.voice=v; u.rate=1; speechSynthesis.speak(u); }catch(e){} }
+
+/* ================= nesneler ================= */
+const NESNE={
+  kasik:{ad:'Metal kaşık',e:'🥄',ampul:1,makey:1,akim:95,not:'Kaşık metaldir. Metaller elektriği çok iyi iletir.'},
+  atas:{ad:'Ataş',e:'📎',ampul:1,makey:1,akim:95,not:'Ataş çelik telden yapılır. Metal olduğu için iletir.'},
+  folyo:{ad:'Alüminyum folyo',svg:'<path d="M-26,-18 L22,-24 L28,16 L-20,22 Z" fill="#cfd6e0" stroke="#8e99a8" stroke-width="2"/><path d="M-12,-12 L4,10 M10,-16 L-2,12 M-20,4 L14,-4" stroke="#fff" stroke-width="3" opacity=".85"/>',ampul:1,makey:1,akim:95,not:'Folyo ince bir alüminyum tabakasıdır. Alüminyum bir metaldir.'},
+  anahtar:{ad:'Anahtar',e:'🔑',ampul:1,makey:1,akim:95,not:'Anahtar pirinç ya da çelikten yapılır. İkisi de metaldir.'},
+  para:{ad:'Bozuk para',e:'🪙',ampul:1,makey:1,akim:95,not:'Madeni paralar metal alaşımından yapılır; iletir.'},
+  vida:{ad:'Vida ve somun',e:'🔩',ampul:1,makey:1,akim:95,not:'Vida çeliktir; metal olduğu için iletir.'},
+  tahta:{ad:'Tahta parçası',e:'🪵',ampul:0,makey:0,akim:0,not:'Kuru tahta elektriği iletmez; yalıtkandır.'},
+  silgi:{ad:'Silgi',svg:'<rect x="-27" y="-14" width="54" height="28" rx="6" fill="#f7a8c4"/><rect x="-27" y="-14" width="22" height="28" rx="6" fill="#5b8def"/><rect x="-9" y="-14" width="4" height="28" fill="#5b8def"/>',ampul:0,makey:0,akim:0,not:'Silgi kauçuktan yapılır. Kauçuk yalıtkandır; kabloların kılıfında da kullanılır.'},
+  lego:{ad:'Plastik yapı parçası',svg:'<rect x="-27" y="-10" width="54" height="30" rx="4" fill="#e3242b"/><rect x="-21" y="-21" width="15" height="13" rx="3" fill="#e3242b"/><rect x="6" y="-21" width="15" height="13" rx="3" fill="#e3242b"/><rect x="-27" y="-10" width="54" height="7" fill="#ff6a6e"/>',ampul:0,makey:0,akim:0,not:'Plastik yalıtkandır. Bu yüzden prizler ve fişler plastikle kaplanır.'},
+  corap:{ad:'Yün çorap',e:'🧦',ampul:0,makey:0,akim:0,not:'Kumaş ve yün elektriği iletmez.'},
+  kagit:{ad:'Kâğıt',e:'📄',ampul:0,makey:0,akim:0,not:'Kuru kâğıt yalıtkandır.'},
+  cam:{ad:'Cam kavanoz',e:'🫙',ampul:0,makey:0,akim:0,not:'Cam yalıtkandır.'},
+  muz:{ad:'Muz',e:'🍌',ampul:0,makey:1,akim:12,not:'Muzun içinde su ve tuz vardır. Biraz iletir ama ampulü yakacak kadar değil.'},
+  elma:{ad:'Elma',e:'🍎',ampul:0,makey:1,akim:10,not:'Elmanın suyu azıcık iletir.'},
+  portakal:{ad:'Portakal',e:'🍊',ampul:0,makey:1,akim:12,not:'Portakal suyu azıcık iletir.'},
+  cilek:{ad:'Çilek',e:'🍓',ampul:0,makey:1,akim:10,not:'Çilek sulu bir meyvedir; azıcık iletir.'},
+  hamur:{ad:'Oyun hamuru',svg:'<ellipse cx="0" cy="6" rx="28" ry="19" fill="#2fa864"/><ellipse cx="-9" cy="-1" rx="11" ry="6" fill="#6fd39a"/>',ampul:0,makey:1,akim:15,not:'Oyun hamurunda tuz ve su vardır; azıcık iletir.'}
+};
+function nesne(p,id,x,y,boy){
+  const n=NESNE[id], b=boy||60, gr=g(p,{class:'nesne'}), ic=g(gr,{transform:'scale('+(b/60)+')'});
+  if(n.svg) ic.innerHTML=n.svg; else emo(ic,n.e,0,2,54);
+  const o={gr:gr,id:id,x:x,y:y,ev:{x:x,y:y}};
+  o.tasi=function(nx,ny,yum){ o.x=nx; o.y=ny; tasi(gr,nx,ny,yum); };
+  o.tasi(x,y); return o;
+}
+
+/* ================= devre parçaları ================= */
+function pil(p,x,y){
+  const gr=g(p);
+  s('rect',{x:x-30,y:y-60,width:60,height:120,rx:10,fill:'#26324a'},gr);
+  s('rect',{x:x-30,y:y-60,width:60,height:44,rx:10,fill:'#f0a12a'},gr); s('rect',{x:x-30,y:y-28,width:60,height:12,fill:'#f0a12a'},gr);
+  s('rect',{x:x-11,y:y-71,width:22,height:13,rx:3,fill:'#c3c8d3'},gr);
+  yazi(gr,'+',x,y-39,26,'#26324a'); yazi(gr,'−',x,y+38,28,'#fff'); yazi(gr,'1,5 V',x,y+4,13,'#ffc933',{f:'Rubik, sans-serif'});
+  return {arti:{x:x,y:y-71},eksi:{x:x,y:y+60}};
+}
+function ampul(p,x,y){
+  const gr=g(p);
+  const hale=s('circle',{cx:x,cy:y,r:78,fill:'url(#hale)'},gr); hale.style.opacity=0; hale.style.transition='opacity .25s';
+  const cam=s('circle',{cx:x,cy:y,r:36,fill:'#eef3f9',stroke:'#9aa6b8','stroke-width':3},gr); cam.style.transition='fill .25s';
+  const tel=s('path',{d:'M'+(x-11)+','+(y+30)+' L'+(x-8)+','+(y-2)+' q4,-11 8,0 q4,-11 8,0 L'+(x+11)+','+(y+30),fill:'none',stroke:'#7a8397','stroke-width':3},gr);
+  s('rect',{x:x-16,y:y+28,width:32,height:20,rx:3,fill:'#b6bcc9'},gr);
+  s('path',{d:'M'+(x-16)+','+(y+35)+'h32M'+(x-16)+','+(y+41)+'h32',stroke:'#8d95a6','stroke-width':2},gr);
+  s('rect',{x:x-46,y:y+46,width:92,height:24,rx:7,fill:'#4a5468'},gr);
+  [[-33,0],[33,0]].forEach(function(d){ s('circle',{cx:x+d[0],cy:y+58,r:7,fill:'#d6b24a',stroke:'#9c7f26','stroke-width':2},gr); });
+  return {sol:{x:x-33,y:y+58},sag:{x:x+33,y:y+58},yak:function(on){ on=!!on; hale.style.opacity=on?1:0; cam.style.fill=on?'#fff3b8':'#eef3f9'; tel.setAttribute('stroke',on?'#ff9d1a':'#7a8397'); }};
+}
+/* Sabit tel: d yolu elektriğin akış yönünde çizilir. */
+function tel(p,d,renk,kalin){
+  const gr=g(p); const y=s('path',{d:d,fill:'none',stroke:renk||'#e5484d','stroke-width':kalin||7,'stroke-linecap':'round','stroke-linejoin':'round'},gr);
+  const a=s('path',{d:d,class:'akim'},gr); a.style.display='none';
+  return {gr:gr,yol:y,akim:function(on){ a.style.display=on?'':'none'; }};
+}
+/* Sürüklenebilir kablo: bas sabit, uç (kıskaç / bakır uç / USB fişi) taşınır ve hedeflere oturur. */
+function kablo(p,o){
+  const k={bas:o.bas,son:{x:o.son.x,y:o.son.y},hedef:null,hedefler:o.hedefler||[],kilit:false,ters:false};
+  const sark=o.sarkma!=null?o.sarkma:60, bk=o.basK||{x:0,y:sark}, uzun=o.uc==='tel'?26:o.uc==='usb'?34:50;
+  const gr=g(p);
+  const yol=s('path',{fill:'none',stroke:o.renk,'stroke-width':o.kalin||7,'stroke-linecap':'round'},gr);
+  const ak=s('path',{class:'akim'},gr); ak.style.display='none';
+  const uc=g(gr,{class:o.surulur===false?'':'tutamac'});
+  if(o.uc==='tel'){ s('rect',{x:-2.5,y:-2,width:5,height:14,rx:2,fill:'#d4873a'},uc); s('rect',{x:-6,y:10,width:12,height:18,rx:4,fill:o.renk},uc); }
+  else if(o.uc==='usb'){ s('rect',{x:-8,y:-2,width:16,height:14,rx:2,fill:'#c3c8d3',stroke:'#7a8397','stroke-width':1.5},uc); s('rect',{x:-11,y:11,width:22,height:24,rx:5,fill:'#3a4256'},uc); }
+  else { s('path',{d:'M-7,30 L-3,0 L3,0 L7,30 Z',fill:'#c3c8d3',stroke:'#7a8397','stroke-width':1.5},uc); s('path',{d:'M-3,6h6M-4,12h8M-5,18h10',stroke:'#7a8397','stroke-width':1.2},uc); s('rect',{x:-9,y:26,width:18,height:28,rx:6,fill:o.renk},uc); }
+  if(o.surulur!==false) s('circle',{cx:0,cy:uzun/2,r:30,fill:'transparent'},uc);
+  k.ciz=function(){ const e={x:k.son.x,y:k.son.y+uzun};
+    const d='M'+k.bas.x+','+k.bas.y+' C'+(k.bas.x+bk.x)+','+(k.bas.y+bk.y)+' '+e.x+','+(e.y+sark)+' '+e.x+','+e.y;
+    yol.setAttribute('d',d);
+    ak.setAttribute('d',k.ters?'M'+e.x+','+e.y+' C'+e.x+','+(e.y+sark)+' '+(k.bas.x+bk.x)+','+(k.bas.y+bk.y)+' '+k.bas.x+','+k.bas.y:d);
+    uc.setAttribute('transform','translate('+k.son.x+','+k.son.y+')'); };
+  k.akim=function(on,ters){ k.ters=!!ters; k.ciz(); ak.style.display=on?'':'none'; };
+  k.bagla=function(h){ k.hedef=h||null; if(h) k.son={x:h.x,y:h.y}; k.ciz(); };
+  k.git=function(x,y){ k.son={x:x,y:y}; k.ciz(); };
+  let off={x:0,y:0};
+  if(o.surulur!==false) surukle(uc,{
+    izin:function(){ return !k.kilit; },
+    bas:function(p0){ off={x:p0.x-k.son.x,y:p0.y-k.son.y}; if(k.hedef){ const h=k.hedef; k.hedef=null; if(o.ayril) o.ayril(h); } },
+    hareket:function(pp){ k.son={x:pp.x-off.x,y:pp.y-off.y}; k.ciz(); },
+    birak:function(){ let en=null, ed=1e9; k.hedefler.forEach(function(h){ const d=uzak(h,k.son); if(d<(h.r||48)&&d<ed){ ed=d; en=h; } });
+      if(en&&(!o.kabul||o.kabul(en))){ k.bagla(en); takSes(); if(o.bagla) o.bagla(en); } else { k.ciz(); if(o.bos) o.bos(en); } }
+  });
+  k.gr=gr; k.ciz(); return k;
+}
+/* Makey Makey benzeri kart (340×210). o: ölçek. */
+function makey(p,x,y,o){
+  o=o||1; const gr=g(p,{transform:'translate('+x+','+y+') scale('+o+')'});
+  s('rect',{x:0,y:0,width:340,height:210,rx:26,fill:'#e0432b',stroke:'#b02f1b','stroke-width':4},gr);
+  s('path',{d:'M90,100 H180 V60 H228 M228,92 H292 M60,150 V172 M300,120 V172',stroke:'#c23a24','stroke-width':3,fill:'none'},gr);
+  const L={yukari:[90,48],asagi:[90,152],sol:[38,100],sag:[142,100],bosluk:[228,92],tikla:[294,92],toprak:[250,186]};
+  const ETK={yukari:'↑',asagi:'↓',sol:'←',sag:'→'}; const padEl={};
+  ['yukari','asagi','sol','sag'].forEach(function(k){ const c=L[k]; padEl[k]=s('circle',{cx:c[0],cy:c[1],r:22,fill:'#f4f6fa',stroke:'#98a3b6','stroke-width':3},gr); yazi(gr,ETK[k],c[0],c[1]-1,22,'#26324a',{f:'Rubik, sans-serif'}); });
+  padEl.bosluk=s('circle',{cx:228,cy:92,r:28,fill:'#f4f6fa',stroke:'#98a3b6','stroke-width':3},gr); yazi(gr,'BOŞLUK',228,136,13,'#fff',{f:'Rubik, sans-serif'});
+  padEl.tikla=s('circle',{cx:294,cy:92,r:22,fill:'#f4f6fa',stroke:'#98a3b6','stroke-width':3},gr); yazi(gr,'TIKLA',294,130,13,'#fff',{f:'Rubik, sans-serif'});
+  s('circle',{cx:228,cy:92,r:9,fill:'#d6dbe4'},gr); s('circle',{cx:294,cy:92,r:7,fill:'#d6dbe4'},gr);
+  padEl.toprak=s('rect',{x:22,y:174,width:296,height:24,rx:8,fill:'#f4f6fa',stroke:'#98a3b6','stroke-width':3},gr);
+  yazi(gr,'TOPRAK',70,186,13,'#26324a',{f:'Rubik, sans-serif'});
+  for(let i=0;i<8;i++) s('circle',{cx:130+i*24,cy:186,r:5,fill:'#c3c8d3'},gr);
+  s('rect',{x:152,y:-8,width:36,height:16,rx:3,fill:'#c3c8d3',stroke:'#7a8397','stroke-width':2},gr);
+  const led=s('circle',{cx:205,cy:26,r:6,fill:'#7a2a1d'},gr); yazi(gr,'Makey Makey',300,26,12,'#ffd9d0',{f:'Rubik, sans-serif',w:600});
+  const gl=function(c){ return {x:x+c[0]*o,y:y+c[1]*o}; };
+  const pad={}; for(const k in L) pad[k]=gl(L[k]);
+  return {gr:gr,pad:pad,usb:gl([170,-6]),
+    led:function(on){ led.setAttribute('fill',on?'#ffe14d':'#7a2a1d'); if(on) led.setAttribute('filter','url(#parla)'); else led.removeAttribute('filter'); },
+    padYak:function(k,on){ const e=padEl[k]; if(e) e.setAttribute('fill',on?'#ffd84a':'#f4f6fa'); }};
+}
+/* Dizüstü bilgisayar: ekrana uygulama çizilir. */
+function laptop(p,x,y,w,h){
+  const gr=g(p);
+  s('rect',{x:x,y:y,width:w,height:h,rx:12,fill:'#2a3142'},gr);
+  const ek={x:x+10,y:y+10,w:w-20,h:h-20};
+  const id='kirp'+Math.random().toString(36).slice(2,7);
+  const cp=s('clipPath',{id:id},gr); s('rect',{x:ek.x,y:ek.y,width:ek.w,height:ek.h,rx:5},cp);
+  const zemin=s('rect',{x:ek.x,y:ek.y,width:ek.w,height:ek.h,rx:5,fill:'#11182a'},gr);
+  const ic=g(gr,{'clip-path':'url(#'+id+')'});
+  s('path',{d:'M'+(x-22)+','+(y+h+16)+' L'+(x+8)+','+(y+h)+' H'+(x+w-8)+' L'+(x+w+22)+','+(y+h+16)+' Z',fill:'#8d96a8'},gr);
+  s('rect',{x:x+w/2-24,y:y+h+4,width:48,height:5,rx:2,fill:'#6c7588'},gr);
+  const port={x:x-4,y:y+h+10};
+  s('rect',{x:port.x-9,y:port.y-3,width:12,height:8,rx:1,fill:'#26324a'},gr);
+  const rozet=g(gr); rozet.style.opacity=0; rozet.style.transition='opacity .3s';
+  const rz=s('rect',{x:ek.x+ek.w-96,y:ek.y+2,width:92,height:20,rx:6,fill:'#ffd84a'},rozet);
+  const rt=yazi(rozet,'',ek.x+ek.w-50,ek.y+12,12,'#26324a',{f:'Rubik, sans-serif'});
+  let zz=null;
+  return {gr:gr,ek:ek,ic:ic,zemin:zemin,port:port,
+    tus:function(t){ rt.textContent='⌨ '+t; rozet.style.opacity=1; clearTimeout(zz); zz=setTimeout(function(){ rozet.style.opacity=0; },650); },
+    rz:rz};
+}
+function el_(p,x,y,boy){
+  boy=boy||86; const gr=g(p); const ic=g(gr);
+  emo(ic,'✋',0,0,boy); s('rect',{x:-boy*.27,y:boy*.42,width:boy*.54,height:boy*.16,rx:6,fill:'#2f7fd8',stroke:'#1f5ea8','stroke-width':2},ic);
+  const o={gr:gr,x:x,y:y};
+  o.tasi=function(nx,ny,yum){ o.x=nx; o.y=ny; tasi(gr,nx,ny,yum); };
+  o.bilek=function(){ return {x:o.x,y:o.y+boy*.5}; };
+  o.tasi(x,y); return o;
+}
+function zeminCiz(){
+  s('rect',{x:0,y:0,width:800,height:500,fill:'#f7fafd'},SV);
+  const z=g(SV,{opacity:.6}); for(let i=25;i<800;i+=25) s('path',{d:'M'+i+',0V500',stroke:'#e6edf5','stroke-width':1},z); for(let j=25;j<500;j+=25) s('path',{d:'M0,'+j+'H800',stroke:'#e6edf5','stroke-width':1},z);
+}
+const DEFS='<defs><filter id="parla" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+  '<radialGradient id="hale"><stop offset="0" stop-color="#fff1a0" stop-opacity=".95"/><stop offset=".5" stop-color="#ffd84a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient></defs>';
+function nabiz(p,x,y,r){ const c=s('circle',{cx:x,cy:y,r:r||24,fill:'none',stroke:'#2f7fd8','stroke-width':3,class:'nab'},p); return c; }
+/* Akım ölçer: 0–100 arası iğne. */
+function olcer(p,x,y){
+  const gr=g(p);
+  s('rect',{x:x-80,y:y-58,width:160,height:96,rx:14,fill:'#26324a'},gr);
+  s('path',{d:'M'+(x-58)+','+(y+12)+' A62,62 0 0 1 '+(x+58)+','+(y+12),fill:'none',stroke:'#3d4a66','stroke-width':12},gr);
+  s('path',{d:'M'+(x-58)+','+(y+12)+' A62,62 0 0 1 '+(x-40)+','+(y-30),fill:'none',stroke:'#2fa864','stroke-width':12},gr);
+  yazi(gr,'AKIM ÖLÇER',x,y+28,11,'#c8d4e6',{f:'Rubik, sans-serif'});
+  const igne=s('line',{x1:x,y1:y+12,x2:x,y2:y-44,stroke:'#ffd84a','stroke-width':4,'stroke-linecap':'round'},gr);
+  igne.style.transformOrigin=x+'px '+(y+12)+'px'; igne.style.transition='transform .5s cubic-bezier(.3,1.4,.5,1)';
+  s('circle',{cx:x,cy:y+12,r:6,fill:'#ffd84a'},gr);
+  [[8,'Makey Makey','#2fa864'],[60,'Ampul','#f0a12a']].forEach(function(m){ const a=(-70+m[0]*1.4)*Math.PI/180;
+    s('line',{x1:x+50*Math.sin(a),y1:y+12-50*Math.cos(a),x2:x+70*Math.sin(a),y2:y+12-70*Math.cos(a),stroke:m[2],'stroke-width':3},gr);
+    yazi(gr,m[1],x+84*Math.sin(a)+(m[0]<30?-4:4),y+12-84*Math.cos(a),12,m[2],{f:'Rubik, sans-serif',a:m[0]<30?'end':'start'}); });
+  const deger=function(v){ igne.style.transform='rotate('+(-70+v*1.4)+'deg)'; };
+  deger(0); return {gr:gr,deger:deger};
+}
+
+/* ================= bölüm altyapısı ================= */
+let B=null;
+function temizle(){ if(B){ B.zaman.forEach(clearTimeout); B.aralik.forEach(clearInterval); } try{ speechSynthesis.cancel(); }catch(e){} }
+function zaman(fn,ms){ const t=setTimeout(fn,ms); B.zaman.push(t); return t; }
+function yonerge(html,no){ $('yonerge').innerHTML=html; B.metin=html; if(no) $('gorevNo').textContent=no; }
+function ipucu(t){ B.ipucu=t; }
+function kavram(html){ $('kavram').innerHTML=html; }
+function mesaj(tur,html){ const m=$('mesaj'); m.className='mesaj goster '+tur; m.innerHTML=html; }
+function mesajKapat(){ $('mesaj').className='mesaj'; }
+function hata(metin){ if(B.bitti) return; B.hata++; hataSes(); mesaj('kotu',metin); }
+function secenek(liste,fn,ikili){ const k=$('secenekler'); k.innerHTML=''; k.classList.toggle('ikili',!!ikili);
+  liste.forEach(function(x,i){ const b=document.createElement('button'); b.className='btn'; b.innerHTML=x; b.onclick=function(){ fn(i,b); }; k.appendChild(b); }); }
+function secenekTemizle(){ $('secenekler').innerHTML=''; $('secenekler').classList.remove('ikili'); }
+function bitir(metin){
+  if(B.bitti) return; B.bitti=true;
+  const y=B.hata===0?3:B.hata<=2?2:1, id=B.bl.id;
+  ILER[id]=Math.max(ILER[id]||0,y); ilerKaydet(); yasasin();
+  mesaj('iyi','<span class="yildiz">'+'★'.repeat(y)+'<i>'+'★'.repeat(3-y)+'</i></span>'+metin);
+  $('ipucuBtn').hidden=true;
+  const son=B.i>=BOLUMLER.length-1; $('sonraki').hidden=false; $('sonraki').textContent=son?'Bölümlere dön':'Sonraki bölüm →';
+}
+function bolumAc(i){
+  temizle(); const bl=BOLUMLER[i];
+  B={i:i,bl:bl,hata:0,bitti:false,zaman:[],aralik:[],ipucu:'',metin:'',tus:null};
+  $('harita').hidden=true; $('bolum').hidden=false;
+  $('bAd').textContent=(i+1)+'. '+bl.ad; $('bUnite').textContent=bl.u===1?'Elektriğin Yolu':'Makey Makey';
+  SV.innerHTML=DEFS; zeminCiz(); secenekTemizle(); mesajKapat(); kavram(''); $('gorevNo').textContent='Görev';
+  $('sonraki').hidden=true; $('ipucuBtn').hidden=false;
+  bl.kur();
+}
+function haritaAc(){
+  temizle(); B=null; $('bolum').hidden=true; $('harita').hidden=false;
+  let top=0; ['u1','u2'].forEach(function(u){ $(u).innerHTML=''; });
+  BOLUMLER.forEach(function(bl,i){ const y=ILER[bl.id]||0; top+=y;
+    const b=document.createElement('button'); b.className='bkart'+(y?' bitti':'');
+    b.innerHTML='<span class="no">'+(y?'✓':(i+1))+'</span><b>'+bl.ad+'</b><small>'+bl.kisa+' · <span class="yd">'+'★'.repeat(y)+'<i>'+'★'.repeat(3-y)+'</i></span></small>';
+    b.onclick=function(){ sesAc(); bolumAc(i); }; $(bl.u===1?'u1':'u2').appendChild(b); });
+  $('hToplam').textContent=top+' / '+(BOLUMLER.length*3)+' ★';
+}
+$('geri').onclick=haritaAc;
+$('bastan').onclick=function(){ if(B) bolumAc(B.i); };
+$('dinle').onclick=function(){ if(B) konus(B.metin); };
+$('ipucuBtn').onclick=function(){ if(B&&B.ipucu) mesaj('bilgi','💡 '+B.ipucu); };
+$('sonraki').onclick=function(){ if(!B) return; if(B.i>=BOLUMLER.length-1) haritaAc(); else bolumAc(B.i+1); };
+document.addEventListener('keydown',function(e){ if(B&&B.tus) B.tus(e); });
+
+/* =====================================================================
+   1. ÜNİTE · ELEKTRİĞİN YOLU
+   ===================================================================== */
+
+/* 1 · Devreyi tamamla */
+function b1(){
+  const P=pil(SV,170,260), A=ampul(SV,560,170);
+  const H=[{id:'sol',x:A.sol.x,y:A.sol.y,r:46},{id:'sag',x:A.sag.x,y:A.sag.y,r:46}];
+  yazi(SV,'artı (+) uç',125,189,14,'#5f6f86',{a:'end'}); yazi(SV,'eksi (−) uç',125,320,14,'#5f6f86',{a:'end'});
+  let asama=0, k1, k2;
+  const dolu=function(h,k){ return [k1,k2].some(function(x){ return x&&x!==k&&x.hedef===h; }); };
+  function kontrol(){
+    const on=!!(k1.hedef&&k2.hedef); A.yak(on); k1.akim(on,false); k2.akim(on,true);
+    if(on){ ton(523,220,'sine',0,.15);
+      if(asama===0){ asama=1; mesaj('iyi','Ampul yandı. Elektrik pilin <b>+</b> ucundan çıktı, kırmızı kablodan ampule geçti, siyah kablodan pilin <b>−</b> ucuna döndü. Sarı noktalar akımın yönünü gösteriyor.');
+        yonerge('Bir kabloyu ampulden ayır ve ne olduğunu gözle.','Görev 2 / 3'); ipucu('Kablonun bakır ucunu tutup vidadan uzağa çek.'); }
+      else if(asama===2){ bitir('Elektrik ancak pilden çıkıp yine pile dönen kesintisiz bir yol bulursa akar. Bu yola <b>devre</b> denir.'); }
+    } else if(asama===1&&(k1.hedef||k2.hedef)){ asama=2; mesaj('bilgi','Ampul söndü. Yol koptuğu için elektrik pile geri dönemedi, akım durdu.');
+      yonerge('Kabloyu yeniden tak ve devreyi tamamla.','Görev 3 / 3'); }
+  }
+  const kab=function(k){ return function(h){ if(dolu(h,k)){ mesaj('bilgi','Bu vidada zaten bir kablo var. Öbür vidayı kullan.'); return false; } return true; }; };
+  k1=kablo(SV,{bas:P.arti,basK:{x:0,y:-70},son:{x:330,y:300},renk:'#e5484d',uc:'tel',sarkma:50,hedefler:H,bagla:kontrol,ayril:function(){ zaman(kontrol,0); },bos:kontrol}); k1.kabul=null;
+  k2=kablo(SV,{bas:P.eksi,basK:{x:0,y:70},son:{x:380,y:380},renk:'#2b3346',uc:'tel',sarkma:50,hedefler:H,bagla:kontrol,ayril:function(){ zaman(kontrol,0); },bos:kontrol});
+  // kabul kontrolü: aynı vidaya iki kablo takılmasın
+  [k1,k2].forEach(function(k){ const eski=k.bagla; k.bagla=function(h){ if(h&&dolu(h,k)){ mesaj('bilgi','Bu vidada zaten bir kablo var. Öbür vidayı kullan.'); k.hedef=null; k.git(h.x+70,h.y+80); return; } eski(h); }; });
+  yonerge('Pilin iki ucuna birer kablo bağlı. Kabloların bakır uçlarını sürükleyip ampul duyunun iki sarı vidasına tak.','Görev 1 / 3');
+  ipucu('Her vidaya bir kablo gelmeli: biri pilin + ucundan, biri − ucundan.');
+  kavram('<b>Devre:</b> Elektriğin pilden çıkıp yeniden pile döndüğü kesintisiz yol.<br><b>Akım:</b> Devrede akan elektrik.');
+}
+
+/* 2 · Anahtar ve kopuk tel */
+function b2(){
+  const P=pil(SV,150,270), A=ampul(SV,600,170);
+  const L={x:330,y:420}, R={x:450,y:420};
+  const t1=tel(SV,'M150,199 V90 H300'), t2=tel(SV,'M350,90 H520 V228 H567'), t3=tel(SV,'M633,228 H700 V420 H450'), t4=tel(SV,'M330,420 H150 V330','#2b3346');
+  // kopukluk
+  const kop=g(SV); s('path',{d:'M296,84 l8,6 -6,4 M354,96 l-8,-6 6,-4',stroke:'#d4873a','stroke-width':3,fill:'none'},kop);
+  const onar=g(SV); onar.style.display='none'; const tOn=tel(onar,'M300,90 H350'); s('rect',{x:310,y:79,width:30,height:22,rx:4,fill:'#ffc933',opacity:.9},onar);
+  // anahtar
+  const an=g(SV); s('rect',{x:300,y:400,width:180,height:44,rx:10,fill:'#dfe6ef'},an);
+  s('circle',{cx:L.x,cy:L.y,r:9,fill:'#d6b24a',stroke:'#9c7f26','stroke-width':2},an); s('circle',{cx:R.x,cy:R.y,r:9,fill:'#d6b24a',stroke:'#9c7f26','stroke-width':2},an);
+  const kol=g(an); s('line',{x1:L.x,y1:L.y,x2:R.x+4,y2:R.y,stroke:'#8d95a6','stroke-width':9,'stroke-linecap':'round'},kol); s('circle',{cx:R.x-26,cy:R.y,r:10,fill:'#26324a'},kol);
+  kol.style.transformOrigin=L.x+'px '+L.y+'px'; kol.style.transition='transform .25s';
+  const kolAk=s('path',{d:'M450,420 H330',class:'akim'},an); kolAk.style.display='none';
+  s('rect',{x:300,y:360,width:180,height:100,fill:'transparent'},an);
+  yazi(SV,'ANAHTAR',390,466,13,'#5f6f86',{f:'Rubik, sans-serif'});
+  let kapali=false, onarildi=false, arandi=false, aciklandi=false;
+  function guncelle(){ kol.style.transform=kapali?'rotate(0deg)':'rotate(-32deg)'; const on=kapali&&onarildi; A.yak(on);
+    [t1,t2,t3,t4,tOn].forEach(function(t){ t.akim(on); }); kolAk.style.display=on?'':'none'; }
+  tikla(an,function(){ kapali=!kapali; takSes(); guncelle();
+    if(!onarildi){ if(kapali){ arandi=true; mesaj('bilgi','Anahtar kapandı ama ampul yanmadı. Demek ki elektriğin yolunda bir kopukluk var.'); yonerge('Telleri dikkatle incele. Kopuk yeri bul ve üstüne dokun.','Görev 2 / 4'); ipucu('Pilin + ucundan çıkan kırmızı teli izle.'); } return; }
+    if(!kapali){ aciklandi=true; mesaj('bilgi','Anahtar açılınca yol koptu, ampul söndü. Buna <b>açık devre</b> denir. Yol tamamken <b>kapalı devre</b> olur.'); yonerge('Anahtarı yeniden kapat.','Görev 4 / 4'); }
+    else if(aciklandi) bitir('Evdeki ışık düğmeleri de böyle çalışır: düğme devreyi açar ya da kapatır.');
+    else { mesaj('iyi','Ampul yandı. Devre kapalı.'); yonerge('Şimdi anahtarı aç ve ampule ne olduğunu gözle.','Görev 3 / 4'); }
+  });
+  const kopHit=s('circle',{cx:325,cy:90,r:30,fill:'transparent'},SV);
+  tikla(kopHit,function(){ if(onarildi) return; onarildi=true; kop.style.display='none'; onar.style.display=''; takSes(); guncelle();
+    if(kapali){ mesaj('iyi','Kopukluğu onardın, ampul yandı.'); yonerge('Şimdi anahtarı aç ve ampule ne olduğunu gözle.','Görev 3 / 4'); }
+    else { mesaj('iyi','Kopukluğu bantla onardın.'); yonerge('Şimdi anahtarı kapat.','Görev 2 / 4'); } });
+  [t1,t2,t3,t4].forEach(function(t){ const h=s('path',{d:t.yol.getAttribute('d'),stroke:'transparent','stroke-width':26,fill:'none'},SV);
+    tikla(h,function(){ if(!onarildi&&arandi) hata('Bu tel sağlam. Elektriğin yolunu adım adım izle.'); }); });
+  SV.appendChild(kopHit);
+  guncelle();
+  yonerge('Bu devrede bir <b>anahtar</b> var. Anahtara dokunarak kapat ve ampulü izle.','Görev 1 / 4');
+  ipucu('Anahtarın koluna dokun.');
+  kavram('<b>Açık devre:</b> Yol bir yerden kopuk; akım geçmez.<br><b>Kapalı devre:</b> Yol tamam; akım geçer.<br><b>Anahtar:</b> Devreyi isteğimize göre açıp kapatan parça.');
+}
+
+/* 3 · İletken mi, yalıtkan mı? — önce tahmin, sonra test */
+function b3(){
+  const P=pil(SV,90,180), A=ampul(SV,300,80);
+  const t1=tel(SV,'M90,109 V30 H220 V138 H267'), t2=tel(SV,'M333,138 H430 V290 H395'), t3=tel(SV,'M205,290 H90 V240','#2b3346');
+  [[205,290,1],[395,290,-1]].forEach(function(c){ const gr=g(SV,{transform:'translate('+c[0]+','+c[1]+') scale('+c[2]+',1)'}); s('path',{d:'M0,-8 L30,-3 L30,3 L0,8 Z',fill:'#c3c8d3',stroke:'#7a8397','stroke-width':1.5},gr); });
+  s('rect',{x:240,y:248,width:120,height:84,rx:14,fill:'none',stroke:'#9fb4cc','stroke-width':2,'stroke-dasharray':'6 5'},SV);
+  yazi(SV,'TEST ALANI',300,346,12,'#5f6f86',{f:'Rubik, sans-serif'});
+  // tablo
+  const SEP=[{id:'ilet',ad:'İLETKEN',alt:'ampul yandı',y:20,renk:'#2fa864'},{id:'yal',ad:'YALITKAN',alt:'ampul yanmadı',y:255,renk:'#e5484d'}];
+  SEP.forEach(function(k){ s('rect',{x:545,y:k.y,width:240,height:220,rx:16,fill:'#fff',stroke:k.renk,'stroke-width':3},SV); yazi(SV,k.ad,565,k.y+24,18,k.renk,{a:'start',f:'Rubik, sans-serif',w:700}); yazi(SV,k.alt,565,k.y+46,13,'#5f6f86',{a:'start'}); k.n=0; });
+  s('rect',{x:16,y:362,width:500,height:130,rx:16,fill:'#eef3f8'},SV);
+  const rafYazi=yazi(SV,'Test edilecek malzemeler',30,378,13,'#5f6f86',{a:'start'});
+  const ILK=['kasik','tahta','atas','silgi','folyo','lego','anahtar','corap'];
+  const IKI=['para','kagit','vida','cam'];
+  let asama=1, mesgul=false, kalan=ILK.length, bekleyen=null;
+  function sepeteKoy(n,k){ const sx=575+(k.n%4)*56, sy=k.y+90+Math.floor(k.n/4)*62; k.n++; n.tasi(sx,sy,true); n.gr.setAttribute('transform',''); n.gr.querySelector('g').setAttribute('transform','scale(.75)'); n.yerde=true; }
+  function rafa(liste){ liste.forEach(function(id,j){ const x=70+(j%4)*120, y=412+Math.floor(j/4)*56; const n=nesne(SV,id,x,y,50); n.ev={x:x,y:y};
+    surukle(n.gr,{izin:function(){ return !mesgul&&!n.yerde; },
+      hareket:function(p){ n.tasi(p.x,p.y); },
+      birak:function(p){
+        if(asama===1){ if(uzak(p,{x:300,y:290})<85) testEt(n); else n.tasi(n.ev.x,n.ev.y,true); }
+        else { const hedef=p.x>530?(p.y<245?SEP[0]:SEP[1]):null; if(!hedef){ n.tasi(n.ev.x,n.ev.y,true); return; }
+          const d=NESNE[id].ampul?SEP[0]:SEP[1];
+          if(hedef!==d){ hata(NESNE[id].ad+' '+(d.id==='ilet'?'iletkendir':'yalıtkandır')+'. '+NESNE[id].not); n.tasi(n.ev.x,n.ev.y,true); return; }
+          sepeteKoy(n,d); takSes(); mesaj('iyi','Doğru. '+NESNE[id].not); kalan--; if(!kalan) bitir('Tahmin edip test ettin, sonra öğrendiklerinle yeni malzemeleri doğru sınıflandırdın. Bilim insanları da böyle çalışır.'); } } }); }); }
+  function testEt(n){
+    mesgul=true; n.tasi(300,288,true); const nt=NESNE[n.id];
+    zaman(function(){ A.yak(nt.ampul); [t1,t2,t3].forEach(function(t){ t.akim(nt.ampul); }); if(nt.ampul) ton(523,250,'sine',0,.15); else ton(200,150,'sine',0,.1);
+      mesaj(nt.ampul?'iyi':'bilgi','<b>'+nt.ad+':</b> ampul '+(nt.ampul?'yandı':'yanmadı')+'. '+nt.not); },450);
+    zaman(function(){ A.yak(false); [t1,t2,t3].forEach(function(t){ t.akim(false); }); sepeteKoy(n,nt.ampul?SEP[0]:SEP[1]); mesgul=false; kalan--;
+      if(!kalan){ asama=2; kalan=IKI.length; rafYazi.textContent='Test etmeden sınıflandır';
+        yonerge('Şimdi test etmeden düşün: Bu malzemeler iletken mi, yalıtkan mı? Her birini doğru sütuna sürükle.','Görev 2 / 2');
+        ipucu('Metal olanlar iletkendir.'); rafa(IKI); } },2300);
+  }
+  rafa(ILK);
+  yonerge('Her malzemeyi <b>test alanına</b> sürükle. Ampul yanarsa malzeme elektriği <b>iletir</b>; yanmazsa iletmez. Sonuç tabloya yazılır.','Görev 1 / 2');
+  ipucu('Malzemeyi iki kıskacın arasındaki kesik çizgili alana bırak.');
+  kavram('<b>İletken:</b> Elektriği iletir (metaller).<br><b>Yalıtkan:</b> Elektriği iletmez (plastik, tahta, kauçuk, cam, kumaş).');
+}
+
+/* 4 · Güvenli mi, tehlikeli mi? */
+function b4(){
+  const KART=[
+    ['🔋💡','Pil ve ampulle devre kurmak',1,'Pilin elektriği azdır; bu deney güvenlidir.'],
+    ['🔌🍴','Prizin deliğine çatal ya da tel sokmak',0,'Prizdeki elektrik çok güçlüdür ve insana ciddi zarar verir. Prize hiçbir şey sokulmaz.'],
+    ['💻🍌','Makey Makey\'i bilgisayara takıp muza dokunmak',1,'Makey Makey bilgisayardan çok az elektrik alır; güvenlidir.'],
+    ['💧🔌','Islak elle fişi prize takmak',0,'Su elektriği iletir. Elimiz ıslakken fişe ve prize dokunmayız.'],
+    ['🪁⚡','Elektrik tellerinin yanında uçurtma uçurmak',0,'Direklerdeki teller çok güçlü elektrik taşır. Uçurtmayı açık alanda, tellerden uzakta uçururuz.'],
+    ['🔌✂️','Kablosu soyulmuş şarj aletini kullanmak',0,'Kılıfı yırtılmış kablo çarpabilir. Hemen bir yetişkine söyleriz.'],
+    ['🖐️🔴','Makey Makey\'in toprak kablosunu elde tutmak',1,'Makey Makey\'de devreyi elimizle tamamlarız; elektriği çok azdır, hissetmeyiz bile.']
+  ];
+  let i=0;
+  const kart=g(SV);
+  function goster(){
+    kart.innerHTML=''; const k=KART[i];
+    s('rect',{x:150,y:60,width:500,height:340,rx:26,fill:'#fff',stroke:'#d3deea','stroke-width':3},kart);
+    yazi(kart,(i+1)+' / '+KART.length,400,92,14,'#5f6f86',{f:'Rubik, sans-serif'});
+    emo(kart,k[0],400,210,110);
+    const t=yazi(kart,k[1],400,330,22,'#1d2b45',{f:'Rubik, sans-serif',w:600});
+    if(k[1].length>34){ t.textContent=''; const w=k[1].split(' '), y1=[],y2=[]; w.forEach(function(x){ (y1.join(' ').length<k[1].length/2?y1:y2).push(x); });
+      yazi(kart,y1.join(' '),400,318,22,'#1d2b45',{f:'Rubik, sans-serif',w:600}); yazi(kart,y2.join(' '),400,348,22,'#1d2b45',{f:'Rubik, sans-serif',w:600}); }
+    secenek(['✅ Güvenli','⛔ Tehlikeli'],function(c,b){
+      const dogru=(c===0)===!!k[2];
+      Array.from($('secenekler').children).forEach(function(x){ x.disabled=true; }); b.classList.add(dogru?'dogru':'yanlis');
+      const dam=g(kart); s('circle',{cx:585,cy:120,r:40,fill:k[2]?'#2fa864':'#e5484d'},dam); yazi(dam,k[2]?'✓':'✕',585,120,40,'#fff');
+      if(dogru){ takSes(); mesaj('iyi',k[3]); } else hata('Dikkat! '+k[3]);
+      const d=document.createElement('button'); d.className='btn ana'; d.textContent=i<KART.length-1?'Devam →':'Bitir'; d.style.gridColumn='span 2';
+      d.onclick=function(){ i++; mesajKapat(); if(i<KART.length) goster(); else { secenekTemizle(); kart.innerHTML=''; emo(SV,'🛡️',400,220,120); yazi(SV,'Elektrikle güvenle çalışırız',400,350,24,'#1d2b45',{f:'Rubik, sans-serif',w:600});
+        bitir('Laboratuvar kuralını unutma: Deneyleri yalnızca pil ve Makey Makey ile yaparız; prizle asla.'); } };
+      $('secenekler').appendChild(d);
+    },true);
+  }
+  goster();
+  yonerge('Her durumu oku. Güvenli mi, tehlikeli mi? Karar ver.','Görev');
+  ipucu('Prizdeki elektrik çok güçlüdür. Pil ve Makey Makey\'in elektriği çok azdır.');
+  kavram('<b>Güçlü elektrik:</b> Priz ve direk telleri — dokunulmaz.<br><b>Zayıf elektrik:</b> Pil ve Makey Makey — deney için güvenli.');
+}
+
+/* =====================================================================
+   2. ÜNİTE · MAKEY MAKEY
+   ===================================================================== */
+
+/* 5 · Makey Makey ile tanış */
+function b5(){
+  const M=makey(SV,90,190,1), Lp=laptop(SV,470,50,290,190);
+  yazi(Lp.ic,'Kapalı',Lp.ek.x+Lp.ek.w/2,Lp.ek.y+Lp.ek.h/2,16,'#5f6f86');
+  const dek=kablo(SV,{bas:{x:610,y:440},son:{x:640,y:380},renk:'#2f7fd8',surulur:false,sarkma:30});
+  const USB=kablo(SV,{bas:M.usb,basK:{x:0,y:-70},son:{x:330,y:110},renk:'#3a4256',uc:'usb',sarkma:40,hedefler:[{x:Lp.port.x,y:Lp.port.y-30,r:60}],
+    bagla:function(){ USB.kilit=true; M.led(true); Lp.zemin.setAttribute('fill','#1f6fd0'); Lp.ic.innerHTML=''; yazi(Lp.ic,'Makey Makey',Lp.ek.x+Lp.ek.w/2,Lp.ek.y+70,22,'#fff',{f:'Rubik, sans-serif'}); yazi(Lp.ic,'bir klavye ve fare olarak tanındı ✓',Lp.ek.x+Lp.ek.w/2,Lp.ek.y+102,13,'#cfe2ff');
+      ton(392,140,'sine',0,.15); ton(587,220,'sine',.12,.15); bagli=true; kontrol(); }});
+  const NOK=[
+    ['yon',M.pad.yukari.x,M.pad.sol.y,'<b>Yön tuşları (↑ ↓ ← →):</b> Klavyedeki ok tuşlarıyla aynı işi yapar. Oyunlarda karakteri yürütür.'],
+    ['bosluk',M.pad.bosluk.x,M.pad.bosluk.y,'<b>BOŞLUK:</b> Klavyedeki uzun boşluk tuşu gibidir. Birçok oyunda zıplatır.'],
+    ['tikla',M.pad.tikla.x,M.pad.tikla.y,'<b>TIKLA:</b> Farenin sol tıklaması gibidir.'],
+    ['toprak',M.pad.toprak.x-80,M.pad.toprak.y,'<b>TOPRAK:</b> Elektriğin karta geri döndüğü yer. Pildeki <b>−</b> uç gibi düşün. Devreyi tamamlamak için bir kablo buraya, öbür ucu senin eline bağlanır.'],
+    ['usb',M.usb.x,M.usb.y+6,'<b>USB girişi:</b> Kart buradan bilgisayara bağlanır. Çalışmak için gereken çok az elektriği bilgisayardan alır.'],
+    ['kiskac',640,395,'<b>Timsah kıskaçlı kablo:</b> Ağzı açılır, muz, kaşık ya da kâğıt gibi bir nesneyi ısırır. Böylece nesne kartın bir tuşuna bağlanır.']];
+  const gor={}; let bagli=false;
+  NOK.forEach(function(n){ const c=nabiz(SV,n[1],n[2],26); const h=s('circle',{cx:n[1],cy:n[2],r:30,fill:'transparent'},SV);
+    tikla(h,function(){ gor[n[0]]=1; c.remove(); h.remove(); takSes(); mesaj('bilgi',n[3]); kontrol(); }); });
+  SV.appendChild(USB.gr);
+  function kontrol(){ const say=Object.keys(gor).length;
+    if(say<NOK.length) yonerge('Karttaki yanıp sönen <b>mavi halkalara</b> dokun ve parçaları tanı. ('+say+' / '+NOK.length+')','Görev 1 / 2');
+    else if(!bagli){ yonerge('Bütün parçaları tanıdın. Şimdi USB kablosunun ucunu sürükleyip bilgisayarın yanındaki girişe tak.','Görev 2 / 2'); ipucu('Gri USB fişini dizüstü bilgisayarın sol alt köşesindeki girişe bırak.'); }
+    if(say===NOK.length&&bagli) bitir('Makey Makey bilgisayara bağlanınca bilgisayar onu bir <b>klavye</b> sanır. Karttaki bir tuşun devresi tamamlanınca bilgisayara “bu tuşa basıldı” mesajı gider.');
+  }
+  kontrol(); ipucu('Halkaların hepsine dokunmalısın.');
+  kavram('<b>Makey Makey:</b> Nesneleri klavye tuşuna dönüştüren devre kartı.<br><b>Toprak:</b> Devrenin geri dönüş yolu.');
+}
+
+/* Makey sahneleri için ortak kurulum: kart + bilgisayar + USB. */
+function makeySahne(o){
+  o=o||{};
+  const M=makey(SV,o.mx!=null?o.mx:30,o.my!=null?o.my:260,o.mo||.95);
+  const Lp=laptop(SV,o.lx||440,o.ly||24,o.lw||330,o.lh||200);
+  const takili=o.usb!==false;
+  const U=kablo(SV,{bas:M.usb,basK:{x:0,y:-60},son:takili?{x:Lp.port.x,y:Lp.port.y-34}:{x:Lp.port.x-70,y:Lp.port.y+40},renk:'#3a4256',uc:'usb',sarkma:30,surulur:false});
+  M.led(takili);
+  return {M:M,Lp:Lp,U:U};
+}
+function uygulama(Lp,emojiStr,baslik,alt){
+  Lp.ic.innerHTML=''; Lp.zemin.setAttribute('fill','#f2f6fb');
+  const e=Lp.ek; s('rect',{x:e.x,y:e.y,width:e.w,height:24,fill:'#d9e2ee'},Lp.ic);
+  yazi(Lp.ic,baslik,e.x+10,e.y+12,12,'#26324a',{a:'start',f:'Rubik, sans-serif'});
+  const res=g(Lp.ic,{transform:'translate('+(e.x+e.w/2)+','+(e.y+e.h/2+4)+')'}); const ic=g(res); emo(ic,emojiStr,0,0,74);
+  ic.style.transition='transform .15s';
+  if(alt) yazi(Lp.ic,alt,e.x+e.w/2,e.y+e.h-14,12,'#5f6f86');
+  return {pat:function(){ ic.style.transform='scale(1.25)'; setTimeout(function(){ ic.style.transform=''; },160); }};
+}
+
+/* 6 · Muz tuşu + akım ölçer */
+function b6(){
+  const Z=makeySahne(), M=Z.M, Lp=Z.Lp;
+  const app=uygulama(Lp,'🥁','Davul.exe','BOŞLUK tuşuna basılınca çalar');
+  const muz=nesne(SV,'muz',560,400,92);
+  const E=el_(SV,720,370,86);
+  const O=olcer(SV,210,120);
+  yazi(SV,'Muzdan geçen akım',210,196,13,'#5f6f86');
+  const hMuz={id:'muz',x:525,y:412,r:50}, hEl={id:'el',x:E.x,y:E.bilek().y,r:50};
+  let k1,k2, sayac=0, temas=false;
+  const dolu=function(h,k){ return [k1,k2].some(function(x){ return x&&x!==k&&x.hedef===h; }); };
+  const ortak={hedefler:[hMuz,hEl],sarkma:60};
+  function bagKontrol(){ if(k1.hedef&&k2.hedef){ yonerge('Kablolar bağlandı. Şimdi <b>eli sürükleyip muza dokundur</b>. Davulu üç kez çal.','Görev 2 / 2'); ipucu('Eli tutup muzun üstüne getir, sonra çek.'); } }
+  k1=kablo(SV,Object.assign({bas:M.pad.bosluk,son:{x:330,y:200},renk:'#e5484d',bagla:bagKontrol},ortak));
+  k2=kablo(SV,Object.assign({bas:M.pad.toprak,son:{x:380,y:240},renk:'#2b3346',bagla:bagKontrol},ortak));
+  [k1,k2].forEach(function(k){ const eski=k.bagla; k.bagla=function(h){ if(h&&dolu(h,k)){ mesaj('bilgi','Orada zaten bir kablo var.'); k.hedef=null; k.git(h.x-60,h.y-90); return; } eski(h); }; });
+  function temasDegis(on){
+    if(on===temas) return; temas=on;
+    const devre=k1.hedef&&k2.hedef;
+    O.deger(on&&devre?NESNE.muz.akim:0);
+    if(on&&devre){ M.padYak('bosluk',true); k1.akim(true,k1.hedef.id==='el'); k2.akim(true,k2.hedef.id!=='el'); Lp.tus('BOŞLUK'); davul(); app.pat(); sayac++;
+      if(sayac>=3&&!B.bitti) bitir('Muz bir <b>tuş</b> oldu. Elinden, muzdan, karttan ve toprak kablosundan geçen kapalı bir devre kurdun. Elini çekince devre açıldı.'); }
+    else { M.padYak('bosluk',false); k1.akim(false); k2.akim(false); if(on&&!devre) mesaj('bilgi','Hiçbir şey olmadı. İki kablo da bağlı mı?'); }
+  }
+  surukle(E.gr,{izin:function(){ return true; },
+    hareket:function(p){ E.tasi(p.x,p.y-10); hEl.x=E.x; hEl.y=E.bilek().y; [k1,k2].forEach(function(k){ if(k.hedef===hEl) k.bagla(hEl); }); temasDegis(uzak({x:E.x,y:E.y},{x:560,y:400})<70); },
+    birak:function(){ temasDegis(uzak({x:E.x,y:E.y},{x:560,y:400})<70); }});
+  E.gr.classList.add('tutamac');
+  yonerge('Bir önceki bölümde muz ampulü yakmıyordu. Ama Makey Makey çok <b>hassastır</b>; çok küçük bir akımı bile algılar. Kırmızı kabloyu (BOŞLUK) muza, siyah kabloyu (TOPRAK) eldeki mavi bilekliğe tak.','Görev 1 / 2');
+  ipucu('Kıskacın ucunu muzun sol yanına ya da bilekliğe bırak.');
+  kavram('Akım ölçere bak: muzdan geçen akım ampul çizgisine ulaşmıyor ama Makey Makey çizgisini geçiyor.<br><b>Hassas algılayıcı:</b> Çok küçük akımı fark eden devre. Makey Makey, muzdan geçen azıcık akımı bile algılar; ampul için bu akım yetmez.');
+}
+
+/* 7 · Neden çalışmıyor? (hata ayıklama) */
+function b7(){
+  const TUR=[
+    {nesne:'elma',ariza:'toprak',secenek:['Toprak kablosu ele bağlı değil','Elma çok küçük','Kırmızı kablo çok uzun'],dogru:0,
+     aciklama:'Toprak kablosu masada duruyordu. Elektriğin karta geri dönecek yolu yoktu; devre açıktı.'},
+    {nesne:'lego',ariza:'plastik',secenek:['Kablo yanlış renk','Kıskaç plastik bir parçaya bağlı; plastik iletmez','Bilgisayarın sesi kapalı'],dogru:1,
+     aciklama:'Plastik yalıtkandır. Kıskacı iletken bir nesneye, örneğin elmaya bağlayınca devre kapanır.'},
+    {nesne:'elma',ariza:'usb',secenek:['Elma yeterince kırmızı değil','El çok soğuk','USB kablosu bilgisayara takılı değil'],dogru:2,
+     aciklama:'Kart bilgisayara bağlı değilse tuş bilgisini iletemez. Kartın ışığı da sönüktü.'}];
+  let t=0;
+  function kur(){
+    SV.innerHTML=DEFS; zeminCiz(); secenekTemizle(); mesajKapat();
+    const r=TUR[t], Z=makeySahne({usb:r.ariza!=='usb'}), M=Z.M, Lp=Z.Lp;
+    const app=uygulama(Lp,'🐱','Kedi.exe','TIKLA ile miyavlar');
+    let n=nesne(SV,r.nesne,560,400,80);
+    const E=el_(SV,720,380,82);
+    const k1=kablo(SV,{bas:M.pad.tikla,son:{x:525,y:410},renk:'#e5484d',surulur:false,sarkma:60});
+    const k2=kablo(SV,{bas:M.pad.toprak,son:r.ariza==='toprak'?{x:640,y:440}:{x:E.x,y:E.bilek().y},renk:'#2b3346',surulur:false,sarkma:40});
+    let ariza=true, toprakBagli=r.ariza!=='toprak';
+    function elGit(x){ E.tasi(x,380); if(toprakBagli) k2.git(x,E.bilek().y); }
+    function dene(sonra){
+      secenekTemizle(); elGit(610);
+      zaman(function(){
+        if(!ariza){ M.padYak('tikla',true); k1.akim(true); k2.akim(true,true); Lp.tus('TIKLA'); miyav(); app.pat(); }
+        else ton(160,120,'sine',0,.08);
+      },500);
+      zaman(function(){ elGit(720); M.padYak('tikla',false); k1.akim(false); k2.akim(false); sonra(); },1500);
+    }
+    function sor(){
+      mesaj('bilgi','El nesneye dokundu ama kedi miyavlamadı. Bir sorun var.');
+      yonerge('Devreyi incele. Sorun ne olabilir?','Sorun '+(t+1)+' / '+TUR.length);
+      secenek(r.secenek,function(i,b){
+        if(i!==r.dogru){ b.classList.add('yanlis'); b.disabled=true; hata('Bu değil. Devrenin her parçasını yeniden kontrol et: kart, kablolar, nesne, el.'); return; }
+        b.classList.add('dogru'); Array.from($('secenekler').children).forEach(function(x){ x.disabled=true; });
+        mesaj('iyi',r.aciklama+' Onarıyoruz…');
+        zaman(function(){
+          if(r.ariza==='toprak'){ toprakBagli=true; k2.git(E.x,E.bilek().y); }
+          if(r.ariza==='plastik'){ n.gr.remove(); n=nesne(SV,'elma',560,400,80); SV.appendChild(k1.gr); }
+          if(r.ariza==='usb'){ Z.U.git(Lp.port.x,Lp.port.y-34); M.led(true); }
+          takSes(); ariza=false;
+          zaman(function(){ dene(function(){
+            mesaj('iyi','Çalıştı! '+r.aciklama);
+            if(t<TUR.length-1){ secenek(['Sonraki sorun →'],function(){ t++; kur(); }); }
+            else bitir('Üç arızayı da buldun. Bir devre çalışmadığında parçaları tek tek kontrol etmeye <b>hata ayıklama</b> denir.');
+          }); },700);
+        },900);
+      });
+    }
+    yonerge('Bu devre çalışmıyor. “Dene” düğmesine bas ve ne olduğunu gözle.','Sorun '+(t+1)+' / '+TUR.length);
+    secenek(['▶ Dene: el nesneye dokunsun'],function(){ dene(sor); });
+  }
+  kur();
+  ipucu('Makey Makey devresinin dört parçası var: bilgisayara bağlı kart, tuş kablosu, iletken nesne ve toprak kablosu bağlı el.');
+  kavram('<b>Hata ayıklama:</b> Çalışmayan bir sistemde sorunu adım adım arayıp bulmak.');
+}
+/* 8 · Meyve piyanosu */
+function b8(){
+  const Z=makeySahne({mx:20,my:280,mo:.9}), M=Z.M, Lp=Z.Lp;
+  const PADS=[['sol','#2f7fd8','Do'],['yukari','#2fa864','Re'],['sag','#f08a24','Mi'],['asagi','#7d5bd0','Sol']];
+  const MEY=[['muz',480],['elma',565],['portakal',650],['cilek',735]].map(function(m){ const n=nesne(SV,m[0],m[1],330,70); n.h={id:m[0],x:m[1],y:352,r:44,n:n}; return n; });
+  const E=el_(SV,395,420,64);
+  const k0=kablo(SV,{bas:M.pad.toprak,son:{x:E.x,y:E.bilek().y},renk:'#2b3346',surulur:false,sarkma:40});
+  yazi(SV,'toprak kablosu',395,360,12,'#5f6f86'); yazi(SV,'bileğinde',395,375,12,'#5f6f86');
+  const kab={}; let calma=false;
+  PADS.forEach(function(pd,i){
+    const k=kablo(SV,{bas:M.pad[pd[0]],son:{x:200+i*48,y:190},renk:pd[1],sarkma:50,hedefler:MEY.map(function(m){ return m.h; }),
+      bagla:function(h){ if(Object.keys(kab).some(function(x){ return kab[x]!==k&&kab[x].hedef===h; })){ mesaj('bilgi','Bu meyveye zaten bir kablo bağlı.'); k.hedef=null; k.git(h.x-30,h.y-120); return; } kontrol(); },
+      ayril:function(){ zaman(kontrol,0); }});
+    k.pad=pd[0]; k.nota=pd[2]; kab[pd[0]]=k; });
+  // Ezgi: Mi Re Do Re Mi Mi Mi · Re Re Re · Mi Sol Sol
+  const EZGI=['Mi','Re','Do','Re','Mi','Mi','Mi','Re','Re','Re','Mi','Sol','Sol'];
+  let sira=0; const kutular=[];
+  function padIcinNota(n){ return PADS.find(function(p){ return p[2]===n; })[0]; }
+  function kontrol(){
+    const tamam=Object.keys(kab).every(function(k){ return kab[k].hedef; });
+    if(tamam&&!calma){ calma=true; Object.keys(kab).forEach(function(k){ kab[k].kilit=true; }); ezgiCiz();
+      mesaj('iyi','Dört meyve de bir tuşa bağlandı. Her meyve artık bir nota.');
+      yonerge('Ekrandaki ezgiyi çal: Sırası gelen meyveye dokun. Klavyedeki ok tuşlarıyla da çalabilirsin; çünkü Makey Makey bilgisayara “ok tuşuna basıldı” der.','Görev 2 / 2');
+      ipucu('Parlayan kutudaki meyveye dokun.'); }
+  }
+  function ezgiCiz(){
+    Lp.ic.innerHTML=''; Lp.zemin.setAttribute('fill','#f2f6fb'); const e=Lp.ek;
+    s('rect',{x:e.x,y:e.y,width:e.w,height:24,fill:'#d9e2ee'},Lp.ic); yazi(Lp.ic,'Piyano.exe · Ezgiyi çal',e.x+10,e.y+12,12,'#26324a',{a:'start',f:'Rubik, sans-serif'});
+    EZGI.forEach(function(nn,i){ const x=e.x+14+(i%7)*42, y=e.y+40+Math.floor(i/7)*66; const gk=g(Lp.ic);
+      const r=s('rect',{x:x,y:y,width:36,height:56,rx:8,fill:'#fff',stroke:'#c8d4e6','stroke-width':2},gk);
+      const pad=padIcinNota(nn), mey=kab[pad].hedef.n.id; emo(gk,NESNE[mey].e,x+18,y+22,24); yazi(gk,nn,x+18,y+46,11,'#5f6f86');
+      kutular[i]=r; });
+    isaretle();
+  }
+  function isaretle(){ kutular.forEach(function(r,i){ r.setAttribute('fill',i<sira?'#d8f2e2':i===sira?'#fff3b8':'#fff'); r.setAttribute('stroke',i===sira?'#f0a12a':'#c8d4e6'); }); }
+  function cal(pad){
+    const k=kab[pad]; if(!k.hedef) return;
+    ton(NOTA[k.nota],380,'triangle',0,.25); M.padYak(pad,true); k.akim(true); k0.akim(true,true); Lp.tus(({sol:'←',yukari:'↑',sag:'→',asagi:'↓'})[pad]);
+    const n=k.hedef.n; n.gr.style.filter='drop-shadow(0 0 8px #ffd84a)';
+    zaman(function(){ M.padYak(pad,false); k.akim(false); k0.akim(false); n.gr.style.filter=''; },260);
+    if(!calma||B.bitti) return;
+    if(k.nota===EZGI[sira]){ sira++; isaretle(); if(sira>=EZGI.length) zaman(function(){ bitir('Meyvelerden bir piyano yaptın ve ezgiyi çaldın. Her meyve ayrı bir devrenin parçası; toprak kablosu ise hepsinde ortak.'); },300); }
+    else { sira=0; isaretle(); hata('O nota değildi. Ezgiyi baştan çal; parlayan kutudan başla.'); }
+  }
+  MEY.forEach(function(m){ tikla(m.gr,function(){ const k=Object.keys(kab).find(function(x){ return kab[x].hedef===m.h; }); if(k) cal(k); else mesaj('bilgi',NESNE[m.id].ad+' henüz bir kabloya bağlı değil.'); }); });
+  B.tus=function(e){ const k={ArrowLeft:'sol',ArrowUp:'yukari',ArrowRight:'sag',ArrowDown:'asagi'}[e.key]; if(k&&calma){ e.preventDefault(); cal(k); } };
+  uygulama(Lp,'🎹','Piyano.exe','Önce kabloları bağla');
+  yonerge('Kartın dört yön tuşundan çıkan renkli kabloları dört meyveye bağla. Her meyveye bir kablo.','Görev 1 / 2');
+  ipucu('Kıskacın ucunu meyvenin alt kısmına bırak.');
+  kavram('<b>Ortak toprak:</b> Bütün tuşlar aynı toprak kablosunu paylaşır. Hangi meyveye dokunursan o tuşun devresi kapanır.');
+}
+
+/* 9 · İnsan zinciri */
+function b9(){
+  const Z=makeySahne({mx:30,my:300,mo:.8,lx:40,ly:24,lw:300,lh:190}), M=Z.M, Lp=Z.Lp;
+  const app=uygulama(Lp,'📷','Kamera.exe','TIKLA ile fotoğraf çeker');
+  const COC=[[440,330,'🧒'],[570,330,'👧'],[700,330,'🧑']];
+  COC.forEach(function(c){ emo(SV,c[2],c[0],c[1],110); });
+  const hamur=nesne(SV,'hamur',755,440,64);
+  const k0=kablo(SV,{bas:M.pad.toprak,son:{x:380,y:362},renk:'#2b3346',surulur:false,sarkma:40});
+  const k1=kablo(SV,{bas:M.pad.tikla,son:{x:722,y:450},renk:'#e5484d',surulur:false,sarkma:30});
+  const zincir=s('path',{d:'M740,430 L700,380 L635,372 L570,380 L505,372 L440,380 L395,372',class:'akim'},SV); zincir.style.display='none';
+  const bag=[false,false], bagEl=[];
+  [[505,372],[635,372]].forEach(function(p,i){ const gr=g(SV); bagEl[i]=gr;
+    function ciz(){ gr.innerHTML=''; if(bag[i]) emo(gr,'🤝',p[0],p[1],40); else { s('circle',{cx:p[0],cy:p[1],r:20,fill:'#fff',stroke:'#2f7fd8','stroke-width':3,'stroke-dasharray':'5 4'},gr); yazi(gr,'?',p[0],p[1],18,'#2f7fd8'); } s('circle',{cx:p[0],cy:p[1],r:28,fill:'transparent'},gr); }
+    gr.ciz=ciz; ciz(); tikla(gr,function(){ bag[i]=!bag[i]; ciz(); takSes(); olay('bag',i); }); });
+  let asama=0;
+  function dokun(){
+    const tam=bag[0]&&bag[1]; hamur.tasi(745,440,true); zaman(function(){ hamur.tasi(755,440,true); },300);
+    if(tam){ M.padYak('tikla',true); k1.akim(true); zincir.style.display=''; k0.akim(true,true); Lp.tus('TIKLA'); deklanşor(); app.pat();
+      Lp.zemin.setAttribute('fill','#fff'); zaman(function(){ Lp.zemin.setAttribute('fill','#f2f6fb'); },120);
+      zaman(function(){ M.padYak('tikla',false); k1.akim(false); zincir.style.display='none'; k0.akim(false); },1100); }
+    else ton(160,120,'sine',0,.08);
+    olay('dokun',tam);
+  }
+  function olay(tur,deg){
+    if(asama===0&&tur==='dokun'){ if(deg){ asama=1; mesaj('iyi','Fotoğraf çekildi. Akım üç arkadaşın da vücudundan geçti! İnsan vücudu suyu sayesinde azıcık iletir.'); yonerge('Şimdi bir arkadaş elini bıraksın (🤝 işaretine dokun). Sonra yeniden hamura dokun.','Görev 2 / 3'); ipucu('🤝 işaretlerinden birine dokun.'); }
+      else mesaj('bilgi','Hiçbir şey olmadı. Akım bir arkadaştan ötekine nasıl geçecek?'); }
+    else if(asama===1&&tur==='dokun'&&!deg){ asama=2; mesaj('bilgi','Zincir koptu, devre açıldı. Fotoğraf çekilmedi.'); yonerge('Yeniden el ele tutuşun ve hamura dokunarak bir fotoğraf daha çekin.','Görev 3 / 3'); }
+    else if(asama===2&&tur==='dokun'&&deg){ bitir('İnsanlar da bir devrenin parçası olabilir. Ama bunu yalnızca Makey Makey gibi çok zayıf elektrikle yaparız; prizle asla!'); }
+  }
+  tikla(hamur.gr,dokun);
+  const dokunBtn=function(){ secenek(['👆 Sağdaki arkadaş hamura dokunsun'],function(){ dokun(); }); }; dokunBtn();
+  yonerge('Soldaki arkadaşın elinde toprak kablosu var. Hamur ise TIKLA tuşuna bağlı. Önce arkadaşları el ele tutuşturmak için <b>?</b> işaretlerine dokun, sonra hamura dokun.','Görev 1 / 3');
+  ipucu('İki ? işaretine de dokunmalısın: zincirde hiç kopukluk olmamalı.');
+  kavram('<b>Seri bağlantı:</b> Parçalar art arda dizilir. Biri koparsa bütün devre açılır.');
+}
+
+/* 10 · Kalemle kumanda (grafit) */
+function b10(){
+  const Z=makeySahne({mx:440,my:300,mo:.8,lx:450,ly:20,lw:320,lh:220}), M=Z.M, Lp=Z.Lp;
+  s('rect',{x:24,y:200,width:390,height:290,rx:6,fill:'#fff',stroke:'#d3deea','stroke-width':2,transform:'rotate(-1.5 220 345)'},SV);
+  yazi(SV,'kurşun kalemle çizilmiş oklar',40,222,12,'#5f6f86',{a:'start'});
+  const OK={yukari:{x:220,y:290,a:0},asagi:{x:220,y:430,a:180},sol:{x:130,y:360,a:-90},sag:{x:310,y:360,a:90}};
+  const AD={yukari:'yukarı',asagi:'aşağı',sol:'sola',sag:'sağa'};
+  const hedefler=[];
+  Object.keys(OK).forEach(function(k){ const o=OK[k]; const gr=g(SV,{transform:'translate('+o.x+','+o.y+') rotate('+o.a+')'});
+    s('path',{d:'M0,-40 L30,-6 L12,-6 L12,34 L-12,34 L-12,-6 L-30,-6 Z',fill:'#5b6170',opacity:.88,stroke:'#3d424d','stroke-width':1.5,'stroke-linejoin':'round'},gr);
+    s('path',{d:'M-8,0 l16,-4 M-8,14 l16,-4 M-8,26 l16,-4',stroke:'#7d8393','stroke-width':1.2},gr);
+    const h={id:k,x:o.x,y:o.y,r:48}; hedefler.push(h); o.gr=gr; o.h=h; });
+  const E=el_(SV,760,440,56);
+  kablo(SV,{bas:M.pad.toprak,son:{x:E.x,y:E.bilek().y},renk:'#2b3346',surulur:false,sarkma:20});
+  const RENK={yukari:'#2fa864',asagi:'#7d5bd0',sol:'#2f7fd8',sag:'#f08a24'};
+  const kab={}; let oyun=false;
+  ['sol','yukari','sag','asagi'].forEach(function(p,i){
+    const k=kablo(SV,{bas:M.pad[p],son:{x:440+i*36,y:250},renk:RENK[p],sarkma:40,hedefler:hedefler,
+      bagla:function(h){
+        if(h.id!==p){ k.hedef=null; k.git(h.x+40,h.y-70); hata('Bu ok '+AD[h.id]+' gösteriyor. '+({sol:'←',yukari:'↑',sag:'→',asagi:'↓'})[p]+' kablosunu '+AD[p]+' gösteren oka bağla.'); return; }
+        kontrol(); }});
+    kab[p]=k; });
+  // labirent
+  const e=Lp.ek, C=38, ox=e.x+16, oy=e.y+30, DUVAR={'2,1':1,'2,2':1,'2,3':1,'4,0':1,'4,1':1,'4,2':1,'5,1':1};
+  const YILDIZ={'3,0':1,'6,3':1,'6,0':1}; let rb={x:0,y:3}, rEl=null, yEl={}, top=0;
+  function oyunCiz(){
+    Lp.ic.innerHTML=''; Lp.zemin.setAttribute('fill','#f2f6fb');
+    s('rect',{x:e.x,y:e.y,width:e.w,height:22,fill:'#d9e2ee'},Lp.ic); yazi(Lp.ic,'Labirent.exe · 3 yıldızı topla',e.x+10,e.y+11,12,'#26324a',{a:'start',f:'Rubik, sans-serif'});
+    for(let y=0;y<4;y++) for(let x=0;x<7;x++){ const d=DUVAR[x+','+y]; s('rect',{x:ox+x*C,y:oy+y*C,width:C-3,height:C-3,rx:6,fill:d?'#3d4a66':'#e3eaf3'},Lp.ic);
+      if(YILDIZ[x+','+y]) yEl[x+','+y]=emo(Lp.ic,'⭐',ox+x*C+17,oy+y*C+18,22); }
+    rEl=g(Lp.ic); emo(rEl,'🤖',0,0,26); robotKoy();
+  }
+  function robotKoy(){ rEl.setAttribute('transform','translate('+(ox+rb.x*C+17)+','+(oy+rb.y*C+18)+')'); }
+  function git(p){
+    if(!oyun||B.bitti) return;
+    const k=kab[p]; M.padYak(p,true); k.akim(true); OK[p].gr.style.filter='drop-shadow(0 0 6px #ffd84a)'; Lp.tus(({sol:'←',yukari:'↑',sag:'→',asagi:'↓'})[p]);
+    zaman(function(){ M.padYak(p,false); k.akim(false); OK[p].gr.style.filter=''; },220);
+    const d={sol:[-1,0],sag:[1,0],yukari:[0,-1],asagi:[0,1]}[p], nx=rb.x+d[0], ny=rb.y+d[1];
+    if(nx<0||ny<0||nx>6||ny>3||DUVAR[nx+','+ny]){ ton(150,90,'square',0,.07); return; }
+    rb={x:nx,y:ny}; robotKoy(); ton(440,50,'triangle',0,.1);
+    const a=nx+','+ny; if(YILDIZ[a]){ delete YILDIZ[a]; yEl[a].remove(); top++; ton(880,150,'triangle',0,.2); mesaj('iyi','⭐ '+top+' / 3');
+      if(top===3) zaman(function(){ bitir('Kurşun kalemin içindeki <b>grafit</b> elektriği iletir. Kâğıda çizdiğin oklar birer tuşa dönüştü ve robotu yönettin.'); },300); }
+  }
+  function kontrol(){ if(Object.keys(kab).every(function(k){ return kab[k].hedef; })&&!oyun){ oyun=true; Object.keys(kab).forEach(function(k){ kab[k].kilit=true; }); oyunCiz();
+    mesaj('iyi','Dört ok da kendi tuşuna bağlandı.'); yonerge('Kâğıttaki oklara dokunarak robotu yönet ve üç yıldızı topla. Klavyedeki ok tuşları da çalışır.','Görev 2 / 2'); ipucu('Duvarların etrafından dolaş: önce yukarı çık.'); } }
+  Object.keys(OK).forEach(function(k){ tikla(OK[k].gr,function(){ if(oyun) git(k); else mesaj('bilgi','Önce bütün okları kablolara bağla.'); }); });
+  B.tus=function(ev){ const k={ArrowLeft:'sol',ArrowUp:'yukari',ArrowRight:'sag',ArrowDown:'asagi'}[ev.key]; if(k&&oyun){ ev.preventDefault(); git(k); } };
+  uygulama(Lp,'🤖','Labirent.exe','Önce kabloları bağla');
+  yonerge('Kâğıda kurşun kalemle dört ok çizildi. Kartın her yön kablosunu aynı yönü gösteren oka bağla.','Görev 1 / 2');
+  ipucu('Kablonun rengine değil, karttaki tuşun yönüne bak: ↑ tuşundan çıkan kablo yukarı oka.');
+  kavram('<b>Grafit:</b> Kurşun kalemin içindeki gri madde. Karbondan yapılır ve elektriği iletir. Koyu ve kalın çizgi daha iyi iletir.');
+}
+
+/* 11 · Kendi kumandan */
+function b11(){
+  const Z=makeySahne({mx:20,my:150,mo:.9,lx:600,ly:20,lw:180,lh:110}), M=Z.M, Lp=Z.Lp;
+  Lp.zemin.setAttribute('fill','#f2f6fb'); yazi(Lp.ic,'Kumanda testi',Lp.ek.x+Lp.ek.w/2,Lp.ek.y+Lp.ek.h/2,13,'#26324a',{f:'Rubik, sans-serif'});
+  const E=el_(SV,350,80,56);
+  kablo(SV,{bas:M.pad.toprak,son:{x:E.x,y:E.bilek().y},renk:'#2b3346',surulur:false,sarkma:30});
+  const PADS=[['sol','←','#2f7fd8',0],['yukari','↑','#2fa864',1],['sag','→','#f08a24',2],['asagi','↓','#7d5bd0',3]];
+  const TABAK={};
+  PADS.forEach(function(p,i){ const x=470+i*85, y=250; const gr=g(SV);
+    s('ellipse',{cx:x,cy:y+22,rx:38,ry:12,fill:'#dfe6ef'},gr); yazi(gr,p[1],x,y+56,18,p[2],{f:'Rubik, sans-serif'});
+    const sb=g(SV); TABAK[p[0]]={x:x,y:y,ses:i,n:null,caldi:false,sb:sb,pad:p[0]};
+    const k=kablo(SV,{bas:M.pad[p[0]],son:{x:x-34,y:y+6},renk:p[2],surulur:false,sarkma:40}); TABAK[p[0]].k=k;
+    function sesCiz(){ sb.innerHTML=''; const t=TABAK[p[0]]; s('rect',{x:x-36,y:y+76,width:72,height:30,rx:9,fill:'#fff',stroke:'#c8d4e6','stroke-width':2},sb); emo(sb,SESLER[t.ses][0],x-18,y+91,16); yazi(sb,SESLER[t.ses][1],x+10,y+91,12,'#26324a'); }
+    sesCiz(); tikla(sb,function(){ const t=TABAK[p[0]]; t.ses=(t.ses+1)%SESLER.length; sesCiz(); SESLER[t.ses][2](); });
+  });
+  s('rect',{x:16,y:400,width:768,height:92,rx:16,fill:'#eef3f8'},SV); yazi(SV,'Malzeme rafı',30,414,12,'#5f6f86',{a:'start'});
+  const RAF=['muz','kasik','lego','elma','anahtar','corap','hamur','kagit','para'];
+  RAF.forEach(function(id,j){ const x=60+j*84, y=452; const n=nesne(SV,id,x,y,52); n.ev={x:x,y:y};
+    surukle(n.gr,{hareket:function(p){ n.tasi(p.x,p.y); },
+      tik:function(){ const t=Object.keys(TABAK).map(function(k){ return TABAK[k]; }).find(function(t){ return t.n===n; }); if(t) cal(t); },
+      birak:function(p){ const t=Object.keys(TABAK).map(function(k){ return TABAK[k]; }).find(function(t){ return uzak(p,{x:t.x,y:t.y})<52; });
+        Object.keys(TABAK).forEach(function(k){ if(TABAK[k].n===n){ TABAK[k].n=null; TABAK[k].caldi=false; } });
+        if(!t){ n.tasi(n.ev.x,n.ev.y,true); durum(); return; }
+        if(t.n&&t.n!==n){ t.n.tasi(t.n.ev.x,t.n.ev.y,true); }
+        t.n=n; t.caldi=false; n.tasi(t.x,t.y,true); takSes(); durum(); }});
+  });
+  function cal(t){
+    const iletir=NESNE[t.n.id].makey; Lp.tus(({sol:'←',yukari:'↑',sag:'→',asagi:'↓'})[t.pad]);
+    if(!iletir){ ton(150,120,'sine',0,.08); mesaj('kotu','<b>'+NESNE[t.n.id].ad+'</b> elektriği iletmiyor; bu tuş çalışmaz. Raftan iletken bir malzeme seç.'); sallaEl(t.n.gr); t.caldi=false; durum(); return; }
+    M.padYak(t.pad,true); t.k.akim(true); SESLER[t.ses][2](); zaman(function(){ M.padYak(t.pad,false); t.k.akim(false); },300);
+    t.caldi=true; durum();
+  }
+  B.tus=function(e){ const k={ArrowLeft:'sol',ArrowUp:'yukari',ArrowRight:'sag',ArrowDown:'asagi'}[e.key]; if(k&&TABAK[k].n){ e.preventDefault(); cal(TABAK[k]); } };
+  function durum(){
+    const T=Object.keys(TABAK).map(function(k){ return TABAK[k]; });
+    const dolu=T.filter(function(t){ return t.n; }).length, iyi=T.filter(function(t){ return t.n&&NESNE[t.n.id].makey&&t.caldi; }).length;
+    yonerge('Dört tabağın her birine raftan bir malzeme koy, altındaki düğmeden sesini seç. Sonra malzemeye dokunarak tuşu <b>test et</b>. Dört tuş da çalışmalı. ('+iyi+' / 4 tuş çalışıyor)','Görev');
+    if(iyi===4) bitir('Kendi Makey Makey kumandanı tasarlayıp test ettin. Sınıfta gerçek bir Makey Makey ile aynısını kurabilirsin.');
+  }
+  durum();
+  ipucu('Hem metaller hem de sulu meyveler Makey Makey ile çalışır. Plastik, kumaş ve kâğıt çalışmaz.');
+  kavram('<b>Tasarla → Test et → Düzelt:</b> Mühendisler bir ürünü böyle geliştirir.');
+}
+
+const BOLUMLER=[
+  {id:'devre',u:1,ad:'Devreyi tamamla',kisa:'Devre ve akım',kur:b1},
+  {id:'anahtar',u:1,ad:'Anahtar ve kopuk tel',kisa:'Açık ve kapalı devre',kur:b2},
+  {id:'iletken',u:1,ad:'İletken mi, yalıtkan mı?',kisa:'Test et, sınıflandır',kur:b3},
+  {id:'guvenli',u:1,ad:'Güvenli mi, tehlikeli mi?',kisa:'Elektrik güvenliği',kur:b4},
+  {id:'tanis',u:2,ad:'Makey Makey ile tanış',kisa:'Kartın parçaları',kur:b5},
+  {id:'muz',u:2,ad:'Muz tuşu',kisa:'İlk Makey devren',kur:b6},
+  {id:'neden',u:2,ad:'Neden çalışmıyor?',kisa:'Hata ayıklama',kur:b7},
+  {id:'piyano',u:2,ad:'Meyve piyanosu',kisa:'Dört tuş, ortak toprak',kur:b8},
+  {id:'zincir',u:2,ad:'İnsan zinciri',kisa:'Seri bağlantı',kur:b9},
+  {id:'kalem',u:2,ad:'Kalemle kumanda',kisa:'Grafit iletir',kur:b10},
+  {id:'kumanda',u:2,ad:'Kendi kumandan',kisa:'Tasarla ve test et',kur:b11}
+];
+haritaAc();
+})();
+</script>
+</body>
+</html>

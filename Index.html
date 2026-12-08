@@ -1041,6 +1041,10 @@ body.y-oynuyor .y-pk,body.y-oynuyor .y-sil,body.y-oynuyor .y-dongu-bas,body.y-oy
 #kesim{display:flex;flex-direction:column;height:100vh;height:100dvh;position:relative}
 #kesim .ust{flex:none}
 #kesimCerceve{flex:1;min-height:0;width:100%;border:0;display:block;background:#eef1ec;border-radius:22px}
+#makey{display:flex;flex-direction:column;height:100vh;height:100dvh;position:relative}
+#makey .ust{flex:none}
+#makeyCerceve{flex:1;min-height:0;width:100%;border:0;display:block;background:#eef3f8;border-radius:22px}
+.etk-makey{width:min(260px,100%);display:block;height:auto}
 .kesim-yukle{position:absolute;left:0;right:0;top:110px;bottom:0;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;color:#2d8a6e;text-align:center;padding:20px}
 .kesim-yukle[hidden]{display:none}
 .etk-kesim{width:min(260px,100%);display:block;height:auto}
@@ -1464,6 +1468,23 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
   </header>
   <div class="kesim-yukle" id="kesimYukle" hidden><span class="spin"></span><span>Kesim Atölyesi hazırlanıyor…</span></div>
   <iframe id="kesimCerceve" title="Kesim Atölyesi"></iframe>
+</section>
+<!-- MAKEY MAKEY LABORATUVARI: uygulama makey-makey/index.html dosyasından çerçeveye yüklenir. -->
+<section id="makey" hidden>
+  <header class="ust">
+    <div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="18" width="84" height="60" rx="14" fill="#e0432b"/><g fill="#f4f6fa"><circle cx="28" cy="36" r="6"/><circle cx="28" cy="60" r="6"/><circle cx="16" cy="48" r="6"/><circle cx="40" cy="48" r="6"/><circle cx="62" cy="46" r="8"/><circle cx="80" cy="46" r="6"/><rect x="14" y="68" width="68" height="6" rx="3"/></g><circle cx="58" cy="26" r="3" fill="#ffd84a"/></svg><span>MAKEY MAKEY</span></div>
+    <div class="arac">
+      <button class="ab ev" id="mmEtk" aria-label="Etkinlikler" title="Etkinlikler"></button>
+    </div>
+    <div class="sag">
+      <button class="ben" id="mmBen" aria-label="Profilim"><span id="mmkimAv"></span><span class="ben-yazi"><b id="mmkimAd"></b><small id="mmkimAlt"></small></span><span class="ben-kalem" id="mmbenKalem"></span></button>
+      <button class="ab tam" id="mmTamEkran" aria-label="Tam ekran" title="Tam ekran"></button>
+      <button class="ab" id="mmCikis" aria-label="Çıkış" title="Çıkış"></button>
+      <button class="kapat-sayfa" aria-label="Sayfayı kapat" title="Sayfayı kapat"></button>
+    </div>
+  </header>
+  <div class="kesim-yukle" id="makeyYukle" hidden><span class="spin"></span><span>Makey Makey Laboratuvarı hazırlanıyor…</span></div>
+  <iframe id="makeyCerceve" title="Makey Makey Laboratuvarı" allow="autoplay"></iframe>
 </section>
 
 <!-- KÜÇÜK KÂŞİF -->
@@ -3530,7 +3551,7 @@ function benCiz(){
   const inc=!!S.inceleme, sinif=inc?S.inceleme.sinif:S.sinif, ad=inc?S.inceleme.ogrenci:S.ogrenci;
   if(!sinif||!ad) return;
   const yil=inc&&S.inceleme.puan?' · '+'★'.repeat(S.inceleme.puan)+'☆'.repeat(3-S.inceleme.puan):'';
-  ['','r','y','l','k','c','m'].forEach(function(p){
+  ['','r','y','l','k','c','m','mm'].forEach(function(p){
     const av=$(p+'kimAv'); av.innerHTML=''; av.appendChild(yuzEl(sinif,ad));
     $(p+'kimAd').textContent=gorunenAd(sinif,ad);
     $(p+'kimAlt').textContent=inc?(sinif+' · '+tarihYazi(S.inceleme.tarih)+' · '+S.inceleme.saat+yil):(sinif+' · '+tarihYazi(S.bugun));
@@ -4557,7 +4578,7 @@ $('eCalismalarim').onclick=calismalarimAc;
 $('benBtn').onclick=profilAc;
 $('yeniBtn').onclick=function(){ onayla({e:'✨'},'Yeni boş proje açılsın mı? Ekrandaki çalışma silinir. Göndermediysen önce gönder.',function(){ projeYukle(yeniProje()); taslakKaydet(true); bildir('Yeni proje hazır'); }); };
 function tamEkranMi(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
-function tamEkranGuncelle(){ const a=tamEkranMi(); setIc('tamEkranBtn',a?'tamkapa':'tamac'); setIc('rTamEkran',a?'tamkapa':'tamac'); setIc('yTamEkran',a?'tamkapa':'tamac'); setIc('lTamEkran',a?'tamkapa':'tamac'); setIc('kTamEkran',a?'tamkapa':'tamac'); setIc('cTamEkran',a?'tamkapa':'tamac'); setIc('mTamEkran',a?'tamkapa':'tamac'); $('tamEkranBtn').title=a?'Tam ekrandan çık':'Tam ekran'; $('tamEkranBtn').setAttribute('aria-label',$('tamEkranBtn').title);
+function tamEkranGuncelle(){ const a=tamEkranMi(); setIc('tamEkranBtn',a?'tamkapa':'tamac'); setIc('rTamEkran',a?'tamkapa':'tamac'); setIc('yTamEkran',a?'tamkapa':'tamac'); setIc('lTamEkran',a?'tamkapa':'tamac'); setIc('kTamEkran',a?'tamkapa':'tamac'); setIc('cTamEkran',a?'tamkapa':'tamac'); setIc('mTamEkran',a?'tamkapa':'tamac'); setIc('mmTamEkran',a?'tamkapa':'tamac'); $('tamEkranBtn').title=a?'Tam ekrandan çık':'Tam ekran'; $('tamEkranBtn').setAttribute('aria-label',$('tamEkranBtn').title);
   $('tamEkranGiris').innerHTML=ic(a?'tamkapa':'tamac')+(a?'Tam ekrandan çık':'Tam ekran'); setTimeout(sahneBoyut,150); }
 function tamEkran(){
   const d=document, e=d.documentElement;
@@ -4616,7 +4637,7 @@ $('arkaBtn').onclick=arkaSecici;
 $('izgaraBtn').onclick=function(){ S.izgara=!S.izgara; this.setAttribute('aria-pressed',String(S.izgara)); this.classList.toggle('on',S.izgara); };
 
 /* ================= giriş ================= */
-function goster(e){ S.ekran=e; document.body.dataset.ekran=e; ['giris','etkinlik','editor','robot','yuru','lego','kasif','kesim','canliDers','panel'].forEach(function(x){ $(x).hidden=x!==e; }); document.body.classList.toggle('duzen-y',e==='yuru'); document.body.classList.toggle('duzen-l',e==='lego'); document.body.classList.remove('sunum'); document.body.classList.toggle('duzen',e==='editor'); document.body.classList.toggle('duzen-r',e==='robot'); window.scrollTo(0,0); if(e==='editor') requestAnimationFrame(sahneBoyut); }
+function goster(e){ S.ekran=e; document.body.dataset.ekran=e; ['giris','etkinlik','editor','robot','yuru','lego','kasif','kesim','makey','canliDers','panel'].forEach(function(x){ $(x).hidden=x!==e; }); document.body.classList.toggle('duzen-y',e==='yuru'); document.body.classList.toggle('duzen-l',e==='lego'); document.body.classList.remove('sunum'); document.body.classList.toggle('duzen',e==='editor'); document.body.classList.toggle('duzen-r',e==='robot'); window.scrollTo(0,0); if(e==='editor') requestAnimationFrame(sahneBoyut); }
 function sahneBoyut(){ const k=document.querySelector('.sahne-kutu'), c=document.querySelector('.cerceve'); if(!k||!c) return;
   if(!document.body.classList.contains('duzen')||document.body.classList.contains('sunum')||getComputedStyle(k).overflow!=='hidden'){ c.style.width=''; return; }
   const w=k.clientWidth, h=k.clientHeight; c.style.width=Math.max(240,Math.min(w,(h-34)*4/3+28))+'px'; }
@@ -5195,7 +5216,8 @@ const ETKINLIKLER=[
   {id:'lego',ad:'Lego Atölyesi',varsayilan:false,simge:function(){ return legoOzetSVG({bricks:[lS(-1,-1,2,2,0,"Kırmızı"),lS(-1,-1,2,2,1,"Sarı")]}); },renk:'#e3242b',koyu:'#b5181d',zemin:'#ffecec',resim:function(){ return legoKartResim(); },ac:function(){ legoGir(); }},
   {id:'kasif',ad:'Küçük Kâşif',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="6" width="84" height="84" rx="12" fill="#9fd17a"/><rect x="34" y="34" width="28" height="28" rx="6" fill="#c98a4b"/><path d="M48 22l9 10H39z" fill="#ff7a1a"/></svg>'; },renk:'#c98a4b',koyu:'#8c5e30',zemin:'#fbefdf',resim:function(){ return kasifKartResim(); },ac:function(){ kasifGir(); }},
   {id:'canli',ad:'Canlı Ders',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="54" rx="9" fill="#4f46e5"/><rect x="16" y="22" width="64" height="38" rx="4" fill="#eef0ff"/><circle cx="74" cy="22" r="10" fill="#ef4444"/></svg>'; },renk:'#4f46e5',koyu:'#3730a3',zemin:'#eef0ff',resim:function(){ return canliKartResim(); },ac:function(){ canliGir(); }},
-  {id:'kesim',ad:'Kesim Atölyesi',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="6" width="84" height="84" rx="14" fill="#2d8a6e"/><path d="M48 18l8.8 17.8 19.6 2.9-14.2 13.8 3.4 19.5L48 62.8l-17.6 9.2 3.4-19.5-14.2-13.8 19.6-2.9z" fill="#ffd23f"/></svg>'; },renk:'#2d8a6e',koyu:'#1f6650',zemin:'#e4f3ec',resim:function(){ return kesimKartResim(); },ac:function(){ kesimGir(); }}
+  {id:'kesim',ad:'Kesim Atölyesi',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="6" width="84" height="84" rx="14" fill="#2d8a6e"/><path d="M48 18l8.8 17.8 19.6 2.9-14.2 13.8 3.4 19.5L48 62.8l-17.6 9.2 3.4-19.5-14.2-13.8 19.6-2.9z" fill="#ffd23f"/></svg>'; },renk:'#2d8a6e',koyu:'#1f6650',zemin:'#e4f3ec',resim:function(){ return kesimKartResim(); },ac:function(){ kesimGir(); }},
+  {id:'makey',ad:'Makey Makey',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="18" width="84" height="60" rx="14" fill="#e0432b"/><g fill="#f4f6fa"><circle cx="28" cy="36" r="6"/><circle cx="28" cy="60" r="6"/><circle cx="16" cy="48" r="6"/><circle cx="40" cy="48" r="6"/><circle cx="64" cy="46" r="8"/></g></svg>'; },renk:'#e0432b',koyu:'#a8301d',zemin:'#fdeee9',resim:function(){ return makeyKartResim(); },ac:function(){ makeyGir(); }}
 ];
 function kodKartResim(){
   return '<div class="etk-blok"><span class="blk tetik c-bas">'+ic('flag')+'</span><span class="blk c-har">'+ic('right')+'</span><span class="blk c-har">'+ic('up')+'</span><span class="blk son c-bit">'+ic('end')+'</span></div>';
@@ -7507,6 +7529,35 @@ $('mTamEkran').onclick=tamEkran;
 $('mCalismalarim').onclick=calismalarimAc;
 $('mPanelDon').onclick=function(){ kesimKapat(); S.inceleme=null; panelGoster(); };
 $('mBen').onclick=profilAc;
+/* ================= MAKEY MAKEY LABORATUVARI =================
+   Elektrik devresi öğretici bölümleri + Makey Makey benzetimi (3-4. sınıf).
+   Uygulama makey-makey/index.html dosyasında durur; ilk açılışta GitHub'dan çekilip çerçeveye yüklenir.
+   İlerleme (bölüm yıldızları) bu bilgisayarda öğrenciye göre saklanır. */
+const MAKEY_URL='https://raw.githubusercontent.com/lamiaaktas/kodlama_atolyesi/main/makey-makey/index.html';
+let makeyHtml=null;
+function makeyKartResim(){
+  return '<svg class="etk-makey" viewBox="0 0 200 150" aria-hidden="true"><rect x="2" y="2" width="196" height="146" rx="14" fill="#1d2b45"/>'+
+    '<rect x="22" y="44" width="110" height="70" rx="14" fill="#e0432b"/><g fill="#f4f6fa"><circle cx="46" cy="64" r="7"/><circle cx="46" cy="94" r="7"/><circle cx="32" cy="79" r="7"/><circle cx="60" cy="79" r="7"/><circle cx="90" cy="76" r="10"/><circle cx="116" cy="76" r="7"/><rect x="30" y="104" width="94" height="6" rx="3"/></g>'+
+    '<path d="M90 76 C120 30 150 40 158 70" fill="none" stroke="#ffc933" stroke-width="5" stroke-linecap="round"/><path d="M90 76 C120 30 150 40 158 70" fill="none" stroke="#fff6c2" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>'+
+    '<text x="164" y="96" font-size="40" text-anchor="middle">🍌</text><path d="M80 107 C110 140 150 130 166 112" fill="none" stroke="#9aa6b8" stroke-width="5" stroke-linecap="round"/></svg>';
+}
+async function makeyGir(){
+  goster('makey'); benCiz();
+  const f=$('makeyCerceve'), y=$('makeyYukle'); f.srcdoc=''; y.hidden=false;
+  y.innerHTML='<span class="spin"></span><span>Makey Makey Laboratuvarı hazırlanıyor…</span>';
+  try{ if(!makeyHtml){ const r=await fetch(MAKEY_URL+'?t='+Math.floor(Date.now()/300000)); if(!r.ok) throw new Error(r.status); makeyHtml=await r.text(); } }
+  catch(e){ y.innerHTML=''; y.append(el('span',null,'Makey Makey Laboratuvarı yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.')); return; }
+  if(S.ekran!=='makey') return;
+  const ayar={anahtar:'kat3:makey:'+S.sinif+':'+S.ogrenci,ad:gorunenAd(S.sinif,S.ogrenci)};
+  f.srcdoc=makeyHtml.replace('<head>','<head><script>window.MK='+JSON.stringify(ayar).replace(/</g,'\\u003c')+'<\/script>');
+  y.hidden=true;
+}
+function makeyKapat(){ $('makeyCerceve').srcdoc=''; }
+$('mmEtk').onclick=function(){ makeyKapat(); etkinlikAc(); };
+$('mmCikis').onclick=function(){ onayla({e:'👋'},'Çıkış yapılsın mı? İlerlemen bu bilgisayarda saklı kalır.',function(){ makeyKapat(); cikisYap(); }); };
+$('mmTamEkran').onclick=tamEkran;
+$('mmBen').onclick=profilAc;
+setIc('mmEtk','apps'); setIc('mmCikis','exit'); setIc('mmbenKalem','pencil');
 setIc('mEtk','apps'); setIc('mCalismalarim','folder'); setIc('mCikis','exit'); setIc('mbenKalem','pencil');
 /* ================= CANLI DERS =================
    Öğretmen panelinden başlatılan derste öğrenci, tahtadaki slaytı ve soruları kendi ekranında görür.
