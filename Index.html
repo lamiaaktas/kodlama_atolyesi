@@ -1338,6 +1338,42 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
 .tarz-on.kagit{background:radial-gradient(120% 70% at 50% 130%,#5E7F6A 0 40%,transparent 40.5%),#F2E8D5}.tarz-on.kagit i{background:#FBF6EC;box-shadow:0 8px 14px -6px rgba(60,45,25,.45);border-bottom:12px solid #5E7F6A}.tarz-on.kagit i+i{border-bottom-color:#D98C7A}.tarz-on.kagit i+i+i{border-bottom-color:#2F5D62}
 .tarz-on.mavi{background-color:#F3F8FD;background-image:linear-gradient(#CFE2F5 1px,transparent 1px),linear-gradient(90deg,#CFE2F5 1px,transparent 1px);background-size:14px 14px}.tarz-on.mavi i{border:2px solid #2F6DB0;border-radius:4px;background:#fff}.tarz-on.mavi i+i+i{border-color:#D9480F}
 .tarz-on.kasaba{background:radial-gradient(ellipse 70% 45% at 50% 115%,#CDE6B8 0 60%,#F3E3C3 60% 70%,transparent 71%),linear-gradient(#D2EEE9,#ACD6D6)}.tarz-on.kasaba i{background:#F7EFDF;box-shadow:6px 7px 0 rgba(111,106,147,.3);border-bottom:12px solid #8FA9C9}.tarz-on.kasaba i+i{border-bottom-color:#F27D72}.tarz-on.kasaba i+i+i{border-bottom-color:#88BC85}
+
+/* ================= TELEFON =================
+   Dar ekranda üst çubuk iki kısa satır olur: üstte araçlar, altta profil / gönder / çıkış.
+   Alçak ekranda (yatay telefon) tek satıra iner. Sığmayan araçlar yana kaydırılır. */
+@media (max-width:700px), (max-height:500px){
+  .ust{gap:6px;padding:6px 10px;row-gap:6px}
+  .ust .logo{display:none}
+  .ust .arac,.ust .sag{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .ust .arac::-webkit-scrollbar,.ust .sag::-webkit-scrollbar{display:none}
+  .ust .arac > *,.ust .sag > *{flex:none}
+  .ust .arac .ay{margin:0 2px;height:24px}
+  .ab{width:38px;height:38px;font-size:22px;border-radius:11px}
+  .ben{padding:2px;gap:0;border-radius:50%}
+  .ben .ben-yazi,.ben .ben-kalem{display:none}
+  .ben .yuz-av{width:34px!important;height:34px!important}
+  .gonder{font-size:0;padding:3px;border-radius:12px;gap:0}
+  .gonder .z{width:32px;height:32px;font-size:20px;background:none}
+  .kapat-sayfa,.etk-bas .kapat-sayfa{width:36px;height:36px;font-size:17px;border-width:2px}
+  #izgaraBtn,#sunumBtn{display:none}
+}
+@media (max-width:700px){
+  .ust{flex-wrap:wrap}
+  .ust .arac{flex:1 1 100%;min-width:0}
+  .ust .sag{flex:1 1 100%;min-width:0;justify-content:flex-end}
+}
+@media (max-height:500px){
+  /* yatay telefon: sahne ve tahtalar ekran yüksekliğine sığsın */
+  .cerceve{max-width:calc((100dvh - 64px) * 4 / 3 + 28px);margin-inline:auto}
+  .y-tahta-kap{max-width:calc((100dvh - 72px) * 6 / 5 + 28px)}
+  .r-cerceve{max-width:calc((100dvh - 64px) * 4 / 3 + 32px);margin-inline:auto}
+}
+@media (max-height:500px) and (min-width:701px){
+  .ust{flex-wrap:nowrap;position:relative}
+  .ust .arac{flex:1 1 auto;min-width:0}
+  .ust .sag{flex:0 1 auto;min-width:0}
+}
 </style>
 
 <div class="demo" id="demoNot" hidden>Önizleme: gönderilenler yalnızca bu tarayıcıda saklanır · öğretmen şifresi 1234 · internetten arama Google'a kurulunca çalışır</div>
