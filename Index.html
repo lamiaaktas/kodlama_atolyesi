@@ -101,6 +101,8 @@ svg.i{width:1em;height:1em;display:block;fill:none;stroke:currentColor;stroke-wi
 .mini.kalem{top:6px;right:6px;background:#fff;border:2.5px solid var(--ink)}
 .mini.kopya{bottom:8px;right:6px;background:var(--mavi);color:#fff;border:2.5px solid #fff}
 .mini.sil{top:6px;left:6px;background:var(--kirmizi);color:#fff;border:2.5px solid #fff}
+.mini.cevir{bottom:8px;left:6px;background:#fff;color:var(--ink);border:2.5px solid var(--ink)}
+.kkart .res.ayna > *{transform:scaleX(-1)}
 .bos-not{color:#9a7a45;text-align:center;font-size:13px;padding:6px}
 
 .sahne-kutu{display:grid;place-items:center;min-width:0}
@@ -167,6 +169,14 @@ body.sunum .sunum-kapat{display:flex;gap:12px;position:fixed;top:calc(14px + env
 .blk.sec{outline:4px solid var(--ink);outline-offset:3px}
 .blk.kaynak{opacity:.3}
 .palet .blk{width:68px;min-height:64px}
+/* Blokların üstünde anlamları */
+.blk > .anlam,.blk .hd > .anlam{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);width:max-content;max-width:84px;text-align:center;
+  font:800 11px/1.1 var(--f-g,Nunito),sans-serif;color:var(--ink);background:rgba(255,255,255,.92);border-radius:6px;padding:2px 5px;pointer-events:none;z-index:3;white-space:normal}
+.blk.govde > .hd{position:relative}
+.blk.kaynak > .anlam{opacity:0}
+.palet{row-gap:34px!important;padding-top:34px!important}
+.liste{row-gap:38px!important}
+.liste.ust-liste,.blk.govde > .liste{padding-top:32px!important}
 .palet .blk:hover{transform:translateY(-2px)}
 .araclar{position:absolute;bottom:-54px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:var(--ink);padding:5px;border-radius:14px;z-index:6;cursor:default}
 .araclar button{color:#fff;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:20px}
@@ -3371,6 +3381,7 @@ const IC = {
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
   check:'<path d="M4 12.5l5 5L20 6.5"/>',
   pencil:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
+  cevir:'<path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7 3 12l6 5z" fill="currentColor" fill-opacity=".25"/><path d="m15 7 6 5-6 5z"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   trash:'<path d="M4 7h16M10 3h4M6 7l1 14h10l1-14"/>',
   undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
@@ -3699,12 +3710,18 @@ function resimleriBekle(p){
   const l=[]; p.scenes.forEach(function(c){ if(c.bgImg) l.push(resim(c.bgImg)); c.sprites.forEach(function(s){ const im=spriteResim(s); if(im) l.push(im); }); });
   return Promise.race([Promise.all(l.map(function(im){ return hazir(im)?null:new Promise(function(r){ im.addEventListener('load',r); im.addEventListener('error',r); }); })), new Promise(function(r){ setTimeout(r,4000); })]);
 }
+/* Karakterin resmi hangi yöne bakıyor? Hazır karakterlerin çoğu sola bakar; bunlar sağa bakar. Çizilen karakterler sağa bakar sayılır. */
+const SAGA_BAKAN={"1f40d":1,"1f6b6-200d-2640-fe0f":1,"1f6b6-200d-2642-fe0f":1,"1f3c3-200d-2640-fe0f":1,"1f3c3-200d-2642-fe0f":1,"1f483":1,"1f57a":1,"1f6b4":1,"26f9-fe0f":1,"1f3c4":1,"2708-fe0f":1,"1f680":1};
+function resimYonu(s){ return s.lib&&!SAGA_BAKAN[s.lib]?'sol':'sag'; }
+/* Sağa/sola giderken karakter o yöne döner: yon=1 resim olduğu gibi, -1 aynada. */
+function yonBak(s,r,taraf){ r.yon=taraf===resimYonu(s)?1:-1; }
 function sprGorselEl(s){ if(s.lib) return kutImg(s.lib); if(s.img){ const im=el('img'); im.src=s.img; im.alt=''; im.draggable=false; return im; } return el('span',null,s.e||'?'); }
 
 /* ================= sahne çizimi ================= */
 const cv=$('stage'), ctx=cv.getContext('2d');
 let RT=[];
-function rtSifirla(){ RT=sc().sprites.map(function(s){ return {x:s.x,y:s.y,rot:0,boy:1,gor:true,soz:'',hz:2,zip:0}; }); }
+function rtSifirla(){ RT=sc().sprites.map(function(s){ return rtYeni(s); }); }
+function rtYeni(s){ return {x:s.x,y:s.y,rot:s.rot||0,boy:1,gor:true,soz:'',hz:2,zip:0,yon:s.ayna?-1:1}; }
 function yaricap(s){ return Math.max(s.w,s.h)/2; }
 function karakterCiz(c,s){
   const im=spriteResim(s);
@@ -3716,14 +3733,14 @@ function sahneCiz(c,w,h,scene,rt,secili){
   arka(c,scene.bg,scene.bgImg);
   if(secili!==undefined&&S.izgara) izgaraCiz(c);
   scene.sprites.forEach(function(s,i){
-    const r=rt[i]||{x:s.x,y:s.y,rot:0,boy:1,gor:true,soz:'',zip:0}; if(!r.gor) return;
+    const r=rt[i]||rtYeni(s); if(!r.gor) return;
     /* Sahnenin bir kenarından çıkan karakter karşı kenardan girer: kenara değince iki yanda da çizilir. */
     const px=((r.x%W)+W)%W, py=((r.y%H)+H)%H, yr=yaricap(s)*r.boy;
     const xs=[px], ys=[py];
     if(px+yr>W) xs.push(px-W); if(px-yr<0) xs.push(px+W);
     if(py-r.zip+yr>H) ys.push(py-H); if(py-r.zip-yr<0) ys.push(py+H);
     ys.forEach(function(yy){ xs.forEach(function(xx){
-      c.save(); c.translate(xx,yy-r.zip); c.rotate(r.rot*Math.PI/180); c.scale(r.boy,r.boy);
+      c.save(); c.translate(xx,yy-r.zip); c.rotate(r.rot*Math.PI/180); c.scale(r.boy*(r.yon||1),r.boy);
       if(secili===i&&!S.oyun){ c.save(); c.setLineDash([6,5]); c.strokeStyle='rgba(138,106,208,.95)'; c.lineWidth=2.5/r.boy; c.beginPath(); c.arc(0,0,yaricap(s)+6,0,Math.PI*2); c.stroke(); c.restore(); }
       karakterCiz(c,s); c.restore(); }); });
     if(r.soz) balon(c,Math.min(W-10,Math.max(10,px)),py-r.zip-(s.h/2+4)*r.boy,r.soz);
@@ -3935,14 +3952,14 @@ async function calistirListe(l,x){
     kontrol(x);
     const n=B[b.t]&&'n' in B[b.t]?sayi(b):0, sure=function(v){ return v*HIZ[r.hz]; };
     switch(b.t){
-      case 'right': await gecis(r,{x:r.x+n*ADIM},sure(160*n),x); break;
-      case 'left': await gecis(r,{x:r.x-n*ADIM},sure(160*n),x); break;
+      case 'right': yonBak(s,r,'sag'); await gecis(r,{x:r.x+n*ADIM},sure(160*n),x); break;
+      case 'left': yonBak(s,r,'sol'); await gecis(r,{x:r.x-n*ADIM},sure(160*n),x); break;
       case 'up': await gecis(r,{y:r.y-n*ADIM},sure(160*n),x); break;
       case 'down': await gecis(r,{y:r.y+n*ADIM},sure(160*n),x); break;
       case 'turnR': await gecis(r,{rot:r.rot+n*30},sure(110*n),x); break;
       case 'turnL': await gecis(r,{rot:r.rot-n*30},sure(110*n),x); break;
       case 'hop': await gecis(r,{},sure(450),x,n*ADIM); break;
-      case 'home': r.x=s.x; r.y=s.y; r.rot=0; await kare(); break;
+      case 'home': r.x=s.x; r.y=s.y; r.rot=s.rot||0; r.yon=s.ayna?-1:1; await kare(); break;
       case 'say': r.soz=String(b.s||'').slice(0,60); await bekle(2000,x); r.soz=''; break;
       case 'grow': await gecis(r,{boy:Math.min(4,r.boy+n*.2)},sure(250),x); break;
       case 'shrink': await gecis(r,{boy:Math.max(.2,r.boy-n*.2)},sure(250),x); break;
@@ -3973,6 +3990,26 @@ function baslat(tetik,sadece,renk){
       calistirDizi(d,x).catch(function(e){ if(e!==DUR) console.error(e); }).then(function(){ aktif--; }); }); });
 }
 function mesaj(c){ baslat('msgIn',null,c); }
+/* Kod alanındaki bir bloğa dokununca yalnızca o blok çalışır (program çalışmıyorken).
+   Sonuç karakterin kalıcı yeri, boyu, yönü ve dönüşü olur; projede öyle kalır. */
+let tekCalisiyor=false;
+async function tekBlok(b){
+  const d=B[b.t]; if(!d||d.trig||d.end||S.oyun||tekCalisiyor||S.inceleme) return;
+  const i=S.cur, sp=sc().sprites[i]; if(!sp) return;
+  ses(); tekCalisiyor=true;
+  if(stok.length!==sc().sprites.length) stok=sc().sprites.map(function(){ return 0; });
+  RT[i]=rtYeni(sp);
+  const x={t:token,i:i,st:stok[i]};
+  try{ await calistirListe([b],x); }catch(e){ if(e!==DUR) console.error(e); }
+  tekCalisiyor=false;
+  if(x.t!==token||sc().sprites[i]!==sp) return;
+  const r=RT[i];
+  sp.x=Math.round(r.x); sp.y=Math.round(r.y);
+  if(Math.abs(r.boy-1)>.001){ const o=r.boy; sp.w=Math.max(12,Math.min(480,Math.round(sp.w*o))); sp.h=Math.max(12,Math.min(480,Math.round(sp.h*o))); }
+  sp.ayna=r.yon===-1; const rot=((Math.round(r.rot)%360)+360)%360; if(rot) sp.rot=rot; else delete sp.rot;
+  RT[i]=rtYeni(sp); r.soz='';
+  degisti();
+}
 function durdur(){ token++; S.oyun=false; RT.forEach(function(r){ r.soz=''; r.zip=0; }); temas={}; }
 function carpismaKontrol(){
   const l=sc().sprites; if(!S.oyun) return;
@@ -4031,14 +4068,15 @@ function karakterleriCiz(){
   if(!l.length) k.appendChild(el('div','bos-not','Karakter eklemek için + düğmesine bas'));
   l.forEach(function(s,i){
     const c=el('div','kkart'+(i===S.cur?' on':'')); c.tabIndex=0; c.setAttribute('role','button'); c.setAttribute('aria-label',s.ad);
-    const r=el('div','res'); r.appendChild(sprGorselEl(s)); c.appendChild(r); c.appendChild(el('span','ad',s.ad));
+    const r=el('div','res'+(s.ayna?' ayna':'')); r.appendChild(sprGorselEl(s)); c.appendChild(r); c.appendChild(el('span','ad',s.ad));
     c.onclick=function(){ S.cur=i; S.hedef={si:0,yol:[]}; S.sec=null; karakterleriCiz(); kodCiz(); };
     c.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); c.onclick(); } };
     if(i===S.cur){
       const b=icBtn('mini kalem','pencil','Boya'); b.onclick=function(e){ e.stopPropagation(); boyaAc('karakter',i); };
       const kp=icBtn('mini kopya','copy','Kopyala'); kp.onclick=function(e){ e.stopPropagation(); const n=kopya(s); n.id=uid(); n.x=Math.min(W-20,s.x+30); n.y=Math.min(H-20,s.y+10); l.splice(i+1,0,n); S.cur=i+1; rtSifirla(); karakterleriCiz(); kodCiz(); degisti(); };
       const sl=icBtn('mini sil','x','Sil'); sl.onclick=function(e){ e.stopPropagation(); onayla({s:s},'Silinsin mi?',function(){ l.splice(i,1); S.cur=Math.max(0,Math.min(i,l.length-1)); S.sec=null; S.hedef={si:0,yol:[]}; rtSifirla(); karakterleriCiz(); kodCiz(); degisti(); }); };
-      c.append(b,kp,sl);
+      const cv2=icBtn('mini cevir','cevir','Ters çevir'); cv2.onclick=function(e){ e.stopPropagation(); s.ayna=!s.ayna; rtSifirla(); karakterleriCiz(); degisti(); };
+      c.append(b,kp,sl,cv2);
     }
     k.appendChild(c);
   });
@@ -4070,6 +4108,7 @@ function blokEl(b,yer,si,yol,i){
   const e=el('div','blk c-'+d.k+(d.trig?' tetik':'')+(d.end?' son':'')+(d.body&&yer==='kod'?' govde':'')); e.title=d.ad; e.setAttribute('aria-label',d.ad);
   const hd=d.body&&yer==='kod'?el('div','hd'):e;
   hd.appendChild(icEl(d.ic));
+  hd.appendChild(el('span','anlam',d.ad));
   if(yer==='kod'){
     if('n' in d){ const v=el('button','deger',String(b.n)); v.setAttribute('aria-label',d.ad+' sayısı'); v.onclick=function(ev){ ev.stopPropagation(); sayiPad(b,v); }; hd.appendChild(v); }
     else if('s' in d){ const v=el('button','deger',b.s||'…'); v.setAttribute('aria-label','Söylenecek söz'); v.onclick=function(ev){ ev.stopPropagation(); yaziPad(b,v); }; hd.appendChild(v); }
@@ -4079,7 +4118,7 @@ function blokEl(b,yer,si,yol,i){
   if(yer==='kod'){
     e.dataset.i=i;
     const sec=S.sec&&S.sec.si===si&&ayniYol(S.sec.yol,yol)&&S.sec.i===i; if(sec) e.classList.add('sec');
-    e.onclick=function(ev){ ev.stopPropagation(); if(Date.now()-sonSurukle<350) return; S.sec={si:si,yol:yol.slice(),i:i}; S.hedef={si:si,yol:yol.slice()}; kodCiz(); };
+    e.onclick=function(ev){ ev.stopPropagation(); if(Date.now()-sonSurukle<350) return; S.sec={si:si,yol:yol.slice(),i:i}; S.hedef={si:si,yol:yol.slice()}; kodCiz(); tekBlok(b); };
     e.addEventListener('pointerdown',function(ev){ suruklemeHazirla(ev,{tip:'tasi',kaynak:{si:si,yol:yol.slice(),i:i}},e); });
     if(sec){
       const t=el('div','araclar'); t.onclick=function(ev){ ev.stopPropagation(); };
