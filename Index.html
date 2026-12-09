@@ -3711,7 +3711,7 @@ function resimleriBekle(p){
   return Promise.race([Promise.all(l.map(function(im){ return hazir(im)?null:new Promise(function(r){ im.addEventListener('load',r); im.addEventListener('error',r); }); })), new Promise(function(r){ setTimeout(r,4000); })]);
 }
 /* Karakterin resmi hangi yöne bakıyor? Hazır karakterlerin çoğu sola bakar; bunlar sağa bakar. Çizilen karakterler sağa bakar sayılır. */
-const SAGA_BAKAN={"1f40d":1,"1f6b6-200d-2640-fe0f":1,"1f6b6-200d-2642-fe0f":1,"1f3c3-200d-2640-fe0f":1,"1f3c3-200d-2642-fe0f":1,"1f483":1,"1f57a":1,"1f6b4":1,"26f9-fe0f":1,"1f3c4":1,"2708-fe0f":1,"1f680":1};
+const SAGA_BAKAN={"1f40d":1,"2708-fe0f":1,"1f680":1};
 function resimYonu(s){ return s.lib&&!SAGA_BAKAN[s.lib]?'sol':'sag'; }
 /* Sağa/sola giderken karakter o yöne döner: yon=1 resim olduğu gibi, -1 aynada. */
 function yonBak(s,r,taraf){ r.yon=taraf===resimYonu(s)?1:-1; }
@@ -3994,7 +3994,9 @@ function mesaj(c){ baslat('msgIn',null,c); }
    Sonuç karakterin kalıcı yeri, boyu, yönü ve dönüşü olur; projede öyle kalır. */
 let tekCalisiyor=false;
 async function tekBlok(b){
-  const d=B[b.t]; if(!d||d.trig||d.end||S.oyun||tekCalisiyor||S.inceleme) return;
+  const d=B[b.t]; if(!d||d.trig||d.end||tekCalisiyor||S.inceleme) return;
+  if(aktif>0){ bildir('Program çalışıyor. Tek bloğu denemek için önce durdur.'); return; }
+  S.oyun=false;
   const i=S.cur, sp=sc().sprites[i]; if(!sp) return;
   ses(); tekCalisiyor=true;
   if(stok.length!==sc().sprites.length) stok=sc().sprites.map(function(){ return 0; });
