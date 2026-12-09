@@ -707,3 +707,57 @@ function pdfGonder(sifre, eposta, konu, pdfBase64, dosyaAdi, ozet) {
 function epostaIzni() {
   Logger.log('E-posta izni tamam. Bugün kalan gönderme hakkı: ' + MailApp.getRemainingDailyQuota());
 }
+
+/* ================= RESİMLİ ŞİFRE =================
+   Öğrenci adını seçtikten sonra bir resim seçer; ilk girişte seçtiği resim şifresi olur.
+   Şifreler sınıf başına bir Script Property'de tutulur (RS_...). Öğretmen panelinden görülür ve sıfırlanır.
+   5 yanlış denemeden sonra o öğrenci için 3 dakika beklenir. */
+const RESIM_SIFRE_SECENEK_ = ['1f408','1f415','1f981','1f418','1f427','1f438','1f98b','1f419','1f34e','1f353','1f366','1f355','26bd','1f388','1f680','1f308'];
+function rsAnahtar_(sinif) { return 'RS_' + Utilities.base64EncodeWebSafe(Utilities.newBlob(String(sinif)).getBytes()); }
+function rsOku_(sinif) {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(rsAnahtar_(sinif)) || '{}'); } catch (e) { return {}; }
+}
+function rsYaz_(sinif, h) { PropertiesService.getScriptProperties().setProperty(rsAnahtar_(sinif), JSON.stringify(h)); }
+function rsDeneme_(sinif, ogrenci) { return 'rsd_' + Utilities.base64EncodeWebSafe(Utilities.newBlob(sinif + '|' + ogrenci).getBytes()).slice(0, 200); }
+function rsOgrenciVar_(sinif, ogrenci) {
+  return siniflariGetir().some(function (c) { return c.ad === sinif && c.ogrenciler.indexOf(ogrenci) >= 0; });
+}
+function resimSifreDurum(sinif, ogrenci) {
+  return { var: !!rsOku_(String(sinif))[String(ogrenci)] };
+}
+function resimSifreBelirle(sinif, ogrenci, resim) {
+  sinif = String(sinif); ogrenci = String(ogrenci); resim = String(resim);
+  if (!rsOgrenciVar_(sinif, ogrenci)) throw new Error('Öğrenci listede bulunamadı.');
+  if (RESIM_SIFRE_SECENEK_.indexOf(resim) < 0) throw new Error('Geçersiz resim.');
+  const kilit = LockService.getScriptLock(); kilit.waitLock(10000);
+  try {
+    const h = rsOku_(sinif);
+    if (h[ogrenci]) return { ok: false, var: true };
+    h[ogrenci] = resim; rsYaz_(sinif, h);
+    return { ok: true };
+  } finally { kilit.releaseLock(); }
+}
+function resimSifreKontrol(sinif, ogrenci, resim) {
+  sinif = String(sinif); ogrenci = String(ogrenci);
+  const c = CacheService.getScriptCache(), k = rsDeneme_(sinif, ogrenci), say = Number(c.get(k) || 0);
+  if (say >= 5) return { ok: false, kilit: true };
+  const h = rsOku_(sinif);
+  if (!h[ogrenci]) return { ok: false, yok: true };
+  if (h[ogrenci] === String(resim)) { c.remove(k); return { ok: true }; }
+  c.put(k, String(say + 1), 180);
+  return { ok: false, kalan: Math.max(0, 4 - say) };
+}
+function resimSifreleri(sifre) {
+  sifreKontrol_(sifre);
+  const out = {};
+  siniflariGetir().forEach(function (c) { out[c.ad] = rsOku_(c.ad); });
+  return out;
+}
+function resimSifreSifirla(sifre, sinif, ogrenci) {
+  sifreKontrol_(sifre);
+  sinif = String(sinif); ogrenci = String(ogrenci);
+  const kilit = LockService.getScriptLock(); kilit.waitLock(10000);
+  try { const h = rsOku_(sinif); delete h[ogrenci]; rsYaz_(sinif, h); } finally { kilit.releaseLock(); }
+  CacheService.getScriptCache().remove(rsDeneme_(sinif, ogrenci));
+  return true;
+}

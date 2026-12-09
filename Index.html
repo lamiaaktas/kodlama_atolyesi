@@ -224,6 +224,30 @@ body.sunum .sunum-kapat{display:flex;gap:12px;position:fixed;top:calc(14px + env
 .dialog{background:#fff;border-radius:30px;padding:24px;max-width:440px;width:100%;display:grid;gap:16px;justify-items:center;text-align:center;box-shadow:0 8px 0 #dccfb9}
 .dialog .buyuk{font-size:84px;line-height:1}
 .dialog .buyuk img{width:110px;height:110px;object-fit:contain}
+/* Resimli şifre */
+.rs-dialog{max-width:620px;gap:12px}
+.rs-kim{display:flex;align-items:center;gap:12px;font-family:var(--f-d);font-size:22px;font-weight:800}
+.rs-kim .av{width:54px;height:54px}
+.rs-dialog h2{margin:0;font-family:var(--f-d);font-size:26px;line-height:1.1}
+.rs-dialog p{margin:0;color:#6b6252;font-weight:700}
+.rs-izgara{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+.rs-res{border:3px solid #eadfcd;background:#fffaf1;border-radius:18px;padding:8px 4px 6px;display:grid;justify-items:center;gap:2px;font:800 13px var(--f-g,Nunito),sans-serif;color:#5b5346;cursor:pointer;transition:transform .12s,border-color .12s}
+.rs-res img{width:64px;height:64px;object-fit:contain}
+.rs-res:hover{transform:translateY(-2px);border-color:var(--mor)}
+.rs-res:disabled{opacity:.45;cursor:default;transform:none}
+.rs-res.secik{border-color:var(--mor);background:#f1ebff}
+.rs-buyuk img{width:130px;height:130px;object-fit:contain}
+.rs-mesaj{min-height:22px;font-weight:800}
+.rs-mesaj.kotu{color:#c2410c}
+.rs-izgara.salla{animation:rsSalla .35s}
+@keyframes rsSalla{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (max-width:520px){ .rs-res img{width:48px;height:48px} .rs-res{font-size:11px} }
+.sif-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.sif-kart{background:#fff;border-radius:16px;border:2px solid #eadfcd;padding:10px 12px;display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center}
+.sif-kart img{width:48px;height:48px;object-fit:contain}
+.sif-kart .yok{width:48px;height:48px;border-radius:12px;border:2px dashed #d8cfbf;display:grid;place-items:center;color:#b5aa96;font-size:20px}
+.sif-kart b{display:block;font-size:15px;line-height:1.2}
+.sif-kart small{color:#8c8273;font-weight:700}
 .dialog h2{font-size:30px}
 .dialog p{margin:0;color:var(--muted)}
 .dialog .sira{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
@@ -2315,7 +2339,7 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
     <div id="loginHata" style="color:var(--kirmizi-k)" hidden></div>
   </form>
   <div id="panelIc" hidden style="display:grid;gap:14px">
-    <div class="psekme"><button class="cb beyaz hap on" id="tCal">Çalışmalar</button><button class="cb beyaz hap" id="tSin">Sınıf listeleri</button><button class="cb beyaz hap" id="tEtk">Etkinlikler</button><button class="cb beyaz hap" id="tSira">Yıldız ve düzey</button><button class="cb beyaz hap" id="tCanli">Canlı Ders</button></div>
+    <div class="psekme"><button class="cb beyaz hap on" id="tCal">Çalışmalar</button><button class="cb beyaz hap" id="tSin">Sınıf listeleri</button><button class="cb beyaz hap" id="tEtk">Etkinlikler</button><button class="cb beyaz hap" id="tSira">Yıldız ve düzey</button><button class="cb beyaz hap" id="tSif">Öğrenci şifreleri</button><button class="cb beyaz hap" id="tCanli">Canlı Ders</button></div>
     <div id="cdBolum" hidden><iframe id="cdOgretmenCerceve" title="Canlı Ders öğretmen ekranı"></iframe></div>
     <div id="calBolum" style="display:grid;gap:14px">
       <div class="filtre">
@@ -2333,6 +2357,14 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
     <div id="etkBolum" hidden style="display:grid;gap:12px">
       <p class="not">Kilitli etkinlikleri o sınıfın öğrencileri hiç görmez. Kilidi açtığınızda birkaç saniye içinde ekranlarında belirir. O sırada etkinliğin içinde olan öğrenci çalışmasına devam edebilir; etkinlikler ekranına dönünce kilitli kart görünmez.</p>
       <div class="etk-siniflar" id="etkSiniflar"></div>
+    </div>
+    <div id="sifBolum" hidden style="display:grid;gap:12px">
+      <div class="filtre">
+        <label for="sifSinif">Sınıf<select id="sifSinif"></select></label>
+        <button class="cb beyaz k" id="sifYenile">Yenile</button>
+      </div>
+      <p class="not">Öğrenciler adını seçtikten sonra şifre resmini seçerek girer. İlk girişte kendi resmini kendisi seçer. Resmini unutan öğrencinin şifresini <b>Sıfırla</b> ile silin; bir sonraki girişte yeni resim seçer. Beş yanlış denemeden sonra o öğrenci üç dakika bekler; sıfırlamak bekleme süresini de kaldırır.</p>
+      <div class="sif-liste" id="sifListe"></div>
     </div>
     <div id="siraBolum" hidden style="display:grid;gap:12px">
       <div class="filtre">
@@ -3621,6 +3653,11 @@ const DEMO=(function(){
     etkinlikleriGetir:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:etk')||{}; },
     duzeyKurallari:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:duzey')||null; },
     duzeyKurallariKaydet:function(sf,k){ if(sf!=='1234') throw new Error('Şifre yanlış.'); ls('kat3:demo:duzey',k); return k; },
+    resimSifreDurum:function(s,o){ return {var:!!((ls('kat3:demo:rs')||{})[s]||{})[o]}; },
+    resimSifreBelirle:function(s,o,r){ const h=ls('kat3:demo:rs')||{}; h[s]=h[s]||{}; if(h[s][o]) return {ok:false,var:true}; h[s][o]=r; ls('kat3:demo:rs',h); return {ok:true}; },
+    resimSifreKontrol:function(s,o,r){ const h=(ls('kat3:demo:rs')||{})[s]||{}; if(!h[o]) return {ok:false,yok:true}; return h[o]===r?{ok:true}:{ok:false,kalan:3}; },
+    resimSifreleri:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:rs')||{}; },
+    resimSifreSifirla:function(sf,s,o){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:rs')||{}; if(h[s]) delete h[s][o]; ls('kat3:demo:rs',h); return true; },
     etkinlikKaydet:function(sf,s,d){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:etk')||{}; h[s]=Object.assign(h[s]||{},d); ls('kat3:demo:etk',h); return h; }
   };
 })();
@@ -4707,7 +4744,57 @@ function ogrenciSec(c){
   c.ogrenciler.forEach(function(o){ const b=el('button','cb beyaz ogr'); const a=el('span','av'); a.appendChild(yuzEl(c.ad,o)); b.append(a,el('span',null,o)); b.onclick=function(){ girisYap(c.ad,o); }; k.appendChild(b); });
 }
 $('geriSinif').onclick=function(){ $('adim1').hidden=false; $('adim2').hidden=true; };
-function girisYap(sinif,ogr){ S.sinif=sinif; S.ogrenci=ogr; S.inceleme=null; S.proje=null; S.robot=null; etkinlikAc(); }
+function girisTamam(sinif,ogr){ S.sinif=sinif; S.ogrenci=ogr; S.inceleme=null; S.proje=null; S.robot=null; etkinlikAc(); }
+/* ---- Resimli şifre: öğrenci adını seçince resmini seçer. İlk girişte seçtiği resim şifresi olur. ---- */
+const RS_RESIM=['1f408','1f415','1f981','1f418','1f427','1f438','1f98b','1f419','1f34e','1f353','1f366','1f355','26bd','1f388','1f680','1f308'];
+function rsAd(c){ const k=KUTH[c]; return k?k[1]:''; }
+function girisYap(sinif,ogr){
+  const o=el('div','ortu'), d=el('div','dialog rs-dialog'); d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
+  const kim=el('div','rs-kim'), av=el('span','av'); av.appendChild(yuzEl(sinif,ogr)); kim.append(av,el('span',null,gorunenAd(sinif,ogr)));
+  const govde=el('div'); govde.style.cssText='display:grid;gap:12px;justify-items:center;width:100%';
+  const geri=el('button','cb beyaz hap','← Geri'); geri.onclick=kapat;
+  d.append(kim,govde,geri); o.appendChild(d); katman(o);
+  function yukleniyor(){ govde.innerHTML='<span class="spin"></span>'; }
+  function hataGoster(e){ govde.innerHTML=''; const t=el('button','cb mor hap','Tekrar dene'); t.onclick=basla; govde.append(el('p',null,'Bağlantı kurulamadı: '+hataMetni(e)),t); }
+  function izgara(liste,tik){ const g=el('div','rs-izgara'); liste.forEach(function(c){ const b=el('button','rs-res'); b.dataset.c=c; b.setAttribute('aria-label',rsAd(c)); b.append(kutImg(c),el('span',null,rsAd(c))); b.onclick=function(){ tik(c,b,g); }; g.appendChild(b); }); return g; }
+  async function basla(){
+    yukleniyor();
+    let dr; try{ dr=await sunucu('resimSifreDurum',sinif,ogr); }
+    catch(e){ if(/Script function not found/.test(String(e&&e.message||e))){ kapat(); girisTamam(sinif,ogr); return; } hataGoster(e); return; }
+    if(dr&&dr.var) sor(); else yeni();
+  }
+  function yeni(){
+    govde.innerHTML=''; govde.append(el('h2',null,'Şifre resmini seç'),el('p',null,'Bu ilk girişin! Kendine bir resim seç. Bundan sonra her girişte bu resmi seçeceksin. Kimseye söyleme, unutma!'));
+    govde.appendChild(izgara(RS_RESIM,function(c){ onay(c); }));
+  }
+  function onay(c){
+    govde.innerHTML=''; const bk=el('div','rs-buyuk'); bk.appendChild(kutImg(c));
+    const evet=el('button','cb yesil hap','Evet, şifrem bu'), deg=el('button','cb beyaz hap','Başka resim seç');
+    const sr=el('div','sira'); sr.append(deg,evet);
+    govde.append(el('h2',null,'Şifren: '+rsAd(c)),bk,el('p',null,'Bu resmi aklında tut. Okulda da evde de girerken bunu seçeceksin.'),sr);
+    deg.onclick=yeni;
+    evet.onclick=async function(){ evet.disabled=deg.disabled=true; try{ const r=await sunucu('resimSifreBelirle',sinif,ogr,c);
+      if(r&&r.ok){ kapat(); ton(660,120,'triangle',990); bildir('Şifren kaydedildi ✓'); girisTamam(sinif,ogr); } else sor(); }
+      catch(e){ evet.disabled=deg.disabled=false; bildir(hataMetni(e)); } };
+  }
+  function sor(){
+    govde.innerHTML=''; const msj=el('div','rs-mesaj');
+    const karisik=RS_RESIM.slice().sort(function(){ return Math.random()-.5; });
+    const g=izgara(karisik,async function(c,b,g){
+      g.querySelectorAll('button').forEach(function(x){ x.disabled=true; }); b.classList.add('secik'); msj.className='rs-mesaj'; msj.textContent='Bakılıyor…';
+      let r; try{ r=await sunucu('resimSifreKontrol',sinif,ogr,c); }catch(e){ msj.className='rs-mesaj kotu'; msj.textContent=hataMetni(e); g.querySelectorAll('button').forEach(function(x){ x.disabled=false; }); b.classList.remove('secik'); return; }
+      if(r&&r.ok){ kapat(); ton(660,120,'triangle',990); girisTamam(sinif,ogr); return; }
+      if(r&&r.yok){ yeni(); return; }
+      b.classList.remove('secik'); g.classList.remove('salla'); void g.offsetWidth; g.classList.add('salla'); ton(220,160,'square');
+      msj.className='rs-mesaj kotu';
+      if(r&&r.kilit){ msj.textContent='Çok fazla yanlış deneme oldu. Birkaç dakika sonra tekrar dene ya da öğretmenine söyle.'; return; }
+      msj.textContent='Bu senin resmin değil. Bir daha dene.';
+      g.querySelectorAll('button').forEach(function(x){ x.disabled=false; });
+    });
+    govde.append(el('h2',null,'Şifre resmin hangisi?'),g,msj);
+  }
+  basla();
+}
 function editorAc(p){
   goster('editor'); const inc=!!S.inceleme, ad=inc?S.inceleme.ogrenci:S.ogrenci;
   benCiz(); $('benKalem').hidden=inc; $('benBtn').disabled=inc;
@@ -4731,10 +4818,32 @@ $('loginForm').addEventListener('submit',async function(e){
   }catch(err){ $('loginHata').textContent=hataMetni(err); $('loginHata').hidden=false; }
 });
 function sekme(ad){
-  [['cal','tCal'],['sin','tSin'],['etk','tEtk'],['sira','tSira'],['cd','tCanli']].forEach(function(x){ $(x[0]+'Bolum').hidden=x[0]!==ad; $(x[1]).classList.toggle('on',x[0]===ad); });
-  if(ad==='sin') siniflariDuzenle(); if(ad==='etk') kilitleriYukle(); if(ad==='sira') siraAc(); if(ad==='cd') canliOgretmenAc();
+  [['cal','tCal'],['sin','tSin'],['etk','tEtk'],['sira','tSira'],['sif','tSif'],['cd','tCanli']].forEach(function(x){ $(x[0]+'Bolum').hidden=x[0]!==ad; $(x[1]).classList.toggle('on',x[0]===ad); });
+  if(ad==='sin') siniflariDuzenle(); if(ad==='etk') kilitleriYukle(); if(ad==='sira') siraAc(); if(ad==='sif') sifreleriAc(); if(ad==='cd') canliOgretmenAc();
 }
-$('tCal').onclick=function(){ sekme('cal'); calismalariYukle(); }; $('tSin').onclick=function(){ sekme('sin'); }; $('tEtk').onclick=function(){ sekme('etk'); }; $('tSira').onclick=function(){ sekme('sira'); }; $('tCanli').onclick=function(){ sekme('cd'); };
+$('tCal').onclick=function(){ sekme('cal'); calismalariYukle(); }; $('tSin').onclick=function(){ sekme('sin'); }; $('tEtk').onclick=function(){ sekme('etk'); }; $('tSira').onclick=function(){ sekme('sira'); }; $('tSif').onclick=function(){ sekme('sif'); };
+/* ---- Öğrenci resimli şifreleri ---- */
+let SIF=null;
+async function sifreleriAc(yenile){
+  const sel=$('sifSinif'), once=sel.value||(S.siniflar[0]&&S.siniflar[0].ad)||'';
+  sel.innerHTML=''; S.siniflar.forEach(function(c){ const o=el('option',null,c.ad); o.value=c.ad; sel.appendChild(o); }); sel.value=once;
+  const k=$('sifListe');
+  if(!SIF||yenile){ k.innerHTML='<span class="spin"></span>'; try{ SIF=await sunucu('resimSifreleri',S.sifre); }catch(e){ k.innerHTML=''; k.appendChild(el('div','bos','Şifreler yüklenemedi: '+hataMetni(e))); return; } }
+  sifreleriCiz();
+}
+function sifreleriCiz(){
+  const k=$('sifListe'), sinif=$('sifSinif').value, c=S.siniflar.find(function(x){ return x.ad===sinif; }); k.innerHTML='';
+  if(!c||!c.ogrenciler.length){ k.appendChild(el('div','bos','Bu sınıfta öğrenci yok.')); return; }
+  const h=(SIF&&SIF[sinif])||{};
+  c.ogrenciler.forEach(function(o){ const kart=el('div','sif-kart'), r=h[o];
+    if(r) kart.appendChild(kutImg(r)); else kart.appendChild(el('span','yok','?'));
+    const y=el('div'); y.append(el('b',null,o),el('small',null,r?rsAd(r):'Henüz seçmedi')); kart.appendChild(y);
+    if(r){ const b=el('button','cb beyaz k','Sıfırla'); b.onclick=function(){ onayla({e:'🔑'},o+' adlı öğrencinin şifre resmi silinsin mi? Bir sonraki girişte yeni resim seçecek.',async function(){
+      try{ await sunucu('resimSifreSifirla',S.sifre,sinif,o); if(SIF[sinif]) delete SIF[sinif][o]; sifreleriCiz(); bildir('Şifre sıfırlandı ✓'); }catch(e){ bildir(hataMetni(e)); } }); }; kart.appendChild(b); }
+    else kart.appendChild(el('span'));
+    k.appendChild(kart); });
+}
+$('sifSinif').onchange=sifreleriCiz; $('sifYenile').onclick=function(){ sifreleriAc(true); }; $('tCanli').onclick=function(){ sekme('cd'); };
 /* ---- Robotumu Yürüt yıldız sıralaması ---- */
 const SIRA={unite:'',veri:null,sinif:''};
 function siraAc(){
