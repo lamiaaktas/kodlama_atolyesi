@@ -1593,7 +1593,11 @@ function sahne(){
 function guncelle(){
   const it=oge(), S=C.soru;
   if(!S||it.type!=='question'||S.id!==it.id) return;
-  const cv=C.cevaplar, adlar=Object.keys(cv), n=adlar.length;
+  const cv=C.cevaplar;
+  // Cevaplar geliş sırasına göre dizilir; yeni gelen sona eklenir, var olanlar yer değiştirmez
+  if(!S.sira) S.sira=[];
+  Object.keys(cv).forEach(function(a){ if(S.sira.indexOf(a)<0) S.sira.push(a); });
+  const adlar=S.sira.filter(function(a){ return cv[a]!=null; }), n=adlar.length;
   S.sayi.textContent=n+' / '+C.sinif.ogrenciler.length+' cevap';
   const gizli=gizliMi(it);
   S.dGizle.textContent=gizli?'Cevapları göster':'Tahtada gizle';
@@ -1604,9 +1608,17 @@ function guncelle(){
   sureCiz();
   const imza=JSON.stringify([cv,C.live.reveal,C.isimler,gizli,C.odul.q[it.id]||{}]);
   if(S.imza===imza) return; S.imza=imza;
-  const k=S.sonuc; k.replaceChildren();
+  const k=S.sonuc, kaydir=[];
+  for(let e=k;e;e=e.parentElement) if(e.scrollTop) kaydir.push([e,e.scrollTop]);
+  k.style.minHeight=k.offsetHeight+'px';   // yeniden çizilirken yükseklik çökmesin, sayfa zıplamasın
+  k.replaceChildren();
+  setTimeout(function(){ k.style.minHeight=''; kaydir.forEach(function(x){ x[0].scrollTop=x[1]; }); },0);
+  kaydir.forEach(function(x){ x[0].scrollTop=x[1]; });
   if(gizli){ k.append(el('div',{class:'gizli-not'},S.dogruVar&&!C.gizle?'Cevaplar doğru cevabı gösterene kadar tahtada gizli. Siz görmek isterseniz “Cevapları göster”e basın.':'Cevaplar tahtada gizli. Görmek için “Cevapları göster”e basın.')); return; }
   const begenildi=function(a){ return !!(C.odul.q[it.id]&&C.odul.q[it.id][a]); };
+  // Aynı çizim için aynı <img> kullanılır; yeniden yüklenip titremez
+  if(!S.resimler) S.resimler={};
+  const resim=function(a,v){ let r=S.resimler[a]; if(!r||r.v!==v){ r={v:v,img:el('img',{src:v,alt:''})}; S.resimler[a]=r; } return r.img; };
   const kalp=function(a,yazili){ const d=begenildi(a);
     return el('button',{class:'kalp'+(d?' dolu':''),title:d?'Beğeniyi geri al':a+' — beğen',onclick:function(e){ e.stopPropagation(); begen(a,it.id,!d); }},(d?'❤️':'🤍')+(yazili?' '+yazili:'')); };
   if(!n){ k.append(el('div',{class:'bos-durum'},'Cevaplar geldikçe burada görünecek.')); return; }
@@ -1626,7 +1638,7 @@ function guncelle(){
       return el('div',{class:'kisa'+(d?' dogru':'')},el('div',{class:'metin'},C.isimler?el('small',{},a):null,cv[a].v),kalp(a)); })));
   }else if(it.kind==='draw'){
     k.append(el('div',{class:'cizimler'},adlar.map(function(a){ return el('div',{class:'cizim-kart',role:'button',onclick:function(){ cizimBuyut(a,it.id,cv[a].v); }},
-      el('img',{src:cv[a].v,alt:''}),el('div',{},a),kalp(a)); })));
+      resim(a,cv[a].v),el('div',{},a),kalp(a)); })));
   }
 }
 /* --- süre --- */
