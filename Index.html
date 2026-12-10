@@ -1376,7 +1376,7 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
 }
 </style>
 
-<div class="demo" id="demoNot" hidden>Önizleme: gönderilenler yalnızca bu tarayıcıda saklanır · öğretmen şifresi 1234 · internetten arama Google'a kurulunca çalışır</div>
+<div class="demo" id="demoNot" hidden>Önizleme: gönderilenler yalnızca bu tarayıcıda saklanır · öğretmen şifresi 1234</div>
 
 <!-- GİRİŞ -->
 <section id="giris" hidden>
@@ -3680,7 +3680,6 @@ const DEMO=(function(){
       return kayit.filter(function(k){ return (!s||k.sinif===s)&&(!t||k.tarih===t)&&(!o||k.ogrenci===o); }).slice().reverse().map(function(k){ return {tarih:k.tarih,saat:k.saat,sinif:k.sinif,ogrenci:k.ogrenci,ornek:k.ornek,id:k.id,kucuk:k.kucuk,projeUrl:'',resimUrl:'',puan:k.puan||0}; }); },
     calismaAc:function(sf,id){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const k=bul(id); return k?k.proje:null; },
     siniflariKaydet:function(sf,l){ if(sf!=='1234') throw new Error('Şifre yanlış.'); siniflar=l.filter(function(c){ return c.ad; }); kaydet(); return kopya(siniflar); },
-    gorselAra:function(){ throw new Error('İnternetten arama bu önizlemede çalışmaz. Site Google\'a kurulunca çalışır.'); },
     gorselGetir:function(){ throw new Error('Önizlemede çalışmaz.'); },
     calismalarim:function(s,o){ ornekler(); return kayit.filter(function(k){ return k.sinif===s&&k.ogrenci===o; }).slice().reverse().slice(0,40).map(function(k){ return {id:k.id,tarih:k.tarih,saat:k.saat,kucuk:k.kucuk||'',puan:k.puan||0,ornek:k.ornek}; }); },
     calismamiAc:function(s,o,id){ const k=bul(id); if(!k) throw new Error('Çalışma bulunamadı.'); if(k.sinif!==s||k.ogrenci!==o) throw new Error('Bu çalışma senin değil.'); return k.proje; },
@@ -4463,7 +4462,6 @@ function karakterSecici(){
     const iz=K.iz; iz.innerHTML='';
     iz.appendChild(ozelKart('yukle','upload','Resim yükle',function(){ dosyaSec(function(img){ kapat(); karakterResimden(img,'Resmim'); }); }));
     iz.appendChild(ozelKart('ciz','brush','Kendin çiz',function(){ kapat(); boyaAc('karakter',-1); }));
-    if(S.ayar.internet) iz.appendChild(ozelKart('net','globe','İnternetten bul',function(){ mod='net'; netAra(); }));
     const q=kucult(K.inp.value.trim());
     KUT.forEach(function(k){
       if(kat&&k[2]!==kat) return; if(q&&kucult(k[1]).indexOf(q)<0) return;
@@ -4471,27 +4469,12 @@ function karakterSecici(){
       b.onclick=function(){ kapat(); karakterEkle({lib:k[0],ad:k[1]}); }; iz.appendChild(b);
     });
   }
-  function netAra(){
-    const iz=K.iz; const q=K.inp.value.trim();
-    iz.innerHTML='';
-    const geri=ozelKart('ciz','back','Galeriye dön',function(){ mod='galeri'; doldur(); }); iz.appendChild(geri);
-    if(!q){ iz.appendChild(el('div','not-satir','Ne arayalım? Yukarıya yaz ve Enter\'a bas. (ör. zürafa, uçak, çiçek)')); K.inp.focus(); return; }
-    const y=el('div','not-satir'); y.innerHTML='<span class="spin"></span>'; iz.appendChild(y);
-    sunucu('gorselAra',q).then(function(l){
-      y.remove();
-      if(!l.length){ iz.appendChild(el('div','not-satir','Bir şey bulamadık. Başka bir kelime dene.')); return; }
-      l.forEach(function(r){ const b=el('button','gkart'); const kr=el('div','kare'); const im=el('img'); im.src=r.url; im.alt=r.ad; im.loading='lazy'; im.referrerPolicy='no-referrer'; kr.appendChild(im);
-        b.append(kr,el('b',null,r.ad.slice(0,24))); b.onclick=function(){ b.disabled=true; disResim(r.url).then(function(img){ kapat(); karakterResimden(img,K.inp.value.trim()||'Resim'); }).catch(function(e){ b.disabled=false; bildir(hataMetni(e)); }); }; iz.appendChild(b); });
-      iz.appendChild(el('div','kaynak-not','Resimler Wikimedia Commons\'tan gelir.'));
-    }).catch(function(e){ y.textContent=hataMetni(e); });
-  }
   K.inp.oninput=function(){ if(mod==='galeri') doldur(); };
-  K.inp.onkeydown=function(e){ if(e.key==='Enter'&&mod==='net') netAra(); else if(e.key==='Enter'&&S.ayar.internet&&mod==='galeri'&&!K.iz.querySelector('.gkart:not(.ozel)')){ mod='net'; netAra(); } };
   doldur(); setTimeout(function(){ K.inp.focus(); },60);
 }
 function arkaSecici(){
   const K=seciciKabuk('Arka plan seç','Hazır bir yer seç, resim yükle ya da kendin çiz!');
-  K.inp.placeholder='İnternette arka plan ara… (ör. orman, deniz)'; if(!S.ayar.internet) K.ak.querySelector('.ara').hidden=true;
+  K.ak.querySelector('.ara').hidden=true;
   const iz=K.iz; let mod='galeri', grup='', tuvaller=[];
   const cip=el('div','cipler'); K.ak.appendChild(cip);
   ARKA_GRUP.forEach(function(g){ const b=el('button','cip'+(g[0]===grup?' on':'')); b.appendChild(kutImg(g[2])); b.appendChild(document.createTextNode(g[1]));
@@ -4502,7 +4485,6 @@ function arkaSecici(){
     iz.innerHTML='';
     iz.appendChild(ozelKart('yukle','upload','Resim yükle',function(){ dosyaSec(function(img){ kapat(); arkaResimden(img); }); }));
     iz.appendChild(ozelKart('ciz','brush','Kendin çiz',function(){ kapat(); boyaAc('arka'); }));
-    if(S.ayar.internet) iz.appendChild(ozelKart('net','globe','İnternetten bul',function(){ mod='net'; netAra(); }));
     const l=ARKA.filter(function(a){ return !grup||a[2]===grup; }); if(sc().bgImg&&!grup) l.unshift(['cizim','Benim resmim','']);
     l.forEach(function(a){
       const b=el('button','gkart bg'+(sc().bg===a[0]?' on':'')); const kr=el('div','kare'); const c=el('canvas'); c.width=240; c.height=180; kr.appendChild(c);
@@ -4511,19 +4493,6 @@ function arkaSecici(){
       b.append(kr,el('b',null,a[1])); b.onclick=function(){ sc().bg=a[0]; kapat(); degisti(); }; iz.appendChild(b);
     });
   }
-  function netAra(){
-    const q=K.inp.value.trim(); iz.innerHTML='';
-    iz.appendChild(ozelKart('ciz','back','Geri dön',function(){ mod='galeri'; doldur(); }));
-    if(!q){ iz.appendChild(el('div','not-satir','Ne arayalım? Yukarıya yaz ve Enter\'a bas.')); K.inp.focus(); return; }
-    const y=el('div','not-satir'); y.innerHTML='<span class="spin"></span>'; iz.appendChild(y);
-    sunucu('gorselAra',q).then(function(l){ y.remove();
-      if(!l.length){ iz.appendChild(el('div','not-satir','Bir şey bulamadık. Başka bir kelime dene.')); return; }
-      l.forEach(function(r){ const b=el('button','gkart bg'); const kr=el('div','kare'); const im=el('img'); im.src=r.url; im.alt=r.ad; im.loading='lazy'; im.style.cssText='width:100%;height:100%;object-fit:cover;max-width:none;max-height:none'; kr.appendChild(im);
-        b.append(kr,el('b',null,r.ad.slice(0,24))); b.onclick=function(){ disResim(r.url).then(function(img){ kapat(); arkaResimden(img); }).catch(function(e){ bildir(hataMetni(e)); }); }; iz.appendChild(b); });
-      iz.appendChild(el('div','kaynak-not','Resimler Wikimedia Commons\'tan gelir.'));
-    }).catch(function(e){ y.textContent=hataMetni(e); });
-  }
-  K.inp.onkeydown=function(e){ if(e.key==='Enter'&&S.ayar.internet){ mod='net'; netAra(); } };
   doldur();
 }
 function karakterEkle(o){
