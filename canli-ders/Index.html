@@ -328,6 +328,14 @@ textarea.yaz:disabled{background:#f8f8fb;color:var(--soluk)}
 .ust-slayt textarea.yaz{min-height:56px}
 .ust-slayt .durum{padding:8px 12px}
 @media (max-width:640px){h1.metin{font-size:1.3rem}.iki{grid-template-columns:1fr}.soru{padding:18px 14px 30px}}
+/* büyüteç */
+.buyutec-dugme{position:fixed;right:16px;bottom:16px;z-index:15;display:flex;align-items:center;gap:6px}
+.buyutec-dugme button{border:0;border-radius:99px;background:#fff;color:#1c2033;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.buyutec-dugme .ana{width:58px;height:58px;font-size:1.7rem;display:grid;place-items:center}
+.buyutec-dugme .kat{height:40px;padding:0 14px;font-size:1rem}
+.buyutec-dugme.acik .ana{background:var(--ana,#4f46e5);color:#fff;box-shadow:0 0 0 4px rgba(79,70,229,.3),0 6px 18px rgba(0,0,0,.25)}
+.buyutec-mercek{position:fixed;z-index:14;pointer-events:none;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #1c2033,0 12px 34px rgba(0,0,0,.4);background:#fff}
+body.buyutec .slayt,body.buyutec .slayt *,body.buyutec .tuval,body.buyutec .tuval *{touch-action:none!important;cursor:zoom-in!important}
 </style>
 
 <div class="ust">
@@ -771,6 +779,94 @@ setInterval(sureCiz,250);
 
 bekleme('Bağlanıyor…','Bir saniye.');
 yokla();
+})();
+</script>
+<script>
+/* ---------- büyüteç: slayt ve çizim alanındaki yazıları büyütür ---------- */
+(function(){
+'use strict';
+const sahne=document.getElementById('sahne');
+const kutu=document.createElement('div'); kutu.className='buyutec-dugme'; kutu.hidden=true;
+const ana=document.createElement('button'); ana.className='ana'; ana.type='button'; ana.textContent='🔍'; ana.title='Büyüteç'; ana.setAttribute('aria-label','Büyüteç');
+const kat=document.createElement('button'); kat.className='kat'; kat.type='button'; kat.title='Büyütme oranı'; kat.hidden=true;
+kutu.append(kat,ana); document.body.appendChild(kutu);
+const mercek=document.createElement('canvas'); mercek.className='buyutec-mercek'; mercek.hidden=true; document.body.appendChild(mercek);
+const KATLAR=[2,3,4]; let ki=0, acik=false, basili=false, son=null;
+kat.textContent='×'+KATLAR[ki];
+
+function hedefBul(x,y){
+  const e=document.elementFromPoint(x,y); if(!e||!sahne.contains(e)) return null;
+  const t=e.closest('.tuval,.slayt'); if(!t||!t.querySelector('img,canvas')) return null; return t;
+}
+function icerik(e){ // öğenin ekranda görünen resim dikdörtgeni (object-fit: contain dahil)
+  const r=e.getBoundingClientRect();
+  if(e.tagName==='IMG'&&getComputedStyle(e).objectFit==='contain'&&e.naturalWidth){
+    const o=Math.min(r.width/e.naturalWidth,r.height/e.naturalHeight), w=e.naturalWidth*o, h=e.naturalHeight*o;
+    return {x:r.left+(r.width-w)/2,y:r.top+(r.height-h)/2,w:w,h:h};
+  }
+  return {x:r.left,y:r.top,w:r.width,h:r.height};
+}
+function goster(x,y,dokunma){
+  const t=hedefBul(x,y); if(!t){ if(!basili) mercek.hidden=true; return; }
+  son={x:x,y:y,dokunma:dokunma};
+  const S=Math.round(Math.min(260,Math.max(170,window.innerWidth*.42))), z=KATLAR[ki], dpr=window.devicePixelRatio||1;
+  if(mercek.width!==S*dpr){ mercek.width=S*dpr; mercek.height=S*dpr; mercek.style.width=S+'px'; mercek.style.height=S+'px'; }
+  const c=mercek.getContext('2d'); c.setTransform(1,0,0,1,0,0);
+  c.fillStyle=getComputedStyle(t).backgroundColor||'#fff'; if(c.fillStyle==='rgba(0, 0, 0, 0)') c.fillStyle='#fff';
+  c.fillRect(0,0,mercek.width,mercek.height);
+  c.setTransform(dpr*z,0,0,dpr*z,dpr*(S/2-x*z),dpr*(S/2-y*z));
+  c.imageSmoothingQuality='high';
+  t.querySelectorAll('img,canvas').forEach(function(e){
+    if(e===mercek||(e.tagName==='IMG'&&!e.complete)) return;
+    const r=icerik(e); if(r.w<1||r.h<1) return;
+    if(e.tagName==='IMG'&&t.classList.contains('slayt')){ c.fillStyle='#fff'; c.fillRect(r.x,r.y,r.w,r.h); }
+    try{ c.drawImage(e,r.x,r.y,r.w,r.h); }catch(_){}
+  });
+  // Dokunmada mercek parmağın üstünde durur ki parmak yazıyı kapatmasın
+  let mx=x-S/2, my=dokunma?y-S-28:y-S/2;
+  if(my<6) my=dokunma?Math.min(window.innerHeight-S-6,y+28):6;
+  mx=Math.max(6,Math.min(window.innerWidth-S-6,mx)); my=Math.max(6,Math.min(window.innerHeight-S-6,my));
+  mercek.style.left=mx+'px'; mercek.style.top=my+'px'; mercek.hidden=false;
+}
+function ac(v){
+  acik=v; basili=false; kutu.classList.toggle('acik',v); kat.hidden=!v; document.body.classList.toggle('buyutec',v);
+  if(!v){ mercek.hidden=true; son=null; }
+}
+ana.onclick=function(){
+  ac(!acik);
+  if(acik){ document.querySelectorAll('.uyari').forEach(function(x){ x.remove(); });
+    const u=document.createElement('div'); u.className='uyari'; u.textContent='Büyüteci okumak istediğin yazının üzerinde gezdir. Çizmeye dönmek için 🔍 düğmesine tekrar bas.';
+    document.body.appendChild(u); setTimeout(function(){ u.remove(); },3500); }
+};
+kat.onclick=function(){ ki=(ki+1)%KATLAR.length; kat.textContent='×'+KATLAR[ki]; if(son&&!mercek.hidden) goster(son.x,son.y,son.dokunma); };
+
+function hedefte(e){ return acik&&e.target&&e.target.closest&&e.target.closest('#sahne .tuval,#sahne .slayt'); }
+document.addEventListener('pointerdown',function(e){
+  if(!hedefte(e)) return;
+  e.preventDefault(); e.stopPropagation(); basili=true; goster(e.clientX,e.clientY,e.pointerType!=='mouse');
+},true);
+document.addEventListener('pointermove',function(e){
+  if(!acik) return;
+  if(basili){ e.preventDefault(); e.stopPropagation(); goster(e.clientX,e.clientY,e.pointerType!=='mouse'); return; }
+  if(e.pointerType==='mouse'){ if(hedefte(e)) goster(e.clientX,e.clientY,false); else mercek.hidden=true; }
+},true);
+function birak(e){ if(!basili) return; basili=false; e.stopPropagation(); /* dokunmada mercek son yerinde kalır, okumaya devam edilebilir */ }
+document.addEventListener('pointerup',birak,true);
+document.addEventListener('pointercancel',birak,true);
+['click','contextmenu'].forEach(function(t){ document.addEventListener(t,function(e){ if(hedefte(e)){ e.preventDefault(); e.stopPropagation(); } },true); });
+
+// Düğme yalnızca ekranda slayt ya da çizim alanı varken görünür; sahne değişince büyüteç kapanır
+function denetle(){
+  const var_=!!sahne.querySelector('.tuval,.slayt img');
+  kutu.hidden=!var_; if(!var_&&acik) ac(false);
+  if(acik&&son&&!mercek.hidden&&!basili) requestAnimationFrame(function(){ if(son) goster(son.x,son.y,son.dokunma); });
+}
+new MutationObserver(function(l){
+  if(l.some(function(m){ return m.target===sahne; })&&acik) ac(false);  // yeni slayt / soru
+  denetle();
+}).observe(sahne,{childList:true,subtree:true});
+denetle();
+window.addEventListener('resize',function(){ if(acik){ mercek.hidden=true; son=null; } });
 })();
 </script>
 
