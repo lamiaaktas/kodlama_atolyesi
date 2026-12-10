@@ -583,7 +583,7 @@ td.hucre button{min-height:40px;min-width:44px}
     <div class="kart kap kart-nane"><div class="ust"><h3>Kitap kurdum</h3><span class="cip" id="g-bogum"></span></div>
       <p class="enerji-not" id="g-enerji" hidden></p>
       <div class="kurt-kap" id="g-kurt"></div>
-      <p class="soluk" style="font-size:.9rem">Her okuma günü kurduna yeni bir boğum ekler. Çok sayfa okuduğun günler kalın, her kitap ayrı renk olur.</p>
+      <p class="soluk" style="font-size:.9rem" id="g-kurt-not">Her okuma kurduna yeni bir boğum ekler. Çok sayfa okuduğun günler kalın, her kitap ayrı renk olur. Okuduğun sayfalar 100'ü geçince boğumlar birleşip süslü bir boğum olur.</p>
     </div>
     <form class="kart form kart-gunes" id="okuma-form" novalidate>
       <h2>Bugünkü okumam</h2>
@@ -988,7 +988,7 @@ function okumadinYazisi(n){return n===1?'Dün hiç kitap okumadın.':n+' gündü
 function yorgunAc(){
   const v=S.veri;
   $('#y-metin').textContent=okumadinYazisi(v.okumadigiGun);
-  kurtCiz($('#y-kurt'),v.kurt.slice(-9),null,{bitkin:v.eksik,enerji:v.enerji,kitaplar:false,yakin:true});
+  kurtCiz($('#y-kurt'),v.kurt,null,{bitkin:v.eksik,enerji:v.enerji,kitaplar:false,yakin:true,son:9});
   goster('s-yorgun');
 }
 $('#y-tamam').onclick=()=>{gunlukAc();setTimeout(()=>$('#okuma-form').scrollIntoView({behavior:'smooth'}),60);};
@@ -1022,7 +1022,9 @@ function gunlukAc(){
   istatistikCiz();formDoldur();gecmisCiz();goster('s-gunluk');
 }
 function istatistikCiz(){const v=S.veri;$('#g-seri').textContent=v.seri;$('#g-toplam').textContent=v.toplamSayfa;$('#g-biten').textContent=v.bitenKitaplar.length;
-  $('#g-bogum').textContent=bogumSayisi(v.kurt)+' boğum';kurtCiz($('#g-kurt'),v.kurt,null,{bitkin:v.eksik,enerji:v.enerji});
+  $('#g-bogum').textContent=bogumSayisi(v.kurt)+' boğum';
+  {const n=$('#g-kurt-not');n.textContent="Her okuma kurduna yeni bir boğum ekler. Çok sayfa okuduğun günler kalın, her kitap ayrı renk olur. Okuduğun sayfalar 100'ü geçince boğumlar birleşip süslü bir boğum olur. ";
+   n.append(el('strong',null,'Süslü boğuma '+susluyeKalan(v.kurt)+' sayfa kaldı.'));}kurtCiz($('#g-kurt'),v.kurt,null,{bitkin:v.eksik,enerji:v.enerji});
   const en=$('#g-enerji');en.hidden=!v.eksik;
   if(v.okumadigiGun)en.textContent='🪫 '+okumadinYazisi(v.okumadigiGun)+' Bugün okuyup kaydedersen kurdun enerjisi dolmaya başlar.';
   else if(v.eksik)en.textContent='🔋 Kurdun toparlanıyor: enerjisi 4 çizginin '+v.enerji+'. çizgisinde. Her gün okudukça bir çizgi daha dolacak.';
@@ -1132,7 +1134,7 @@ $('#okuma-form').addEventListener('submit',ev=>{
   const ayni=S.veri.liste.slice().reverse().find(x=>kitapAnahtari(x[2])===kitapAnahtari(veri.kitap));if(ayni)veri.kitap=ayni[2];
 
   // Kutlama ekranını hemen göster, kayıt arka planda gitsin.
-  const onceki=S.veri;S.oncekiEnerji=onceki.enerji;
+  const onceki=S.veri;S.oncekiEnerji=onceki.enerji;S.oncekiKurt=onceki.kurt;
   const yeniListe=onceki.liste.filter(x=>x[6]!==veri.anahtar).concat([[veri.tarih,veri.sayfa,veri.kitap,veri.bitti?1:0,veri.anladiklarim,veri.dakika,veri.anahtar]]);
   S.duzelt=null;
   S.veri=hesapla(Object.assign({},onceki,{liste:yeniListe}));
@@ -1157,20 +1159,24 @@ function tamamGoster(veri){
   $('#t-mesaj').textContent='sayfa okudun, '+ilkAd(v.ogrenci.ad)+'. Harika!'+(veri.dakika?' ('+veri.dakika+' dakika)':'');
   const doldu=v.enerji>S.oncekiEnerji,en=$('#t-enerji');en.hidden=!doldu;
   if(doldu)en.textContent=v.eksik?'🔋 Kitap kurdunun enerjisi yerine gelmeye başladı!':'🔋 Kitap kurdunun enerjisi tamamen yerine geldi!';
-  $('#t-seri').textContent=(v.seri>1?v.seri+' gündür üst üste okuyorsun. ':'')+(veri.bitti?'':'Kitap kurdun artık '+bogumSayisi(v.kurt)+' boğum!');
-  const kb=$('#t-kitap-bitti');kb.hidden=!veri.bitti;
+  // bu kayıtla birikmiş sayfalar 100'ü geçti mi? (kitap bitirmek boğumları değiştirmez)
+  const sonraP=kurtParcalari(v.kurt),odul=sonraP.filter(p=>p.odul);
+  const yeniOdul=odul.length>kurtParcalari(S.oncekiKurt||[]).filter(p=>p.odul).length;
+  const kalan=susluyeKalan(v.kurt);
+  $('#t-seri').textContent=(v.seri>1?v.seri+' gündür üst üste okuyorsun. ':'')+(yeniOdul?'':'Kitap kurdun artık '+bogumSayisi(v.kurt)+' boğum! Süslü boğuma '+kalan+' sayfa kaldı.');
+  const mesaj=[];
+  if(veri.bitti)mesaj.push('«'+veri.kitap+'» kitabını bitirdin! Bu senin '+v.bitenKitaplar.length+'. kitabın.');
+  if(yeniOdul){const o=odul[odul.length-1];mesaj.push('🏅 '+SUSLU_SAYFA+' sayfayı geçtin! '+(o.adet>1?o.adet+' boğumun birleşip süslü bir boğum oldu.':'Kurduna süslü bir boğum eklendi.'));}
+  const kb=$('#t-kitap-bitti');kb.hidden=!mesaj.length;kb.textContent=mesaj.join(' ');
   const kOps={bitkin:v.eksik,enerji:v.enerji,yeniBar:doldu?v.enerji-1:-1};
   clearTimeout(S.birlesmeZaman);
-  if(veri.bitti){
-    const gun=v.kurt.filter(x=>kitapAnahtari(x[2])===kitapAnahtari(veri.kitap)&&!x[3]).length+1;
-    kb.textContent='«'+veri.kitap+'» kitabını bitirdin! Bu senin '+v.bitenKitaplar.length+'. kitabın. '+(gun>1?'Bu kitabın '+gun+' boğumu birleşip süslü tek bir boğum oldu!':'Kurduna süslü bir boğum eklendi!');
+  if(yeniOdul){
     // önce birleşmemiş hali (boğumlar titreşir), sonra süslü tek boğum
-    const once=v.kurt.map(x=>x[0]===veri.tarih&&kitapAnahtari(x[2])===kitapAnahtari(veri.kitap)?[x[0],x[1],x[2],0]:x);
-    kurtCiz($('#t-kurt'),once,null,Object.assign({},kOps,{birlesecek:veri.kitap,yeniBar:-1}));
+    kurtCiz($('#t-kurt'),v.kurt,null,Object.assign({},kOps,{sonuAcik:true,yeniBar:-1}));
     S.birlesmeZaman=setTimeout(()=>{if(!$('#s-tamam').hidden)kurtCiz($('#t-kurt'),v.kurt,veri.tarih,kOps);},1600);
   }else kurtCiz($('#t-kurt'),v.kurt,veri.tarih,kOps);
   goster('s-tamam');
-  if(veri.bitti)konfeti();
+  if(veri.bitti||yeniOdul)konfeti();
 }
 /* ---------- okuma geçmişi: liste ya da takvim ---------- */
 const HAFTA=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
@@ -1249,25 +1255,30 @@ const KURT_RENK=['#3fa36b','#f2a93b','#e86a52','#4f9fd6','#9b6fd0','#d4b62c','#e
 function kitapRengi(k){let h=0;for(const c of kitapAnahtari(k))h=(h*31+c.codePointAt(0))>>>0;return KURT_RENK[h%KURT_RENK.length];}
 function solgun(hex,oran){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,gri=(r*.3+g*.59+b*.11);
   const m=c=>Math.round(c+(gri*0.9+20-c)*oran);return`rgb(${m(r)},${m(g)},${m(b)})`;}
-// Kurdun boğumları: biten bir kitabın (bittiği güne kadarki) tüm günleri, bittiği yerde tek bir süslü ödül boğumuna dönüşür.
+// Kurdun boğumları: her kayıt bir boğum. Okunan sayfalar birikip 100'ü geçince o boğumlar
+// birleşir ve tek bir süslü boğum olur; sayım sıfırdan başlar. Kitap bitirmek boğumları değiştirmez.
 // kurt: [[tarih, sayfa, kitap, bitti], ...] eskiden yeniye
-function kurtParcalari(kurt){
-  const bitis={};kurt.forEach(([t,,k,b])=>{if(b)bitis[kitapAnahtari(k)]=t;}); // kitabın son "bitti" günü
-  const grup={},out=[];
-  kurt.forEach(([t,s,k,b])=>{
-    const key=kitapAnahtari(k),son=bitis[key];
-    if(son&&t<=son){
-      const g=grup[key]=grup[key]||{gun:0,sayfa:0,ilk:t};g.gun++;g.sayfa+=s;
-      if(t===son){out.push({odul:true,t,k,s:g.sayfa,gun:g.gun,ilk:g.ilk});delete grup[key];}
-    }else out.push({t,s,k});
+// sonuAcik: son kayıtla dolan grup henüz birleştirilmez (kutlamada önce titreşip sonra birleşmesi için)
+const SUSLU_SAYFA=100;
+function kurtParcalari(kurt,sonuAcik){
+  const out=[];let grup=[],top=0,no=0;
+  kurt.forEach(([t,s,k],i)=>{
+    grup.push({t,s,k});top+=s;
+    if(top<SUSLU_SAYFA)return;
+    if(sonuAcik&&i===kurt.length-1){grup.forEach(p=>{p.birles=true;out.push(p);});}
+    else out.push({odul:true,t,k,s:top,adet:grup.length,gun:new Set(grup.map(p=>p.t)).size,ilk:grup[0].t,no:no++});
+    grup=[];top=0;
   });
+  grup.forEach(p=>out.push(p));
   return out;
 }
+// Bir sonraki süslü boğuma kaç sayfa kaldı
+function susluyeKalan(kurt){let top=0;kurt.forEach(([,s])=>{top+=s;if(top>=SUSLU_SAYFA)top=0;});return SUSLU_SAYFA-top;}
 function bogumSayisi(kurt){return kurtParcalari(kurt).length;}
 let kurtNo=0;
 function yildizYolu(cx,cy,R,r,n=5){let d='';for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rr=i%2?r:R;d+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1);}return d+'Z';}
 function acik(hex,o){const n=parseInt(hex.slice(1),16),f=c=>Math.round(c+(255-c)*o);return`rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`;}
-// kurtCiz(kap, kurt, yeniTarih, {bitkin: eksik enerji 0-4, enerji: dolu çizgi 0-4, yeniBar: yeni dolan çizgi, kitaplar, yakin, birlesecek: kitap adı})
+// kurtCiz(kap, kurt, yeniTarih, {bitkin: eksik enerji 0-4, enerji: dolu çizgi 0-4, yeniBar: yeni dolan çizgi, kitaplar, yakin, sonuAcik, son: yalnız son N boğum})
 function kurtCiz(kap,kurt,yeniTarih,ops={}){
   kap.innerHTML='';
   const bitkin=ops.bitkin||0,agir=bitkin>=3,sol=bitkin?Math.min(.75,.12+bitkin*.15):0;
@@ -1275,14 +1286,14 @@ function kurtCiz(kap,kurt,yeniTarih,ops={}){
   const nokta=s=>{const k=Math.floor(s/P),t=s-k*P,y0=ust+k*2*R,sag=k%2===0;
     if(t<S)return{x:sag?xL+t:xR-t,y:y0};
     const a=(t-S)/R;return{x:sag?xR+R*Math.sin(a):xL-R*Math.sin(a),y:y0+R-R*Math.cos(a)};};
-  const parca=[{r:7,renk:'#3fa36b'},...kurtParcalari(kurt).map(p=>Object.assign(p,{r:p.odul?24+Math.min(p.s,300)/300*8:10+Math.min(p.s,40)/40*12,renk:kitapRengi(p.k)}))];
+  let pp=kurtParcalari(kurt,ops.sonuAcik);if(ops.son)pp=pp.slice(-ops.son);
+  const parca=[{r:7,renk:'#3fa36b'},...pp.map(p=>Object.assign(p,{r:p.odul?24+Math.min(p.s,300)/300*8:10+Math.min(p.s,40)/40*12,renk:p.odul?KURT_RENK[(p.no*3)%KURT_RENK.length]:kitapRengi(p.k)}))];
   let d=0;parca.forEach((g,i)=>{if(i)d+=parca[i-1].r*0.72+g.r*0.72;g.d=d;Object.assign(g,nokta(d));});
   const bR=27,son=parca[parca.length-1],bd=d+son.r*0.72+bR*0.8,bas=nokta(bd),ileri=nokta(bd+1);
   const maxY=Math.max(bas.y,...parca.map(g=>g.y))+bR+pad+(bitkin?6:0);
   const svg=svgEl('svg',{viewBox:`0 0 ${W} ${Math.ceil(maxY)}`,role:'img','aria-label':'Kitap kurdu, '+(parca.length-1)+' boğum'+(bitkin?', yorgun ve enerjisi düşük':'')});
   const anim=parca.length<=120; // çok uzun kurtta dalga animasyonu tableti yormasın
   const defs=svgEl('defs',{});svg.append(defs);const no=++kurtNo;
-  const birlesecek=ops.birlesecek?kitapAnahtari(ops.birlesecek):null;
   parca.forEach((g,i)=>{
     // bitkin kurt: renkler solar, boğumlar yere çöker
     const cy=agir?g.y+Math.min(6,g.r*0.25):g.y,r=agir?g.r*0.94:g.r,renk=sol?solgun(g.renk,sol):g.renk;
@@ -1297,12 +1308,12 @@ function kurtCiz(kap,kurt,yeniTarih,ops={}){
       for(let j=0;j<8;j++){const a=j*Math.PI/4+Math.PI/8;c.append(svgEl('circle',{cx:(g.x+Math.cos(a)*r*0.7).toFixed(1),cy:(cy+Math.sin(a)*r*0.7).toFixed(1),r:2.4,class:'kodul-nokta'}));}
       c.append(svgEl('path',{d:yildizYolu(g.x,cy,r*0.48,r*0.21),class:'kodul-yildiz'}));
       if(!agir)[[-1,-1],[1,-1.1],[1.05,.9]].forEach(([dx,dy],j)=>{const p=svgEl('path',{d:yildizYolu(g.x+dx*(r+9),cy+dy*(r+5),6,1.8,4),class:'kpirilti'});p.style.animationDelay=(j*.5)+'s';c.append(p);});
-      c.append(svgEl('title',{},g.k+' · bitirdin · '+g.gun+' gün, '+g.s+' sayfa ('+trTarih(g.ilk,false)+' – '+trTarih(g.t,false)+')'));
+      c.append(svgEl('title',{},'Süslü boğum · '+g.s+' sayfa, '+g.gun+' gün ('+(g.ilk===g.t?trTarih(g.t,false):trTarih(g.ilk,false)+' – '+trTarih(g.t,false))+')'));
     }else{
       c=svgEl('circle',{cx:g.x.toFixed(1),cy:cy.toFixed(1),r:r.toFixed(1),fill:renk,class:anim?(agir?'kseg yorgun':'kseg'):''});
       if(!anim){c.setAttribute('stroke','var(--kagit)');c.setAttribute('stroke-width','2.5');}
       if(g.t)c.append(svgEl('title',{},trTarih(g.t)+' · '+g.k+' · '+g.s+' sayfa'));
-      if(birlesecek&&g.k&&kitapAnahtari(g.k)===birlesecek)c.classList.add('kbirles'); // birleşmek üzere titreşen boğumlar
+      if(g.birles)c.classList.add('kbirles'); // birleşmek üzere titreşen boğumlar
     }
     if(anim)c.style.animationDelay=(-(parca.length-i)*(agir?0.25:0.12))+'s';
     if(yeniTarih&&i===parca.length-1&&g.t===yeniTarih){const w=svgEl('g',{class:g.odul?'kyeni kyeni-odul':'kyeni'});w.append(c);svg.append(w);}else svg.append(c);

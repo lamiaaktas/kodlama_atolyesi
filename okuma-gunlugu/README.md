@@ -3,7 +3,7 @@
 Öğrencilerin bireysel kitap okumalarını takip eden uygulama.
 
 - Öğrenci kullanıcı adı (örn. `aysey`) ve şifresiyle (örn. `kedi47`) girer. Türkçe harf ve büyük harf fark etmez.
-- Her gün kitap adını, kaç sayfa okuduğunu ve ne anladığını yazar. Daha önce girdiği kitaplar dokunarak seçilir; biten kitap işaretlenir ve süslü tek bir boğuma dönüşür. Okudukça kitap kurdu uzar, okumadığı günlerde enerjisi azalır.
+- Her gün kitap adını, kaç sayfa okuduğunu ve ne anladığını yazar. Daha önce girdiği kitaplar dokunarak seçilir; biten kitap işaretlenir. Okunan sayfalar her 100'ü geçtiğinde boğumlar birleşip süslü bir boğum olur. Okudukça kitap kurdu uzar, okumadığı günlerde enerjisi azalır.
 - Bir gün 15 sayfa ve üzeri okuyan öğrenci ertesi gün öğretmeninden tebrik mesajı ve konfetiyle karşılanır.
 - Öğretmen paneli (okul Google hesabıyla giriş): günlük ve haftalık görünüm, öğrenci bazlı grafik, sınıf listeleri, kullanıcı adı/şifre kartları, şifre yenileme ve kullanıcı adı değiştirme.
 - Yönetici paneli: öğretmen ekleme/çıkarma, sınıfları öğretmene devretme, okul geneli 7 günlük özet.
