@@ -1541,8 +1541,10 @@ function git(idx,ek){
 }
 async function yokla(){
   if(!C) return; clearTimeout(C.zaman); const benim=C;
+  const surum=C.odulSurum||0;
   try{ const r=await api('cevaplar',{sinif:C.sinif.ad}); if(C!==benim) return;
-    C.online=r.online||{}; if(r.rewards) C.odul=r.rewards;
+    // Beğeni/rozet sunucuya giderken ya da bu yoklama başladıktan sonra verildiyse eski ödül listesi ekrana yazılmaz
+    C.online=r.online||{}; if(r.rewards&&!C.odulBekleyen&&(C.odulSurum||0)===surum) C.odul=r.rewards;
     if(r.live&&r.live.sessId===C.live.sessId&&r.live.idx===C.live.idx){ C.cevaplar=r.answers||{}; if(!C.bekle) sureAl(r.live); guncelle(); }
     yan();
   }catch(e){}
@@ -1692,11 +1694,19 @@ const ROZETLER={yildiz:['🌟','Yıldız Öğrenci'],fikir:['💡','Harika Fikir
   dikkat:['🎯','Dikkatli'],azim:['💪','Azimli'],dinleyici:['👂','İyi Dinleyici'],hizli:['🚀','Hızlı Düşünür']};
 async function odulGonder(istek,yerel){
   if(!C) return; const benim=C;
+  C.odulSurum=(C.odulSurum||0)+1; C.odulBekleyen=(C.odulBekleyen||0)+1;
   yerel(); if(C.soru) C.soru.imza=null; guncelle(); yan();
-  try{ const o=await api('odul',Object.assign({sinif:C.sinif.ad},istek)); if(C===benim&&o){ C.odul=o; if(C.soru) C.soru.imza=null; guncelle(); yan(); } }
+  let o=null;
+  try{ o=await api('odul',Object.assign({sinif:C.sinif.ad},istek)); }
   catch(e){ uyar(hata(e),true); }
+  if(C!==benim) return;
+  C.odulBekleyen--; C.odulSurum++;
+  // Yalnızca en son gönderilen yanıt ekrana yazılır; araya giren eski yanıtlar kalbi boşaltmaz
+  if(o&&!C.odulBekleyen){ C.odul=o; if(C.soru) C.soru.imza=null; guncelle(); yan(); }
 }
 function begen(a,qid,ver){
+  // Hızlı arka arkaya tıklama beğeniyi geri almasın
+  const an=Date.now(), id=a+'|'+qid; if(begen.son&&begen.son.id===id&&an-begen.son.t<700) return; begen.son={id:id,t:an};
   odulGonder({ogrenci:a,tur:'like',qid:qid,deger:ver},function(){
     const q=C.odul.q[qid]=C.odul.q[qid]||{}, x=C.odul.ogr[a]=C.odul.ogr[a]||{l:0,r:[]};
     if(ver&&!q[a]){ q[a]=1; x.l++; } if(!ver&&q[a]){ delete q[a]; x.l=Math.max(0,x.l-1); } });
