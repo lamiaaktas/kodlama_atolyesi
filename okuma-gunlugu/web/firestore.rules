@@ -5,7 +5,8 @@ rules_version = '2';
 // Kim neye erişir?
 //  - Öğrenci (kullanıcı adı + şifreyle giriş): yalnızca kendi kaydını okur; yalnızca BUGÜNÜN okumasını
 //    ekler ya da düzeltir. Adını, sınıfını, öğretmenini değiştiremez.
-//  - Öğretmen (okul Google hesabıyla giriş): yalnızca kendi sınıflarını ve öğrencilerini okur.
+//  - Öğretmen (okul Google hesabıyla giriş): yalnızca kendi sınıflarını ve öğrencilerini okur;
+//    kendi tebrik mesaj listesini düzenleyebilir.
 //  - Yönetici: tüm okulu okur.
 //  - Sınıf, öğrenci ve öğretmen ekleme/silme işlemlerini yalnızca yönetim köprüsü yapar.
 service cloud.firestore {
@@ -63,10 +64,20 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Öğrenci, tebrik mesajlarını okumak için kendi öğretmeninin kaydını görebilir
+    function benimOgretmenim(e) {
+      return girisli() && get(/databases/$(database)/documents/ogrenciler/$(request.auth.uid)).data.ogretmen == e;
+    }
+
     match /ogretmenler/{e} {
-      allow get: if (girisli() && eposta() == e) || yonetici();
+      allow get: if (girisli() && eposta() == e) || yonetici() || benimOgretmenim(e);
       allow list: if yonetici();
-      allow write: if false;
+      // Öğretmen yalnızca kendi tebrik mesaj listesini değiştirebilir (1-30 mesaj)
+      allow update: if dogrulanmis() && eposta() == e
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mesajlar'])
+        && request.resource.data.mesajlar is list
+        && request.resource.data.mesajlar.size() >= 1 && request.resource.data.mesajlar.size() <= 30;
+      allow create, delete: if false;
     }
 
     // Sınıf: ad, öğretmen ve öğrenci listesi (kullanıcı adları ve şifreler dahil)

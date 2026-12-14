@@ -174,6 +174,18 @@ label.etiket{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
 .okuma-kart .sag{text-align:right}
 .okuma-kart .sag b{font-family:var(--f-baslik);font-size:1.6rem;line-height:1;display:block}
 .eksik-liste{display:flex;flex-wrap:wrap;gap:8px}
+.uyari-td{color:var(--domates);font-weight:800}
+.uzun-kart{border:2px solid var(--domates);background:var(--domates-acik)}
+.uzun-kart h3{display:flex;align-items:center;gap:8px}
+.uzun-kart .cip.ad-link{background:var(--kagit);border:1.5px solid var(--domates);min-height:40px;padding:6px 14px;text-decoration:none}
+.uzun-kart .cip b{font-variant-numeric:tabular-nums;color:var(--domates);margin-left:4px}
+.mesaj-liste{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.mesaj-liste li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--zemin);font-weight:700}
+.mesaj-liste li span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.mesaj-liste li .sil{flex:none;width:40px;height:40px;border-radius:10px;font-size:1.1rem;color:var(--domates);background:transparent;border:1px solid var(--cizgi)}
+.mesaj-liste li .sil:hover{background:var(--domates-acik)}
+.mesaj-ekle{display:flex;gap:8px;flex-wrap:wrap}
+.mesaj-ekle input{flex:1 1 220px}
 .tablo-kap{overflow-x:auto;border:1px solid var(--cizgi);border-radius:14px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;background:var(--kagit)}
 th,td{padding:9px 10px;border-bottom:1px solid var(--cizgi);text-align:center;white-space:nowrap}
@@ -235,6 +247,8 @@ td.top{font-weight:800}
 .kitap-btn[aria-checked="true"]{border-color:var(--yaprak);background:var(--yaprak-acik)}
 .kitap-btn[aria-checked="true"]::after{content:"✓";color:var(--yaprak);font-weight:800}
 .kitap-btn.yeni{border-style:dashed;color:var(--soluk);box-shadow:none}
+.hatirla-sec{margin-top:0;padding:8px 12px;font-size:1rem;cursor:pointer}
+.hatirla-sec small{font-weight:600;font-size:.85rem}
 .bitti-sec{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--zemin);font-weight:800;cursor:pointer}
 .bitti-sec input{width:28px;height:28px;flex:none;accent-color:var(--yaprak);margin:0}
 .bitti-sec:has(input:checked){background:var(--yaprak-acik)}
@@ -438,6 +452,8 @@ body[data-mod="cocuk"]{
 .cocuk .kitap-btn[aria-checked="true"]{background:var(--gunes);color:#2b2a4c}
 .cocuk .kitap-btn.yeni{box-shadow:0 4px 0 var(--kalin)}
 .cocuk .bitti-sec{border:3px dashed var(--kalin);background:var(--kagit);font-family:var(--f-baslik);font-size:1.1rem}
+.cocuk .hatirla-sec{border:2px solid color-mix(in srgb,var(--kalin) 35%,transparent);font-size:1rem}
+.cocuk .hatirla-sec:has(input:checked){background:var(--limon);color:var(--murekkep2)}
 .cocuk .bitti-sec:has(input:checked){border-style:solid;background:var(--gunes);color:#2b2a4c}
 .cocuk .not{background:var(--kagit);border:2px dashed var(--kalin)}
 .cocuk .gun-sec{border:3px solid var(--kalin);background:var(--kagit);padding:4px}
@@ -540,6 +556,7 @@ td.hucre button{min-height:40px;min-width:44px}
       <div class="giris-alan"><label class="etiket" for="sifre">Şifren</label>
         <div class="sifre-satir"><input id="sifre" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" placeholder="örnek: kedi47">
         <button type="button" class="goz-btn" id="sifre-goster" aria-pressed="false">Göster</button></div></div>
+      <label class="bitti-sec hatirla-sec" for="hatirla"><input type="checkbox" id="hatirla" class="hatirla-kutu"><span>Beni hatırla <small class="soluk">(ortak tablette işaretleme)</small></span></label>
       <p class="hata" id="giris-hata"></p>
       <button class="btn buyuk" type="submit" id="giris-btn">Giriş</button>
     </form>
@@ -639,6 +656,7 @@ td.hucre button{min-height:40px;min-width:44px}
       <h2>Öğretmen girişi</h2>
       <p class="soluk">Okulunuzun Google hesabıyla giriş yapın. Hesabınızın yönetici tarafından öğretmen olarak eklenmiş olması gerekir.</p>
       <div><button class="btn google-btn" id="google-giris" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span id="google-yazi">Google ile giriş yap</span></button></div>
+      <div style="display:flex;justify-content:center"><label class="bitti-sec hatirla-sec" for="hatirla-ogt"><input type="checkbox" id="hatirla-ogt" class="hatirla-kutu"><span>Beni hatırla</span></label></div>
       <p class="hata" id="pin-hata"></p>
     </div>
   </section>
@@ -661,6 +679,9 @@ td.hucre button{min-height:40px;min-width:44px}
         <div><label class="etiket" for="pg-tarih">Tarih</label><input id="pg-tarih" type="date"></div>
       </div>
       <div class="ozet-cubuk" id="pg-ozet"></div>
+      <div class="kart kap uzun-kart" id="pg-uzun-kart" hidden><h3>⚠️ 3 gün ve daha uzun süredir okuma girmeyenler</h3>
+        <p class="soluk" style="margin:0">Bugün hariç, son okuma kaydından bu yana geçen gün sayısı. İsme dokununca öğrencinin sayfası açılır.</p>
+        <div class="eksik-liste" id="pg-uzun"></div></div>
       <div class="kart" id="pg-liste"></div>
       <div class="kart kap" id="pg-eksik-kart"><h3>Henüz girmeyenler</h3><div class="eksik-liste" id="pg-eksik"></div></div>
     </div>
@@ -707,6 +728,18 @@ td.hucre button{min-height:40px;min-width:44px}
         <p class="hata" id="ad-form-mesaj"></p>
         <button class="btn" type="submit">Kaydet</button>
       </form>
+      <div class="kart form" id="mesaj-kart">
+        <h2>Tebrik mesajlarım</h2>
+        <p class="soluk">Öğrencilere her gün bu listeden bir mesaj seçilerek gösterilir. Kendi mesajlarınızı ekleyebilir, istemediklerinizi silebilirsiniz. Değişiklikler hemen kaydedilir ve yalnızca sizin öğrencilerinizi etkiler.</p>
+        <ul class="mesaj-liste" id="mesaj-liste"></ul>
+        <form class="mesaj-ekle" id="mesaj-form" novalidate>
+          <label class="etiket" for="yeni-mesaj" style="flex-basis:100%;margin:0">Yeni mesaj</label>
+          <input id="yeni-mesaj" maxlength="80" autocomplete="off" placeholder="Örn. Kitap kurdu seninle gurur duyuyor!">
+          <button class="btn" type="submit">Ekle</button>
+        </form>
+        <p class="hata" id="mesaj-hata"></p>
+        <div><button class="btn ikincil kucuk" type="button" id="mesaj-varsayilan">Hazır mesajlara dön</button></div>
+      </div>
     </div>
 
     <div id="p-okul" class="kap" hidden>
@@ -750,6 +783,20 @@ const AYAR=window.ON_AYAR||null;
 const TEBRIK_ESIGI=15;
 const TEBRIKLER=['Harika gidiyorsun!','Gayet güzel!','Müthiş!','Çabanı takdir ediyorum.','Seninle gurur duyuyorum!','Bravo, emeğine sağlık!','Böyle devam et, süpersin!','Okuma yıldızı oldun!','Kitap kurdun çok mutlu!','Harika bir okuma günüydü!'];
 const OGR_EPOSTA='@ogrenci.example.com';
+// Oturum: "Beni hatırla" işaretliyse tarayıcı kapanınca da sürer (localStorage), değilse yalnız bu sekmede, yenilemede kalır (sessionStorage).
+const OTURUM_ANAHTAR='okuma_oturum';
+function depo(kalici){try{return kalici?localStorage:sessionStorage;}catch(e){return null;}}
+function oturumSil(){[true,false].forEach(k=>{try{depo(k).removeItem(OTURUM_ANAHTAR);}catch(e){}});}
+function oturumYaz(o,kalici){oturumSil();try{depo(kalici).setItem(OTURUM_ANAHTAR,JSON.stringify(o));}catch(e){}}
+function oturumOku(){for(const k of[true,false]){try{const v=depo(k).getItem(OTURUM_ANAHTAR);if(v)return Object.assign(JSON.parse(v),{kalici:k});}catch(e){}}return null;}
+function hatirlaSecili(){const k=document.getElementById('hatirla');return!!(k&&k.checked);}
+// Bugün hariç, son okuma gününden bu yana okunmayan gün sayısı. Hiç kaydı yoksa -1.
+const UZUN_ARA=3;
+function okumadigiGunSay(tarihler,bugun){
+  const son=tarihler.filter(t=>t<=bugun).sort().pop();if(!son)return-1;if(son===bugun)return 0;
+  const[a,b,c]=son.split('-').map(Number),[x,y,z]=bugun.split('-').map(Number);
+  return Math.max(0,Math.round((Date.UTC(x,y-1,z)-Date.UTC(a,b-1,c))/864e5)-1);
+}
 // Kullanıcı adı ve şifre: Türkçe harfler İngilizce karşılığına, büyük harf küçüğe çevrilir (KEDİ47 → kedi47).
 function girisMetni(v){
   const tr={'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','Ç':'c','Ğ':'g','İ':'i','I':'i','Ö':'o','Ş':'s','Ü':'u','â':'a','î':'i','û':'u'};
@@ -767,7 +814,10 @@ function fbHazir(){
   FBP=Promise.all([import(u('app')),import(u('auth')),import(u('firestore'))]).then(([A,Au,F])=>{
     const app=A.initializeApp(AYAR.firebase);
     // Oturum yalnızca sayfa açıkken sürer: ortak tabletlerde kimse başkasının hesabında kalmaz.
-    const auth=Au.initializeAuth(app,{persistence:Au.inMemoryPersistence,popupRedirectResolver:Au.browserPopupRedirectResolver});
+    // Oturum yenilemede korunur; "Beni hatırla" işaretliyse tarayıcı kapanınca da korunur.
+    const auth=Au.initializeAuth(app,{persistence:[Au.browserLocalPersistence,Au.browserSessionPersistence],popupRedirectResolver:Au.browserPopupRedirectResolver});
+    // yeni girişler varsayılan olarak yalnız bu sekmede kalır; "Beni hatırla" seçilince kalıcı olur
+    Au.setPersistence(auth,(oturumOku()||{}).kalici?Au.browserLocalPersistence:Au.browserSessionPersistence).catch(()=>{});
     FBX={Au,F,auth,db:F.getFirestore(app)};return FBX;
   }).catch(e=>{FBP=null;throw new Error('Bağlantı kurulamadı. İnternet bağlantısını kontrol edip sayfayı yenile.');});
   return FBP;
@@ -787,12 +837,18 @@ function authMesaj(e){
 // Satır: [tarih, sayfa, kitap, bitti, yazı, dakika, anahtar]
 const EN_COK_KAYIT=5,EN_AZ_DAKIKA=16;
 function okumaListesi(okumalar){return Object.keys(okumalar||{}).sort().map(t=>{const k=okumalar[t]||{};return[t.slice(0,10),Number(k.s)||0,nfc(k.k||''),k.b?1:0,nfc(k.a||''),Number(k.d)||0,t];});}
-function tebrikSec(id,dun){let h=0;for(const c of id+dun)h=(h*31+c.charCodeAt(0))>>>0;return TEBRIKLER[h%TEBRIKLER.length];}
+function tebrikSec(id,dun,liste){const L=(Array.isArray(liste)&&liste.length?liste:TEBRIKLER);let h=0;for(const c of id+dun)h=(h*31+c.charCodeAt(0))>>>0;return nfc(L[h%L.length]);}
 const OTURUM={eposta:'',yonetici:false,siniflar:{}}; // sınıf adı → belge kimliği
 const Fb={
+  async kaliciAyarla(kalici){const{Au,auth}=await fbHazir();await Au.setPersistence(auth,kalici?Au.browserLocalPersistence:Au.browserSessionPersistence);},
   async studentLogin(kullanici,sifre){
+    const{Au,auth}=await fbHazir();
+    try{await Fb.kaliciAyarla(hatirlaSecili());await Au.signInWithEmailAndPassword(auth,kullanici+OGR_EPOSTA,sifre);}catch(e){return{ok:false,msg:authMesaj(e)};}
+    return Fb.ogrenciOturumu();
+  },
+  // Açık oturumdan öğrencinin güncel kaydını okur (giriş ve sayfa yenileme)
+  async ogrenciOturumu(){
     const{Au,F,auth,db}=await fbHazir();
-    try{await Au.signInWithEmailAndPassword(auth,kullanici+OGR_EPOSTA,sifre);}catch(e){return{ok:false,msg:authMesaj(e)};}
     const id=auth.currentUser.uid;
     const ref=F.doc(db,'ogrenciler',id);let s;
     try{s=await F.getDoc(ref);}catch(e){await Au.signOut(auth);return{ok:false,msg:'Kaydın açılamadı. İnternet bağlantısını kontrol et.'};}
@@ -800,7 +856,9 @@ const Fb={
     const d=s.data(),bugun=bugunIst(),dun=gunEkle(bugun,-1),dunKayit=okumaListesi(d.okumalar).filter(x=>x[0]===dun);let tebrik=null;
     const dunSayfa=dunKayit.reduce((a,x)=>a+x[1],0);
     if(dunSayfa>=TEBRIK_ESIGI&&d.tebrik!==dun){
-      tebrik={mesaj:tebrikSec(id,dun),sayfa:dunSayfa,kitap:dunKayit[dunKayit.length-1][2],imza:d.imza||'Öğretmenin'};
+      // öğretmenin kendi mesaj listesi (yoksa ya da okunamazsa hazır mesajlar)
+      let liste=null;if(d.ogretmen){try{const t=await F.getDoc(F.doc(db,'ogretmenler',d.ogretmen));if(t.exists())liste=t.data().mesajlar;}catch(e){}}
+      tebrik={mesaj:tebrikSec(id,dun,liste),sayfa:dunSayfa,kitap:dunKayit[dunKayit.length-1][2],imza:d.imza||'Öğretmenin'};
       F.updateDoc(ref,{tebrik:dun}).catch(()=>{});
     }
     return{ok:true,tebrik,ogrenci:{id,ad:d.ad,sinif:d.sinif},bugun,dun,liste:okumaListesi(d.okumalar)};
@@ -833,8 +891,10 @@ const Fb={
     const[og,yo]=await Promise.all([al('ogretmenler',e),al('yoneticiler',e)]);
     if(!og&&!yo){await Au.signOut(auth);return{ok:false,msg:e+' hesabı öğretmen olarak kayıtlı değil. Okul yöneticisinden sizi eklemesini isteyin.'};}
     OTURUM.eposta=e;OTURUM.yonetici=!!yo;
-    return{ok:true,bugun:bugunIst(),ogretmenAdi:(og&&og.imza)||'',eposta:e,yonetici:!!yo,siniflar:await Fb.tGetClasses()};
+    return{ok:true,bugun:bugunIst(),ogretmenAdi:(og&&og.imza)||'',mesajlar:(og&&Array.isArray(og.mesajlar)&&og.mesajlar.length)?og.mesajlar:null,ogretmenKaydi:!!og,eposta:e,yonetici:!!yo,siniflar:await Fb.tGetClasses()};
   },
+  // Sayfa açılınca: tarayıcıda kalmış bir oturum varsa kimin olduğunu söyler
+  async acikOturum(){const{auth}=await fbHazir();await auth.authStateReady();const u=auth.currentUser;if(!u)return null;return u.email&&u.email.endsWith(OGR_EPOSTA)?'ogr':'ogt';},
   async teacherLogout(){OTURUM.eposta='';OTURUM.yonetici=false;OTURUM.siniflar={};if(FBX)await FBX.Au.signOut(FBX.auth).catch(()=>{});},
   async tGetClasses(){
     const{F,db}=await fbHazir();const c=F.collection(db,'siniflar');
@@ -875,10 +935,17 @@ const Fb={
     return{ogretmenler:og.docs.map(d=>({eposta:d.id,ad:nfc(d.data().ad||'')})).sort((a,b)=>(a.ad||a.eposta).localeCompare(b.ad||b.eposta,'tr')),
       siniflar:sn.docs.map(d=>{const x=d.data();return{sinif:nfc(x.ad),ogretmen:x.ogretmen,ogrenciSayisi:(x.ogrenciler||[]).length};}).sort((a,b)=>a.sinif.localeCompare(b.sinif,'tr'))};
   },
+  async tSetMessages(pin,liste){
+    const{F,db}=await fbHazir();
+    try{await F.updateDoc(F.doc(db,'ogretmenler',OTURUM.eposta),{mesajlar:liste});}
+    catch(e){if(e.code==='permission-denied'||e.code==='not-found')throw new Error('Mesajlar kaydedilemedi. Hesabınız öğretmen listesinde olmalı; birkaç dakika sonra sayfayı yenileyip tekrar deneyin.');throw new Error(e.message||'Kaydedilemedi.');}
+    return{ok:true};
+  },
   async aSchoolSummary(){
     const{F,db}=await fbHazir();const s=await F.getDocs(F.collection(db,'ogrenciler'));
     const bugun=bugunIst(),bas=gunEkle(bugun,-6),o={};
-    s.docs.forEach(d=>{const x=d.data(),k=nfc(x.sinif);const z=o[k]=o[k]||{okuyan:0,sayfa:0,bugun:0};
+    s.docs.forEach(d=>{const x=d.data(),k=nfc(x.sinif);const z=o[k]=o[k]||{okuyan:0,sayfa:0,bugun:0,uzun:0};
+      {const g=okumadigiGunSay(okumaListesi(x.okumalar).map(r=>r[0]),bugun);if(g<0||g>=UZUN_ARA)z.uzun++;}
       const kayit=okumaListesi(x.okumalar).filter(r=>r[0]>=bas&&r[0]<=bugun);
       if(kayit.length)z.okuyan++;if(kayit.some(r=>r[0]===bugun))z.bugun++;
       kayit.forEach(r=>z.sayfa+=r[1]);});
@@ -911,8 +978,10 @@ function bostaKur(){
   const aktif=[...document.querySelectorAll('#uygulama > section')].find(s=>!s.hidden);
   if(!aktif)return;
   // ortak tabletlerde başkası girmesin diye öğrenci ekranları uzun süre dokunulmazsa kapanır (kayıttan hemen sonra değil)
-  const sure=aktif.id==='s-panel'?30*60000:OGRENCI_EKRANLARI.includes(aktif.id)?10*60000:0;
-  if(sure)bosta=setTimeout(()=>{if(S.kaydediliyor){bostaKur();return;}const ogretmen=!!S.pin;S.ogr=null;S.veri=null;S.pin='';api(ogretmen?'teacherLogout':'studentLogout').catch(()=>{});goster('s-sinif');},sure);
+  // "Beni hatırla" seçiliyse boşta kalınca da çıkış yapılmaz
+  const o=oturumOku(),kalici=!!(o&&o.kalici);
+  const sure=kalici?0:aktif.id==='s-panel'?30*60000:OGRENCI_EKRANLARI.includes(aktif.id)?10*60000:0;
+  if(sure)bosta=setTimeout(()=>{if(S.kaydediliyor){bostaKur();return;}const ogretmen=!!S.pin;S.ogr=null;S.veri=null;S.pin='';oturumSil();api(ogretmen?'teacherLogout':'studentLogout').catch(()=>{});goster('s-sinif');},sure);
 }
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,bostaKur,{passive:true}));
 document.querySelectorAll('[data-git]').forEach(b=>b.onclick=()=>goster(b.dataset.git));
@@ -926,6 +995,11 @@ function siniflariCiz(){ // giriş ekranı her açıldığında temizlenir (orta
 $('#sifre-goster').onclick=()=>{const i=$('#sifre'),acik=i.type==='password';i.type=acik?'text':'password';
   $('#sifre-goster').textContent=acik?'Gizle':'Göster';$('#sifre-goster').setAttribute('aria-pressed',acik);i.focus();};
 function ilkAd(ad){return nfc(ad).split(' ')[0];}
+// İki "Beni hatırla" kutusu aynı tercihi taşır; Firebase'e hemen bildirilir (Google penceresi tıklamayla hemen açılabilsin diye)
+document.querySelectorAll('.hatirla-kutu').forEach(k=>k.addEventListener('change',()=>{
+  document.querySelectorAll('.hatirla-kutu').forEach(x=>x.checked=k.checked);
+  if(AYAR)Fb.kaliciAyarla(k.checked).catch(()=>{});
+}));
 $('#giris-form').addEventListener('submit',async e=>{
   e.preventDefault();
   const kullanici=girisMetni($('#kullanici').value),sifre=girisMetni($('#sifre').value),h=$('#giris-hata');
@@ -935,12 +1009,16 @@ $('#giris-form').addEventListener('submit',async e=>{
   try{
     const r=await api('studentLogin',kullanici,sifre);
     if(!r.ok){h.textContent=r.msg;kart.classList.remove('salla');void kart.offsetWidth;kart.classList.add('salla');$('#sifre').value='';$('#sifre').focus();return;}
-    S.ogr={id:r.ogrenci.id,ad:r.ogrenci.ad};
-    S.duzelt=null;S.veri=hesapla(r);if(r.tebrik)mesajAc(r.tebrik);else if(S.veri.okumadigiGun)yorgunAc();else gunlukAc();
+    oturumYaz({tur:'ogr',k:kullanici},hatirlaSecili());
+    ogrenciAc(r,false);
   }catch(err){h.textContent=err.message;}
   finally{kart.classList.remove('yukleniyor');b.disabled=false;}
 });
 
+function ogrenciAc(r,yenileme){
+  S.ogr={id:r.ogrenci.id,ad:r.ogrenci.ad};S.duzelt=null;S.veri=hesapla(r);
+  if(r.tebrik)mesajAc(r.tebrik);else if(S.veri.okumadigiGun&&!yenileme)yorgunAc();else gunlukAc();
+}
 /* ---------- öğrenci verisini hesapla: kayıt listesinden seri, toplam, kitaplar, kurt ---------- */
 // liste: [[tarih, sayfa, kitap, bitti, yazı?], ...] eskiden yeniye
 function hesapla(r){
@@ -1117,7 +1195,7 @@ document.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{const i=$('#dak
 $('#dakika').addEventListener('input',()=>sureKontrol(false));
 function anlamSay(){const n=$('#anlam').value.trim().length;$('#anlam-sayac').textContent=n+' harf';}
 $('#anlam').addEventListener('input',anlamSay);
-$('#cikis').onclick=()=>{S.ogr=null;S.veri=null;api('studentLogout').catch(()=>{});goster('s-sinif');};
+$('#cikis').onclick=()=>{S.ogr=null;S.veri=null;oturumSil();api('studentLogout').catch(()=>{});goster('s-sinif');};
 
 $('#okuma-form').addEventListener('submit',ev=>{
   ev.preventDefault();
@@ -1246,7 +1324,7 @@ function takvimCiz(){
   k.append(ust,oz,iz,det);
 }
 $('#gunluge-don').onclick=()=>{if(S.kaydediliyor)return;clearTimeout(S.birlesmeZaman);gunlukAc();};
-$('#bitir').onclick=()=>{if(S.kaydediliyor)return;S.ogr=null;S.veri=null;api('studentLogout').catch(()=>{});goster('s-sinif');};
+$('#bitir').onclick=()=>{if(S.kaydediliyor)return;S.ogr=null;S.veri=null;oturumSil();api('studentLogout').catch(()=>{});goster('s-sinif');};
 
 /* ---------- kitap kurdu ---------- */
 const SVGNS='http://www.w3.org/2000/svg';
@@ -1406,8 +1484,10 @@ $('#google-giris').onclick=()=>{
    .finally(()=>{b.disabled=false;});
 };
 function ogretmenGirdi(r){
+  oturumYaz({tur:'ogt'},hatirlaSecili());
   S.pin='google';S.yonetici=!!r.yonetici;S.eposta=r.eposta||'';
   $('#ogretmen-adi').value=nfc(r.ogretmenAdi||'');
+  S.mesajlar=(r.mesajlar||TEBRIKLER).map(nfc);S.mesajKaydi=r.ogretmenKaydi!==false;mesajlariCiz();
   $('#panel-kim').textContent=(r.eposta||'')+(r.yonetici?' · Yönetici':'');
   $('#sekme-okul').hidden=!r.yonetici;
   panelAc(r.bugun,r.siniflar);
@@ -1436,7 +1516,7 @@ async function panelAc(bugun,siniflar){
   try{await siniflarYenile(siniflar);}catch(e){hataKutusu($('#pg-liste'),e);return;}
   sekme('gunluk');
 }
-$('#panel-cikis').onclick=()=>{S.pin='';Object.keys(SINIF_VERI).forEach(k=>delete SINIF_VERI[k]);api('teacherLogout').catch(()=>{});goster('s-sinif');};
+$('#panel-cikis').onclick=()=>{S.pin='';Object.keys(SINIF_VERI).forEach(k=>delete SINIF_VERI[k]);oturumSil();api('teacherLogout').catch(()=>{});goster('s-sinif');};
 $('#panel-yenile').onclick=async()=>{
   Object.keys(SINIF_VERI).forEach(k=>delete SINIF_VERI[k]);
   await siniflarYenile();
@@ -1494,6 +1574,17 @@ async function gunlukYukle(){
   });
   $('#pg-eksik-kart').hidden=!eksikler.length;eks.innerHTML='';
   eksikler.forEach(o=>{const b=el('button','cip uyari ad-link',o.ad);b.onclick=()=>ogrenciGoster(sinif,o.id);eks.append(b);});
+  uzunAraCiz(r,sinif);
+}
+// 3 gün ve daha uzun süredir okuma girmeyenler (her zaman bugüne göre; seçilen tarihten bağımsız)
+function uzunAraCiz(r,sinif){
+  const kap=$('#pg-uzun');kap.innerHTML='';
+  const liste=r.ogrenciler.map(o=>({o,g:okumadigiGunSay(r.okumalar.filter(x=>x.ogrenciId===o.id).map(x=>x.tarih),r.bugun||BUGUN)}))
+    .filter(x=>x.g>=UZUN_ARA||x.g<0).sort((a,b)=>(b.g<0?1e9:b.g)-(a.g<0?1e9:a.g)||a.o.ad.localeCompare(b.o.ad,'tr'));
+  $('#pg-uzun-kart').hidden=!liste.length;
+  liste.forEach(({o,g})=>{const b=el('button','cip uyari ad-link');b.append(document.createTextNode(o.ad+' · '),el('b',null,g<0?'hiç girmedi':g+' gün'));
+    b.onclick=()=>ogrenciGoster(sinif,o.id);kap.append(b);});
+  const oz=$('#pg-ozet');if(liste.length)oz.append(el('span','cip uyari','⚠️ '+liste.length+' öğrenci 3+ gündür girmiyor'));
 }
 
 let phIstek=0;
@@ -1555,7 +1646,7 @@ async function ogrenciYukle(){
     el('span','cip bitti',bitenler.length+' kitap bitirdi'));
   if(dkGun)oz.append(el('span','cip','günde ort. '+Math.round(dk/dkGun)+' dakika'));
   const son=tum[tum.length-1];
-  if(!son||son.tarih<gunEkle(r.bugun,-2))oz.append(el('span','cip uyari',son?'Son okuma: '+trTarih(son.tarih,false):'Hiç kayıt yok'));
+  {const g=okumadigiGunSay(tum.map(o=>o.tarih),r.bugun);if(g<0||g>=UZUN_ARA)oz.append(el('span','cip uyari',g<0?'⚠️ Hiç kayıt yok':'⚠️ '+g+' gündür okuma girmiyor (son: '+trTarih(son.tarih,false)+')'));}
   gr.append(barGrafik(gunlukDizi(donem,bas,gun)));
   $('#po-bogum').textContent=bogumSayisi(tum.map(o=>[o.tarih,o.sayfa,o.kitap,o.bitti?1:0]))+' boğum';
   kurtCiz(kr,tum.map(o=>[o.tarih,o.sayfa,o.kitap,o.bitti?1:0]));
@@ -1763,6 +1854,29 @@ function sifreKartlari(c){
   if(AYAR){const y=el('button','btn','Yazdır');y.onclick=()=>{const a=$('#yazdir-alani');a.innerHTML='';const h=el('h2',null,c.sinif+' — Okuma Günlüğüm giriş bilgileri');a.append(h,g.cloneNode(true));document.body.classList.add('yazdir');window.print();setTimeout(()=>document.body.classList.remove('yazdir'),500);};ic.splice(2,0,y);}
   modal(ic);
 }
+/* ---------- tebrik mesajlarım ---------- */
+function mesajlariCiz(){
+  const ul=$('#mesaj-liste');ul.innerHTML='';
+  (S.mesajlar||[]).forEach((m,i)=>{const li=el('li');li.append(el('span',null,m));
+    const b=el('button','sil','✕');b.type='button';b.title='Sil';b.setAttribute('aria-label','“'+m+'” mesajını sil');
+    b.onclick=()=>{if(S.mesajlar.length<=1){$('#mesaj-hata').textContent='En az bir mesaj kalmalı.';return;}const y=S.mesajlar.slice();y.splice(i,1);mesajKaydet(y);};
+    li.append(b);ul.append(li);});
+  $('#mesaj-kart').hidden=!S.mesajKaydi;
+}
+async function mesajKaydet(yeni){
+  const h=$('#mesaj-hata');h.style.color='';h.textContent='';const once=S.mesajlar;
+  S.mesajlar=yeni;mesajlariCiz();
+  try{await api('tSetMessages',S.pin,yeni);h.style.color='var(--yaprak)';h.textContent='Kaydedildi.';setTimeout(()=>{if(h.textContent==='Kaydedildi.')h.textContent='';},2500);}
+  catch(err){S.mesajlar=once;mesajlariCiz();h.textContent=err.message;}
+}
+$('#mesaj-form').addEventListener('submit',e=>{
+  e.preventDefault();const i=$('#yeni-mesaj'),m=nfc(i.value).replace(/\s+/g,' ').trim(),h=$('#mesaj-hata');
+  if(m.length<2){h.style.color='';h.textContent='Bir mesaj yazın.';i.focus();return;}
+  if(S.mesajlar.some(x=>x.toLocaleLowerCase('tr')===m.toLocaleLowerCase('tr'))){h.style.color='';h.textContent='Bu mesaj listede zaten var.';return;}
+  if(S.mesajlar.length>=30){h.style.color='';h.textContent='En fazla 30 mesaj olabilir.';return;}
+  i.value='';mesajKaydet(S.mesajlar.concat([m.slice(0,80)]));
+});
+$('#mesaj-varsayilan').onclick=()=>mesajKaydet(TEBRIKLER.slice());
 $('#ad-form').addEventListener('submit',async e=>{
   e.preventDefault();const m=$('#ad-form-mesaj');
   try{await api('tSetTeacherName',S.pin,nfc($('#ogretmen-adi').value).trim());m.style.color='var(--yaprak)';m.textContent='Kaydedildi.';}
@@ -1785,7 +1899,7 @@ async function okulYukle(veri){
 function okulSiniflariCiz(ozet){
   const t=$('#ok-siniflar');t.innerHTML='';if(!OKUL)return;
   if(!OKUL.siniflar.length){t.append(el('p','bos-durum','Henüz sınıf yok.'));return;}
-  const tb=el('table');const hr=el('tr');['Sınıf','Öğretmen','Öğrenci','7 günde okuyan','7 günde sayfa','Bugün giren'].forEach(h=>hr.append(el('th',null,h)));
+  const tb=el('table');const hr=el('tr');['Sınıf','Öğretmen','Öğrenci','7 günde okuyan','7 günde sayfa','Bugün giren','3+ gün girmeyen'].forEach(h=>hr.append(el('th',null,h)));
   const th=el('thead');th.append(hr);tb.append(th);const bd=el('tbody');
   OKUL.siniflar.forEach(c=>{
     const tr=el('tr');tr.append(el('td','top',c.sinif));
@@ -1796,7 +1910,7 @@ function okulSiniflariCiz(ozet){
     sel.onchange=async()=>{sel.disabled=true;try{OKUL=await api('aTransferClass',S.pin,c.sinif,sel.value);Object.keys(SINIF_VERI).forEach(k=>delete SINIF_VERI[k]);await siniflarYenile();okulYukle(OKUL);}catch(e){sel.value=c.ogretmen;sel.disabled=false;$('#ok-siniflar').prepend(el('p','hata',e.message));}};
     const td=el('td');td.append(sel);tr.append(td,el('td',null,c.ogrenciSayisi));
     const z=ozet&&ozet[c.sinif];
-    tr.append(el('td',null,z?z.okuyan+' / '+c.ogrenciSayisi:'·'),el('td',null,z?z.sayfa:'·'),el('td',null,z?z.bugun:'·'));
+    tr.append(el('td',null,z?z.okuyan+' / '+c.ogrenciSayisi:'·'),el('td',null,z?z.sayfa:'·'),el('td',null,z?z.bugun:'·'),el('td',z&&z.uzun?'uyari-td':null,z?z.uzun:'·'));
     bd.append(tr);
   });
   tb.append(bd);t.append(tb);
@@ -1814,7 +1928,7 @@ $('#ogretmen-form').addEventListener('submit',async e=>{
 
 /* ---------- önizleme verisi (yalnızca gerçek site dışında) ---------- */
 const Mock=(()=>{
-  let imza='';const goruldu={};const T=()=>bugunIst();
+  let imza='',mesajlar=null;const goruldu={};const T=()=>bugunIst();
   const BEN='yonetici@okul.example';
   const ogretmenler=[{eposta:BEN,ad:'Örnek Yönetici'},{eposta:'ece@okul.example',ad:'Ece Yıldız'}];
   const siniflar=[{ad:'4-A',ogretmen:BEN},{ad:'4-B',ogretmen:'ece@okul.example'}];
@@ -1842,11 +1956,12 @@ const Mock=(()=>{
   return{
     studentLogin:(k,p)=>{const s=og.find(x=>x.kullanici===k);if(!s||s.sifre!==p)return{ok:false,msg:'Kullanıcı adı ya da şifre yanlış. Tekrar dene.'};const id=s.id;
       const dn=gunEkle(T(),-1);let tebrik=null;const dr=ok.filter(x=>x.ogrenciId===id&&x.tarih===dn),r=dr[dr.length-1],ds=dr.reduce((a,x)=>a+x.sayfa,0);
-      if(r&&ds>=TEBRIK_ESIGI&&goruldu[id]!==dn){goruldu[id]=dn;tebrik={mesaj:tebrikSec(id,dn),sayfa:ds,kitap:r.kitap,imza:(sinifBul(s.sinif).ogretmen===BEN&&imza)||'Öğretmenin'};}
+      if(r&&ds>=TEBRIK_ESIGI&&goruldu[id]!==dn){goruldu[id]=dn;tebrik={mesaj:tebrikSec(id,dn,sinifBul(s.sinif).ogretmen===BEN?mesajlar:null),sayfa:ds,kitap:r.kitap,imza:(sinifBul(s.sinif).ogretmen===BEN&&imza)||'Öğretmenin'};}
       return{ok:true,tebrik,ogrenci:{id,ad:s.ad,sinif:s.sinif},bugun:T(),dun:dn,liste:liste(id)};},
     saveReading:(id,p,v)=>{const a=v.anahtar||v.tarih;const i=ok.findIndex(r=>r.ogrenciId===id&&r.anahtar===a);const r={tarih:v.tarih,anahtar:a,ogrenciId:id,kitap:v.kitap,sayfa:v.sayfa,dk:v.dakika||0,anl:v.anladiklarim,bitti:v.bitti?1:0};if(i>=0)ok[i]=r;else ok.push(r);return null;},
     studentLogout:()=>null,
-    teacherLogin:()=>({ok:true,bugun:T(),ogretmenAdi:imza,eposta:BEN,yonetici:true,siniflar:cls()}),
+    ogrenciOturumuK:k=>{const x=og.find(y=>y.kullanici===k);return x?Mock.studentLogin(k,x.sifre):{ok:false};},
+    teacherLogin:()=>({ok:true,bugun:T(),ogretmenAdi:imza,mesajlar,eposta:BEN,yonetici:true,siniflar:cls()}),
     teacherLogout:()=>null,
     tGetClasses:()=>cls(),
     tAddStudents:(p,s,t)=>{let sn=siniflar.find(x=>x.ad===s);if(!sn){sn={ad:s,ogretmen:BEN};siniflar.push(sn);}
@@ -1864,9 +1979,11 @@ const Mock=(()=>{
     tClassData:(p,s)=>{const o=og.filter(x=>x.sinif===s).sort((a,b)=>tr(a.ad,b.ad));const ids=new Set(o.map(x=>x.id));
       return{bugun:T(),ogrenciler:o.map(x=>({id:x.id,ad:x.ad})),okumalar:ok.filter(r=>ids.has(r.ogrenciId)).sort((a,b)=>a.anahtar.localeCompare(b.anahtar)).map(r=>[r.tarih,r.ogrenciId,r.sayfa,r.kitap,r.bitti,r.anl,r.dk||0])};},
     tSetTeacherName:(p,a)=>{imza=String(a||'').trim();return{ok:true};},
+    tSetMessages:(p,l)=>{mesajlar=l.slice();return{ok:true};},
     aSchool:()=>okul(),
     aSchoolSummary:()=>{const b=gunEkle(T(),-6),o={};siniflar.forEach(s=>{const ids=og.filter(x=>x.sinif===s.ad).map(x=>x.id);const r=ok.filter(x=>ids.includes(x.ogrenciId)&&x.tarih>=b);
-      o[s.ad]={okuyan:new Set(r.map(x=>x.ogrenciId)).size,sayfa:r.reduce((a,x)=>a+x.sayfa,0),bugun:new Set(r.filter(x=>x.tarih===T()).map(x=>x.ogrenciId)).size};});return o;},
+      o[s.ad]={okuyan:new Set(r.map(x=>x.ogrenciId)).size,sayfa:r.reduce((a,x)=>a+x.sayfa,0),bugun:new Set(r.filter(x=>x.tarih===T()).map(x=>x.ogrenciId)).size,
+        uzun:ids.filter(id=>{const g=okumadigiGunSay(ok.filter(x=>x.ogrenciId===id).map(x=>x.tarih),T());return g<0||g>=UZUN_ARA;}).length};});return o;},
     aAddTeacher:(p,e,a)=>{e=e.toLowerCase();const v=ogretmenler.find(x=>x.eposta===e);if(v)v.ad=a||v.ad;else ogretmenler.push({eposta:e,ad:a});return okul();},
     aRemoveTeacher:(p,e)=>{if(siniflar.some(s=>s.ogretmen===e))throw new Error('Bu öğretmenin sınıfları var. Önce sınıfları başka bir öğretmene devredin.');const i=ogretmenler.findIndex(x=>x.eposta===e);if(i>=0)ogretmenler.splice(i,1);return okul();},
     aTransferClass:(p,s,e)=>{sinifBul(s).ogretmen=e;return okul();}
@@ -1876,5 +1993,36 @@ const Mock=(()=>{
 kurtCiz($('#maskot'),[['',14,'Küçük Prens'],['',22,'Şeker Portakalı'],['',30,'Pal Sokağı'],['',18,'Momo'],['',26,'Heidi'],['',34,'Pinokyo']],null,{kitaplar:false,yakin:true});
 if(!AYAR)$('#demo-serit').hidden=false;
 goster('s-sinif');
-if(AYAR)fbHazir().catch(()=>{}); // bağlantıyı önceden hazırla
+oturumuGeriYukle();
+// Sayfa yenilenince ya da tablet yeniden açılınca açık oturuma kaldığı yerden döner; veriler sunucudan yeniden okunur.
+async function oturumuGeriYukle(){
+  const kayit=oturumOku(),b=$('#giris-btn');
+  document.querySelectorAll('.hatirla-kutu').forEach(x=>x.checked=!!(kayit&&kayit.kalici));
+  let tur=null;
+  if(AYAR){
+    if(!kayit){ // kayıt yoksa tarayıcıda kalmış eski oturumu kapat
+      Fb.acikOturum().then(t=>{if(t)api(t==='ogr'?'studentLogout':'teacherLogout');}).catch(()=>{});return;}
+    b.disabled=true;b.textContent='Yükleniyor…';
+    try{tur=await Fb.acikOturum();}catch(e){tur=null;}
+  }else tur=kayit&&kayit.tur;
+  try{
+    if(tur==='ogr'){
+      const r=AYAR?await Fb.ogrenciOturumu():Mock.ogrenciOturumuK(kayit.k);
+      if(r&&r.ok){ogrenciAc(r,true);return;}
+    }else if(tur==='ogt'){
+      const r=AYAR?await Fb.ogretmenOturumu():await api('teacherLogin');
+      if(r&&r.ok){ogretmenGirdi(r);return;}
+    }
+    oturumSil();
+  }catch(e){oturumSil();}
+  finally{b.disabled=false;b.textContent='Giriş';}
+}
+// Öğretmen paneli: sekmeye geri dönülünce (ör. tablet uykudan kalkınca) yeni kayıtları getir
+let gizlenme=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){gizlenme=Date.now();return;}
+  if(!S.pin||$('#s-panel').hidden||Date.now()-gizlenme<60000)return;
+  Object.keys(SINIF_VERI).forEach(k=>delete SINIF_VERI[k]);
+  const aktif=document.querySelector('[data-sekme][aria-selected="true"]');sekme(aktif?aktif.dataset.sekme:'gunluk');
+});
 </script>
