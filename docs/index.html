@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kodlama Atölyesi</title>
+<meta name="description" content="Kodlama Atölyesi: sınıfımızın kodlama, robot ve teknoloji etkinlikleri.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="theme-color" content="#f4efe4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kodlama Atölyesi">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  /* Kapı sayfası: Kodlama Atölyesi (Google Apps Script) bu sayfanın içinde tam ekran açılır.
+     Böylece Google'ın "Apps Komut Dosyası kullanıcısı tarafından oluşturuldu" uyarısı görünmez
+     ve site telefona/tablete uygulama gibi kurulabilir. */
+  html,body{margin:0;height:100%;background:#f4efe4;overflow:hidden}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+  .yukle{position:fixed;inset:0;display:grid;place-items:center;font:700 18px system-ui,sans-serif;color:#8c8273;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="yukle" id="yukle">Kodlama Atölyesi açılıyor…</div>
+<iframe id="site" title="Kodlama Atölyesi"
+  src="https://script.google.com/macros/s/AKfycbxb0_NMMdWForqQe3TBpZfF6wa0RA2YdIZ2AAblUtV-6Ht6IGGDpE4HddEzpVmFbHi9_Q/exec"
+  allow="fullscreen; autoplay; clipboard-read; clipboard-write; microphone; camera" allowfullscreen></iframe>
+<script>
+  document.getElementById('site').addEventListener('load',function(){ document.getElementById('yukle').remove(); });
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+  /* Sitedeki "Ana ekrana ekle" düğmesi buraya sorar: kurulum penceresi açılabiliyor mu, uygulama zaten kurulu mu? */
+  var kurulum=null;
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); kurulum=e; });
+  window.addEventListener('appinstalled',function(){ kurulum=null; });
+  function kurulu(){ return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches); }
+  window.addEventListener('message',function(e){
+    var d=e.data; if(!d||typeof d!=='object'||!e.source) return;
+    if(d.ka==='durum') e.source.postMessage({ka:'durum',kapi:true,kurulu:kurulu(),kurulabilir:!!kurulum},'*');
+    if(d.ka==='kur'){
+      if(!kurulum){ e.source.postMessage({ka:'kur',sonuc:'yok'},'*'); return; }
+      var k=kurulum; kurulum=null; k.prompt();
+      k.userChoice.then(function(c){ e.source.postMessage({ka:'kur',sonuc:c&&c.outcome==='accepted'?'kuruldu':'vazgecti'},'*'); })
+        .catch(function(){ e.source.postMessage({ka:'kur',sonuc:'yok'},'*'); });
+    }
+  });
+</script>
+</body>
+</html>

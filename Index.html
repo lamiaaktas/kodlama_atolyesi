@@ -4819,7 +4819,16 @@ function anaEkranAc(){
     el('p','ae-not','Sonra Kodlama Atölyesi\'ni bir uygulama gibi ana ekrandaki simgeden açabilirsin. Öğrenci girişinde yine şifre resmi sorulur.'),tm);
   o.appendChild(d); katman(o);
 }
-(function(){ const b=$('anaEkranBtn'); b.innerHTML='📲 Ana ekrana ekle'; b.setAttribute('aria-label','Ana ekrana ekle'); b.onclick=anaEkranAc; b.hidden=!anaEkranGoster(); })();
+/* Site, GitHub'daki kapı sayfasının (docs/index.html) içinde açıldıysa ona sorulur:
+   uygulama kurulu mu, Android'deki "Yükle" penceresi açılabiliyor mu? */
+const KAPI={var:false,kurulu:false,kurulabilir:false,eklendi:false};
+function kapiyaYaz(m){ try{ if(window.top!==window.self) window.top.postMessage(m,'*'); }catch(e){} }
+window.addEventListener('message',function(e){ const d=e.data; if(!d||typeof d!=='object'||!d.ka) return;
+  if(d.ka==='durum'){ KAPI.var=!!d.kapi; KAPI.kurulu=!!d.kurulu; KAPI.kurulabilir=!!d.kurulabilir; $('anaEkranBtn').hidden=KAPI.kurulu||KAPI.eklendi||!anaEkranGoster(); }
+  if(d.ka==='kur'){ if(d.sonuc==='kuruldu'){ KAPI.eklendi=true; bildir('Kodlama Atölyesi ana ekrana eklendi ✓'); $('anaEkranBtn').hidden=true; } else if(d.sonuc==='yok') anaEkranAc(); } });
+function anaEkranDugme(){ if(KAPI.kurulabilir){ KAPI.kurulabilir=false; kapiyaYaz({ka:'kur'}); } else { anaEkranAc(); kapiyaYaz({ka:'durum'}); } }
+(function(){ const b=$('anaEkranBtn'); b.innerHTML='📲 Ana ekrana ekle'; b.setAttribute('aria-label','Ana ekrana ekle'); b.onclick=anaEkranDugme; b.hidden=!anaEkranGoster();
+  kapiyaYaz({ka:'durum'}); setTimeout(function(){ kapiyaYaz({ka:'durum'}); },2500); })();
 /* ---- Tarz: klasik + claude-video-2 stilleri. Bu cihazda hatırlanır. ---- */
 IC.palet='<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3"/><circle cx="10" cy="7.3" r="1.3"/><circle cx="14.5" cy="7.3" r="1.3"/><circle cx="17" cy="11" r="1.3"/>';
 const TARZLAR=[['klasik','Klasik'],['kagit','Kâğıt Kesik'],['mavi','Mavi Kopya'],['kasaba','Oyuncak Kasaba']];
