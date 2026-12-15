@@ -236,6 +236,27 @@ body.sunum .sunum-kapat{display:flex;gap:12px;position:fixed;top:calc(14px + env
 .dialog{background:#fff;border-radius:30px;padding:24px;max-width:440px;width:100%;display:grid;gap:16px;justify-items:center;text-align:center;box-shadow:0 8px 0 #dccfb9}
 .dialog .buyuk{font-size:84px;line-height:1}
 .dialog .buyuk img{width:110px;height:110px;object-fit:contain}
+/* Karakter tasarla */
+.ts-dialog{max-width:900px;gap:12px}
+.ts-dialog h2{margin:0;font-family:var(--f-d);font-size:26px}
+.ts-govde{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;width:100%;text-align:left}
+.ts-sol{display:grid;gap:10px;justify-items:center;align-content:start}
+.ts-onizle{width:240px;height:300px;border-radius:22px;background:radial-gradient(circle at 50% 40%,#fff,#efe6d6);display:grid;place-items:center}
+.ts-onizle svg{width:100%;height:100%}
+.ts-ad{width:100%;font:800 17px var(--f-g,Nunito),sans-serif;padding:10px 12px;border-radius:14px;border:2px solid #eadfcd;text-align:center}
+.ts-sag{display:grid;gap:12px;align-content:start;min-width:0}
+.ts-sekmeler{display:flex;flex-wrap:wrap;gap:6px}
+.ts-sekme{border:2px solid #eadfcd;background:#fffaf1;border-radius:999px;padding:6px 12px;font:800 14px var(--f-g,Nunito),sans-serif;color:#5b5346;cursor:pointer}
+.ts-sekme.secik{background:var(--mor);border-color:var(--mor);color:#fff}
+.ts-secenek{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:330px;overflow:auto;padding:2px}
+.ts-sec{border:3px solid #eadfcd;background:#fff;border-radius:16px;padding:4px 4px 6px;display:grid;justify-items:center;gap:2px;cursor:pointer;font:800 12px var(--f-g,Nunito),sans-serif;color:#5b5346}
+.ts-sec svg{width:100%;height:92px}
+.ts-sec.secik{border-color:var(--mor);background:#f1ebff}
+.ts-renk{display:flex;flex-wrap:wrap;gap:8px}
+.ts-boya{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #d8cfbf;cursor:pointer}
+.ts-boya.secik{box-shadow:0 0 0 4px var(--mor)}
+.ts-alt{justify-content:flex-end;width:100%}
+@media (max-width:700px){ .ts-govde{grid-template-columns:1fr} .ts-onizle{width:170px;height:212px} .ts-secenek{max-height:240px;grid-template-columns:repeat(auto-fill,minmax(78px,1fr))} .ts-sec svg{height:74px} }
 /* Resimli şifre */
 .rs-dialog{max-width:620px;gap:12px}
 .rs-kim{display:flex;align-items:center;gap:12px;font-family:var(--f-d);font-size:22px;font-weight:800}
@@ -3470,6 +3491,7 @@ const IC = {
   search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  tasarla:'<circle cx="12" cy="7" r="4"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M16 3l2 2"/>',
   brush:'<path d="M14 4.5l5.5 5.5-7 7L7 11.5z"/><path d="M9 13.5c-3-1-6 1-6 4.5 0 1.2-.6 2-1.5 2.5 3 .8 7 .5 8-3.5"/>',
   circle:'<circle cx="12" cy="12" r="8"/>', rect:'<rect x="4" y="5" width="16" height="14" rx="2"/>', tri:'<path d="M12 4l9 16H3z"/>', line:'<path d="M5 19 19 5"/>',
   eraser:'<path d="M3.5 16.5 13 7l6 6-7 7H7z"/><path d="M8 11.5l6 6M13 20.5h8"/>',
@@ -4228,7 +4250,7 @@ function karakterleriCiz(){
     c.onclick=function(){ S.cur=i; S.hedef={si:0,yol:[]}; S.sec=null; karakterleriCiz(); kodCiz(); };
     c.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); c.onclick(); } };
     if(i===S.cur){
-      const b=icBtn('mini kalem','pencil','Boya'); b.onclick=function(e){ e.stopPropagation(); boyaAc('karakter',i); };
+      const b=icBtn('mini kalem','pencil',s.tasarim?'Tasarımı düzenle':'Boya'); b.onclick=function(e){ e.stopPropagation(); if(s.tasarim) tasarimAc(i); else boyaAc('karakter',i); };
       const kp=icBtn('mini kopya','copy','Kopyala'); kp.onclick=function(e){ e.stopPropagation(); const n=kopya(s); n.id=uid(); n.x=Math.min(W-20,s.x+30); n.y=Math.min(H-20,s.y+10); l.splice(i+1,0,n); S.cur=i+1; rtSifirla(); karakterleriCiz(); kodCiz(); degisti(); };
       const sl=icBtn('mini sil','x','Sil'); sl.onclick=function(e){ e.stopPropagation(); onayla({s:s},'Silinsin mi?',function(){ l.splice(i,1); S.cur=Math.max(0,Math.min(i,l.length-1)); S.sec=null; S.hedef={si:0,yol:[]}; rtSifirla(); karakterleriCiz(); kodCiz(); degisti(); }); };
       const cv2=icBtn('mini cevir','cevir','Ters çevir'); cv2.onclick=function(e){ e.stopPropagation(); s.ayna=!s.ayna; rtSifirla(); karakterleriCiz(); degisti(); };
@@ -4472,6 +4494,7 @@ function karakterSecici(){
     b.onclick=function(){ kat=c[0]; mod='galeri'; cip.querySelectorAll('.cip').forEach(function(x){ x.classList.remove('on'); }); b.classList.add('on'); doldur(); }; cip.appendChild(b); });
   function doldur(){
     const iz=K.iz; iz.innerHTML='';
+    iz.appendChild(ozelKart('tasarla','tasarla','Karakter tasarla',function(){ kapat(); tasarimAc(null); }));
     iz.appendChild(ozelKart('yukle','upload','Resim yükle',function(){ dosyaSec(function(img){ kapat(); karakterResimden(img,'Resmim'); }); }));
     iz.appendChild(ozelKart('ciz','brush','Kendin çiz',function(){ kapat(); boyaAc('karakter',-1); }));
     const q=kucult(K.inp.value.trim());
@@ -4510,7 +4533,7 @@ function arkaSecici(){
 function karakterEkle(o){
   const c=sc(), n=c.sprites.length;
   const s={id:uid(),ad:o.ad||'Karakter',x:110+(n*78)%280,y:140+(n*46)%150,scripts:[[]]};
-  if(o.lib){ s.lib=o.lib; s.w=s.h=LIB_BOY; } else { s.img=o.img; s.w=o.w; s.h=o.h; }
+  if(o.lib){ s.lib=o.lib; s.w=s.h=LIB_BOY; } else { s.img=o.img; s.w=o.w; s.h=o.h; if(o.tasarim) s.tasarim=o.tasarim; }
   c.sprites.push(s); S.cur=c.sprites.length-1; S.sec=null; S.hedef={si:0,yol:[]}; rtSifirla(); karakterleriCiz(); kodCiz(); degisti();
 }
 function dosyaSec(fn){
@@ -4529,6 +4552,162 @@ function disResim(url){
 }
 function webpVar(){ try{ const k=document.createElement('canvas'); k.width=k.height=1; return k.toDataURL('image/webp').indexOf('data:image/webp')===0; }catch(e){ return false; } }
 const WEBP=webpVar();
+/* ================= KARAKTER TASARLA =================
+   Çocuk saçı, gözü, kaşı, ağzı, kıyafeti, kol ve bacak duruşunu seçerek kendi karakterini yapar.
+   Karakter SVG ile çizilir, resme çevrilip sahneye eklenir; seçimler s.tasarim'de saklanır, kalemle yeniden düzenlenir. */
+const TS_TEN=['#ffe3cc','#f6c9a3','#e3a97f','#c68a5e','#965f3b','#6a4127'];
+const TS_SAC_RENK=['#2b1d14','#5a3a22','#9a5b2e','#d9a441','#f4d77e','#c0392b','#e05a9c','#3b8bd6','#8a6ad0','#dfe3e8'];
+const TS_RENK=['#e5484d','#f08a24','#ffc933','#3fb56a','#20b2aa','#3b8bd6','#8a6ad0','#e05a9c','#2b2d42','#ffffff','#8d6e63','#9aa3b0'];
+const TS_KAT=[
+  {k:'sac',ad:'Saç',sec:[['kisa','Kısa'],['dikdik','Diken'],['kivircik','Kıvırcık'],['uzun','Uzun'],['atkuyrugu','At kuyruğu'],['orgu','Örgü'],['topuz','Topuz'],['kel','Saçsız']],renk:'sacRenk',palet:TS_SAC_RENK,yakin:true},
+  {k:'goz',ad:'Göz',sec:[['yuvarlak','Yuvarlak'],['buyuk','Parlak'],['mutlu','Mutlu'],['kirpik','Kirpikli'],['kirp','Göz kırpan'],['gozluk','Gözlüklü']],yakin:true},
+  {k:'kas',ad:'Kaş',sec:[['normal','Normal'],['kalin','Kalın'],['kizgin','Kararlı'],['sasir','Şaşkın'],['yok','Yok']],yakin:true},
+  {k:'agiz',ad:'Ağız',sec:[['gulum','Gülümseme'],['kahkaha','Kahkaha'],['dil','Dil çıkaran'],['o','Şaşkın'],['duz','Düz'],['uzgun','Üzgün']],yakin:true},
+  {k:'ten',ad:'Ten',renk:'ten',palet:TS_TEN,yakin:true},
+  {k:'ust',ad:'Üst',sec:[['tisort','Tişört'],['kazak','Kazak'],['gomlek','Gömlek'],['kapson','Kapüşonlu'],['elbise','Elbise'],['super','Süper kahraman']],renk:'ustRenk',palet:TS_RENK},
+  {k:'alt',ad:'Alt',sec:[['pantolon','Pantolon'],['sort','Şort'],['etek','Etek'],['tayt','Tayt']],renk:'altRenk',palet:TS_RENK},
+  {k:'ayak',ad:'Ayakkabı',sec:[['spor','Spor'],['bot','Bot'],['sandalet','Sandalet']],renk:'ayakRenk',palet:TS_RENK},
+  {k:'kol',ad:'Kollar',sec:[['asagi','Aşağıda'],['selam','El sallıyor'],['yukari','Havada'],['yana','Yana açık'],['belde','Elleri belde'],['alkis','Alkışlıyor']]},
+  {k:'bacak',ad:'Bacaklar',sec:[['duz','Düz'],['acik','Açık'],['adim','Yürüyor'],['zipla','Zıplıyor'],['tek','Tek ayak']]},
+  {k:'aks',ad:'Aksesuar',sec:[['yok','Yok'],['kep','Kep'],['tac','Taç'],['fiyonk','Fiyonk'],['kulaklik','Kulaklık'],['bere','Bere']],renk:'aksRenk',palet:TS_RENK,yakin:true}
+];
+const TS_VARS={ten:'#f6c9a3',sac:'kisa',sacRenk:'#5a3a22',goz:'yuvarlak',kas:'normal',agiz:'gulum',ust:'tisort',ustRenk:'#3b8bd6',alt:'pantolon',altRenk:'#2b2d42',ayak:'spor',ayakRenk:'#e5484d',kol:'asagi',bacak:'duz',aks:'yok',aksRenk:'#e5484d'};
+function tsKoyu(h,f){ const n=parseInt(h.slice(1),16); let r=n>>16,g=(n>>8)&255,b=n&255; f=f==null?.72:f; return '#'+[r,g,b].map(function(v){ return Math.round(v*f).toString(16).padStart(2,'0'); }).join(''); }
+function tsUc(x,y,a,l){ const r=a*Math.PI/180; return [x-Math.sin(r)*l,y+Math.cos(r)*l]; }
+function tsCizgi(a,b,w,c){ return tsCizgiTek(a,b,w+3,tsKoyu(c,.7))+tsCizgiTek(a,b,w,c); }
+function tsCizgiTek(a,b,w,c){ return '<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'; }
+function tsSvg(t,vb){
+  t=Object.assign({},TS_VARS,t||{});
+  const TEN=t.ten, TK=tsKoyu(TEN,.82), SAC=t.sacRenk, SK=tsKoyu(SAC,.75), UST=t.ustRenk, UK=tsKoyu(UST,.8), ALT=t.altRenk, AK=tsKoyu(ALT,.8), AY=t.ayakRenk, AKS=t.aksRenk, INK='#2b2d42';
+  const cx=110, hy=84, hr=44;
+  let arka='', bac='', govde='', kol='', bas='', on='';
+  /* --- pelerin / kapüşon / arka saç --- */
+  if(t.ust==='super'){ const pc=UST.toLowerCase()==='#e5484d'?'#ffc933':'#e5484d'; arka+='<path d="M84 134 L136 134 L160 262 Q110 276 60 262 Z" fill="'+pc+'" stroke="'+tsKoyu(pc,.8)+'" stroke-width="3"/>'; }
+  if(t.ust==='kapson') arka+='<path d="M60 112 Q58 62 110 58 Q162 62 160 112 L150 142 L70 142 Z" fill="'+UK+'"/>';
+  if(t.sac==='uzun') arka+='<path d="M64 80 Q62 40 110 38 Q158 40 156 80 L162 170 Q110 182 58 170 Z" fill="'+SAC+'"/>';
+  if(t.sac==='atkuyrugu') arka+='<path d="M150 70 Q190 82 176 138 Q170 160 156 168 Q170 128 146 96 Z" fill="'+SAC+'"/><circle cx="152" cy="74" r="7" fill="'+AKS+'"/>';
+  if(t.sac==='orgu') [[66,1],[154,-1]].forEach(function(p){ for(let i=0;i<4;i++) arka+='<ellipse cx="'+(p[0]-p[1]*4)+'" cy="'+(108+i*18)+'" rx="10" ry="11" fill="'+(i%2?SK:SAC)+'"/>'; arka+='<circle cx="'+(p[0]-p[1]*4)+'" cy="186" r="6" fill="'+AKS+'"/>'; });
+  if(t.sac==='kivircik') for(let i=0;i<12;i++){ const a=Math.PI*(0.95+i*0.1); arka+='<circle cx="'+(cx+Math.cos(a)*50).toFixed(1)+'" cy="'+(hy-6+Math.sin(a)*48).toFixed(1)+'" r="17" fill="'+SAC+'"/>'; }
+  /* --- bacaklar --- */
+  const BP={duz:[[4,0],[-4,0]],acik:[[20,0],[-20,0]],adim:[[22,-34],[-8,4]],zipla:[[34,-62],[-34,62]],tek:[[2,0],[-64,104]]}[t.bacak]||[[4,0],[-4,0]];
+  [[98,BP[0],-1],[122,BP[1],1]].forEach(function(L){
+    const kalca=[L[0],206], diz=tsUc(kalca[0],kalca[1],L[1][0],38), ayak=tsUc(diz[0],diz[1],L[1][0]+L[1][1],36);
+    const ince=t.alt==='tayt'?17:20, uyluk=(t.alt==='pantolon'||t.alt==='tayt')&&t.ust!=='elbise'?ALT:TEN, baldir=uyluk;
+    bac+=tsCizgi(kalca,diz,ince,uyluk)+tsCizgi(diz,ayak,ince,baldir);
+    if(t.alt==='sort'&&t.ust!=='elbise') bac+=tsCizgi(kalca,tsUc(kalca[0],kalca[1],L[1][0],24),22,ALT);
+    const fx=ayak[0]+L[2]*7, fy=ayak[1]+3;
+    if(t.ayak==='bot') bac+='<rect x="'+(fx-13).toFixed(1)+'" y="'+(fy-16).toFixed(1)+'" width="26" height="22" rx="6" fill="'+AY+'"/><rect x="'+(fx-15).toFixed(1)+'" y="'+(fy+2).toFixed(1)+'" width="30" height="7" rx="3" fill="'+tsKoyu(AY,.6)+'"/>';
+    else if(t.ayak==='sandalet') bac+='<ellipse cx="'+fx.toFixed(1)+'" cy="'+fy.toFixed(1)+'" rx="14" ry="7" fill="'+TEN+'"/><ellipse cx="'+fx.toFixed(1)+'" cy="'+(fy+5).toFixed(1)+'" rx="15" ry="3.5" fill="'+tsKoyu(AY,.7)+'"/><path d="M'+(fx-9).toFixed(1)+' '+(fy-2).toFixed(1)+' l18 0" stroke="'+AY+'" stroke-width="4" stroke-linecap="round"/>';
+    else bac+='<ellipse cx="'+fx.toFixed(1)+'" cy="'+fy.toFixed(1)+'" rx="15" ry="8.5" fill="'+AY+'"/><path d="M'+(fx-14).toFixed(1)+' '+(fy+4).toFixed(1)+' q14 6 28 0" stroke="#fff" stroke-width="3" fill="none"/>';
+  });
+  /* --- gövde --- */
+  if(t.alt==='etek'&&t.ust!=='elbise') govde+='<path d="M80 196 L140 196 L156 236 Q110 246 64 236 Z" fill="'+ALT+'"/><path d="M90 200 L84 238 M110 200 L110 242 M130 200 L136 238" stroke="'+AK+'" stroke-width="2"/>';
+  if(t.ust==='elbise') govde+='<path d="M84 132 Q110 124 136 132 L140 182 L162 244 Q110 258 58 244 L80 182 Z" fill="'+UST+'" stroke="'+tsKoyu(UST,.72)+'" stroke-width="1.5"/><rect x="80" y="176" width="60" height="9" rx="4" fill="'+UK+'"/><circle cx="110" cy="180" r="6" fill="#fff" opacity=".9"/>';
+  else {
+    govde+='<rect x="80" y="128" width="60" height="82" rx="18" fill="'+UST+'" stroke="'+tsKoyu(UST,.72)+'" stroke-width="1.5"/>';
+    if(t.alt!=='etek') govde+='<rect x="82" y="196" width="56" height="16" rx="6" fill="'+ALT+'"/>';
+    if(t.ust==='kazak') govde+='<rect x="80" y="188" width="60" height="12" rx="5" fill="'+UK+'"/><path d="M80 152 H140 M80 162 H140" stroke="'+UK+'" stroke-width="5" opacity=".55"/>';
+    if(t.ust==='gomlek') govde+='<path d="M98 128 L110 146 L122 128 Z" fill="#fff"/><path d="M96 126 L104 144 L110 132 M124 126 L116 144 L110 132" fill="#fff" stroke="'+UK+'" stroke-width="2"/>'+[154,170,186].map(function(y){ return '<circle cx="110" cy="'+y+'" r="2.8" fill="'+UK+'"/>'; }).join('');
+    if(t.ust==='kapson') govde+='<rect x="92" y="170" width="36" height="20" rx="8" fill="'+UK+'"/><path d="M102 132 v20 M118 132 v20" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
+    if(t.ust==='super') govde+='<path d="M110 146 l7 14 15 2 -11 10 3 15 -14 -8 -14 8 3 -15 -11 -10 15 -2 z" fill="#ffc933" stroke="#e0a800" stroke-width="2"/>';
+    if(t.ust==='tisort') govde+='<path d="M98 129 Q110 140 122 129" stroke="'+UK+'" stroke-width="4" fill="none"/>';
+  }
+  /* --- kollar --- */
+  const KP={asagi:[[12,0],[-12,0]],selam:[[12,0],[-130,-34]],yukari:[[138,22],[-138,-22]],yana:[[86,0],[-86,0]],belde:[[30,-74],[-30,74]],alkis:[[20,-117],[-20,117]]}[t.kol]||[[12,0],[-12,0]];
+  const uzunKol=t.ust==='kazak'||t.ust==='gomlek'||t.ust==='kapson'||t.ust==='super';
+  [[85,KP[0]],[135,KP[1]]].forEach(function(K){
+    const om=[K[0],142], dir=tsUc(om[0],om[1],K[1][0],32), el=tsUc(dir[0],dir[1],K[1][0]+K[1][1],29);
+    kol+=tsCizgi(om,dir,16,uzunKol?UST:TEN)+tsCizgi(dir,el,15,uzunKol?UST:TEN);
+    if(!uzunKol) kol+=tsCizgi(om,tsUc(om[0],om[1],K[1][0],14),19,UST);
+    kol+='<circle cx="'+el[0].toFixed(1)+'" cy="'+el[1].toFixed(1)+'" r="9" fill="'+TEN+'" stroke="'+tsKoyu(TEN,.75)+'" stroke-width="1.5"/>';
+  });
+  /* --- baş --- */
+  bas+='<rect x="102" y="118" width="16" height="16" rx="5" fill="'+TK+'"/>';
+  bas+='<circle cx="'+(cx-hr)+'" cy="'+(hy+6)+'" r="9" fill="'+TEN+'"/><circle cx="'+(cx+hr)+'" cy="'+(hy+6)+'" r="9" fill="'+TEN+'"/>';
+  bas+='<circle cx="'+cx+'" cy="'+hy+'" r="'+hr+'" fill="'+TEN+'" stroke="'+tsKoyu(TEN,.85)+'" stroke-width="1.5"/>';
+  bas+='<circle cx="84" cy="104" r="8" fill="#ff7a8a" opacity=".35"/><circle cx="136" cy="104" r="8" fill="#ff7a8a" opacity=".35"/>';
+  /* gözler */
+  const GX=[94,126], GY=90;
+  function gozYuvarlak(x,r){ return '<circle cx="'+x+'" cy="'+GY+'" r="'+r+'" fill="'+INK+'"/><circle cx="'+(x+2)+'" cy="'+(GY-2)+'" r="'+(r/3)+'" fill="#fff"/>'; }
+  GX.forEach(function(x,i){
+    if(t.goz==='buyuk') bas+='<ellipse cx="'+x+'" cy="'+GY+'" rx="8" ry="10" fill="'+INK+'"/><circle cx="'+(x+3)+'" cy="'+(GY-4)+'" r="3.4" fill="#fff"/><circle cx="'+(x-3)+'" cy="'+(GY+4)+'" r="1.6" fill="#fff"/>';
+    else if(t.goz==='mutlu') bas+='<path d="M'+(x-7)+' '+(GY+2)+' Q'+x+' '+(GY-8)+' '+(x+7)+' '+(GY+2)+'" stroke="'+INK+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+    else if(t.goz==='kirp'&&i===1) bas+='<path d="M'+(x-7)+' '+GY+' Q'+x+' '+(GY+6)+' '+(x+7)+' '+GY+'" stroke="'+INK+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+    else { bas+=gozYuvarlak(x,6);
+      if(t.goz==='kirpik'){ const s=i?1:-1; bas+='<path d="M'+(x+s*4)+' '+(GY-5)+' l'+(s*5)+' -4 M'+(x+s*6)+' '+(GY-2)+' l'+(s*6)+' -1" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>'; } }
+  });
+  if(t.goz==='gozluk') bas+='<circle cx="94" cy="90" r="13" fill="rgba(255,255,255,.25)" stroke="'+INK+'" stroke-width="3.2"/><circle cx="126" cy="90" r="13" fill="rgba(255,255,255,.25)" stroke="'+INK+'" stroke-width="3.2"/><path d="M107 89 h6 M81 88 l-14 -4 M139 88 l14 -4" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>';
+  /* kaşlar */
+  const KASR=tsKoyu(SAC==='#dfe3e8'?'#8d8f98':SAC,.85);
+  if(t.kas==='normal') bas+='<path d="M86 75 Q94 70 102 74 M118 74 Q126 70 134 75" stroke="'+KASR+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  if(t.kas==='kalin') bas+='<path d="M85 76 Q94 69 103 74 M117 74 Q126 69 135 76" stroke="'+KASR+'" stroke-width="6" fill="none" stroke-linecap="round"/>';
+  if(t.kas==='kizgin') bas+='<path d="M86 72 L103 78 M117 78 L134 72" stroke="'+KASR+'" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+  if(t.kas==='sasir') bas+='<path d="M86 70 Q94 62 102 68 M118 68 Q126 62 134 70" stroke="'+KASR+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  /* ağız */
+  const MY=108;
+  if(t.agiz==='gulum') bas+='<path d="M100 '+MY+' Q110 '+(MY+10)+' 120 '+MY+'" stroke="'+INK+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+  if(t.agiz==='kahkaha') bas+='<path d="M98 '+(MY-2)+' Q110 '+(MY-2)+' 122 '+(MY-2)+' Q120 '+(MY+16)+' 110 '+(MY+16)+' Q100 '+(MY+16)+' 98 '+(MY-2)+' Z" fill="'+INK+'"/><path d="M103 '+(MY+10)+' Q110 '+(MY+5)+' 117 '+(MY+10)+' Q110 '+(MY+16)+' 103 '+(MY+10)+'Z" fill="#ff7a8a"/>';
+  if(t.agiz==='dil') bas+='<path d="M100 '+MY+' Q110 '+(MY+9)+' 120 '+MY+'" stroke="'+INK+'" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M106 '+(MY+5)+' q4 12 9 0 z" fill="#ff7a8a" stroke="'+INK+'" stroke-width="1.5"/>';
+  if(t.agiz==='o') bas+='<ellipse cx="110" cy="'+(MY+3)+'" rx="6" ry="8" fill="'+INK+'"/>';
+  if(t.agiz==='duz') bas+='<path d="M101 '+(MY+2)+' H119" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>';
+  if(t.agiz==='uzgun') bas+='<path d="M100 '+(MY+7)+' Q110 '+(MY-2)+' 120 '+(MY+7)+'" stroke="'+INK+'" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+  /* --- ön saç --- */
+  if(t.sac!=='kel'){
+    if(t.sac==='dikdik') on+='<path d="M66 82 L62 58 L76 64 L78 40 L92 54 L100 32 L110 50 L122 32 L128 54 L144 40 L144 64 L158 58 L154 82 Q150 60 110 58 Q70 60 66 82 Z" fill="'+SAC+'"/>';
+    else if(t.sac==='kivircik') for(let i=0;i<7;i++){ const a=Math.PI*(1.1+i*0.13); on+='<circle cx="'+(cx+Math.cos(a)*36).toFixed(1)+'" cy="'+(hy-12+Math.sin(a)*30).toFixed(1)+'" r="14" fill="'+SAC+'"/>'; }
+    else {
+      on+='<path d="M65 86 Q60 38 110 38 Q160 38 155 86 Q150 64 134 58 Q114 70 84 62 Q70 70 65 86 Z" fill="'+SAC+'"/>';
+      if(t.sac==='uzun'||t.sac==='orgu') on+='<path d="M66 86 Q64 110 70 128 L76 128 Q72 104 74 84 Z M154 86 Q156 110 150 128 L144 128 Q148 104 146 84 Z" fill="'+SAC+'"/>';
+      if(t.sac==='topuz') on+='<circle cx="110" cy="34" r="18" fill="'+SAC+'"/><path d="M96 42 Q110 50 124 42" stroke="'+AKS+'" stroke-width="5" fill="none"/>';
+    }
+  }
+  /* --- aksesuar --- */
+  if(t.aks==='kep') on+='<path d="M64 74 Q64 34 110 34 Q156 34 156 74 Z" fill="'+AKS+'"/><path d="M60 72 Q110 62 176 70 Q178 80 156 78 Q110 72 62 80 Z" fill="'+tsKoyu(AKS,.75)+'"/><circle cx="110" cy="36" r="5" fill="'+tsKoyu(AKS,.7)+'"/>';
+  if(t.aks==='tac') on+='<path d="M80 50 L84 22 L97 38 L110 16 L123 38 L136 22 L140 50 Z" fill="#ffc933" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><circle cx="110" cy="40" r="4.5" fill="#e5484d"/><circle cx="92" cy="44" r="3.5" fill="#3b8bd6"/><circle cx="128" cy="44" r="3.5" fill="#3fb56a"/>';
+  if(t.aks==='fiyonk') on+='<path d="M136 46 L116 34 L118 58 Z M136 46 L156 34 L154 58 Z" fill="'+AKS+'" stroke="'+tsKoyu(AKS,.75)+'" stroke-width="2"/><circle cx="136" cy="46" r="6" fill="'+tsKoyu(AKS,.75)+'"/>';
+  if(t.aks==='kulaklik') on+='<path d="M64 88 Q62 30 110 30 Q158 30 156 88" stroke="'+tsKoyu(AKS,.8)+'" stroke-width="7" fill="none"/><rect x="54" y="78" width="18" height="28" rx="8" fill="'+AKS+'"/><rect x="148" y="78" width="18" height="28" rx="8" fill="'+AKS+'"/>';
+  if(t.aks==='bere') on+='<path d="M64 76 Q62 30 110 30 Q158 30 156 76 Z" fill="'+AKS+'"/><rect x="60" y="66" width="100" height="16" rx="8" fill="'+tsKoyu(AKS,.78)+'"/><circle cx="110" cy="26" r="11" fill="#fff"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+(vb||'0 0 220 320')+'">'+arka+bac+govde+kol+bas+on+'</svg>';
+}
+function tsResim(t,fn){
+  const im=new Image(); im.onload=function(){ const k=document.createElement('canvas'); k.width=330; k.height=480; const c=k.getContext('2d'); c.drawImage(im,0,0,330,480);
+    fn(WEBP?k.toDataURL('image/webp',0.9):k.toDataURL('image/png')); };
+  im.onerror=function(){ bildir('Karakter resmi oluşturulamadı.'); };
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tsSvg(t));
+}
+function tsRastgele(){ const t={}; TS_KAT.forEach(function(k){ if(k.sec) t[k.k]=k.sec[Math.floor(Math.random()*k.sec.length)][0]; if(k.renk) t[k.renk]=k.palet[Math.floor(Math.random()*k.palet.length)]; }); if(Math.random()<.5) t.aks='yok'; return t; }
+function tasarimAc(i){
+  const s=i!=null?sc().sprites[i]:null;
+  const t=Object.assign({},TS_VARS,(s&&s.tasarim)||{});
+  let kat=TS_KAT[0];
+  const o=el('div','ortu'), d=el('div','dialog ts-dialog'); d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
+  const sol=el('div','ts-sol'), on=el('div','ts-onizle'), ad=el('input'); ad.className='ts-ad'; ad.maxLength=20; ad.placeholder='Karakterinin adı'; ad.value=(s&&s.ad)||'';
+  const zar=el('button','cb beyaz hap','🎲 Rastgele'); zar.onclick=function(){ Object.assign(t,tsRastgele()); ciz(); };
+  sol.append(on,ad,zar);
+  const sag=el('div','ts-sag'), sekmeler=el('div','ts-sekmeler'), secenek=el('div','ts-secenek'), renk=el('div','ts-renk');
+  sag.append(sekmeler,secenek,renk);
+  const alt=el('div','sira ts-alt'), vaz=el('button','cb beyaz hap','Vazgeç'), tamam=el('button','cb yesil hap',s?'Kaydet':'Sahneye ekle');
+  alt.append(vaz,tamam);
+  d.append(el('h2',null,s?'Karakterini düzenle':'Karakterini tasarla'),el('div','ts-govde'),alt);
+  d.querySelector('.ts-govde').append(sol,sag); o.appendChild(d); katman(o);
+  vaz.onclick=kapat;
+  tamam.onclick=function(){ tamam.disabled=true; tsResim(t,function(url){ const isim=(ad.value.trim()||'Karakterim').slice(0,20), tas=Object.assign({},t);
+    kapat();
+    if(s){ s.img=url; s.tasarim=tas; s.ad=isim; s.h=Math.round(s.w*480/330)||120; rtSifirla(); karakterleriCiz(); degisti(); bildir('Karakter güncellendi ✓'); }
+    else karakterEkle({img:url,ad:isim,w:82,h:120,tasarim:tas}); }); };
+  function ciz(){
+    on.innerHTML=tsSvg(t);
+    sekmeler.innerHTML=''; TS_KAT.forEach(function(k){ const b=el('button','ts-sekme'+(k===kat?' secik':''),k.ad); b.onclick=function(){ kat=k; ciz(); }; sekmeler.appendChild(b); });
+    secenek.innerHTML=''; secenek.hidden=!kat.sec;
+    if(kat.sec) kat.sec.forEach(function(sv){ const b=el('button','ts-sec'+(t[kat.k]===sv[0]?' secik':'')); const dn=Object.assign({},t); dn[kat.k]=sv[0];
+      b.innerHTML=tsSvg(dn,kat.yakin?'40 10 140 130':'0 0 220 320'); b.appendChild(el('span',null,sv[1])); b.setAttribute('aria-label',sv[1]);
+      b.onclick=function(){ t[kat.k]=sv[0]; ciz(); }; secenek.appendChild(b); });
+    renk.innerHTML=''; renk.hidden=!kat.renk;
+    if(kat.renk) kat.palet.forEach(function(c){ const b=el('button','ts-boya'+(t[kat.renk]===c?' secik':'')); b.style.background=c; b.setAttribute('aria-label','Renk'); b.onclick=function(){ t[kat.renk]=c; ciz(); }; renk.appendChild(b); });
+  }
+  ciz();
+}
+
 function karakterResimden(img,ad){
   const m=Math.max(img.naturalWidth,img.naturalHeight), olc=Math.min(1,320/m);
   const k=document.createElement('canvas'); k.width=Math.max(1,Math.round(img.naturalWidth*olc)); k.height=Math.max(1,Math.round(img.naturalHeight*olc));
