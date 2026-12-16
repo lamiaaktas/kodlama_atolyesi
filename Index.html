@@ -45,6 +45,7 @@ svg.i{width:1em;height:1em;display:block;fill:none;stroke:currentColor;stroke-wi
 .mor{--b:var(--mor);--bd:var(--mor-k);--fg:#fff}
 .gri{--b:var(--gri);--bd:var(--gri-k);--fg:#fff}
 .gok{--b:var(--gok);--bd:var(--gok-k);--fg:#fff}
+.turuncu{--b:#f08a24;--bd:#c76a12;--fg:#fff}
 .hap{padding:9px 16px;font-size:16px}
 .linkbtn{color:var(--mor-k);text-decoration:underline;font-weight:800}
 
@@ -4676,6 +4677,14 @@ function tsResim(t,fn){
   im.onerror=function(){ bildir('Karakter resmi oluşturulamadı.'); };
   im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(tsSvg(t));
 }
+/* Elle çizim katmanı: tasarım 400×400 tuvalde hep aynı yere çizilir, çocuğun çizdikleri s.cizim'de ayrı saklanır.
+   Tasarım sonradan değişse de çizim kaybolmaz; ikisi birleştirilip karakter resmi yapılır. */
+const TS_R={x:69.5,y:10,w:261,h:380}, K_TS=120/380;
+function tsTabanCiz(x,im){ x.drawImage(im,TS_R.x,TS_R.y,TS_R.w,TS_R.h); }
+function tsTabanYukle(t,fn){ tsResim(t,function(url){ const im=new Image(); im.onload=function(){ fn(im); }; im.src=url; }); }
+function tsBirlestir(s,fn){ tsTabanYukle(s.tasarim,function(im){ const k=document.createElement('canvas'); k.width=k.height=400; const x=k.getContext('2d'); tsTabanCiz(x,im);
+  const son=function(){ const kes=kirp(x,400,400); if(kes){ s.img=kes.url; s.w=Math.round(kes.w*K_TS); s.h=Math.round(kes.h*K_TS); } fn(); };
+  if(s.cizim){ const o=new Image(); o.onload=function(){ x.drawImage(o,0,0); son(); }; o.onerror=son; o.src=s.cizim; } else son(); }); }
 function tsRastgele(){ const t={}; TS_KAT.forEach(function(k){ if(k.sec) t[k.k]=k.sec[Math.floor(Math.random()*k.sec.length)][0]; if(k.renk) t[k.renk]=k.palet[Math.floor(Math.random()*k.palet.length)]; }); if(Math.random()<.5) t.aks='yok'; return t; }
 function tasarimAc(i){
   const s=i!=null?sc().sprites[i]:null;
@@ -4684,7 +4693,8 @@ function tasarimAc(i){
   const o=el('div','ortu'), d=el('div','dialog ts-dialog'); d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true');
   const sol=el('div','ts-sol'), on=el('div','ts-onizle'), ad=el('input'); ad.className='ts-ad'; ad.maxLength=20; ad.placeholder='Karakterinin adı'; ad.value=(s&&s.ad)||'';
   const zar=el('button','cb beyaz hap','🎲 Rastgele'); zar.onclick=function(){ Object.assign(t,tsRastgele()); ciz(); };
-  sol.append(on,ad,zar);
+  const cizB=el('button','cb turuncu hap','✏️ Üzerine elle çiz'); cizB.onclick=function(){ kaydet(true); };
+  sol.append(on,ad,zar,cizB);
   const sag=el('div','ts-sag'), sekmeler=el('div','ts-sekmeler'), secenek=el('div','ts-secenek'), renk=el('div','ts-renk');
   sag.append(sekmeler,secenek,renk);
   const alt=el('div','sira ts-alt'), vaz=el('button','cb beyaz hap','Vazgeç'), tamam=el('button','cb yesil hap',s?'Kaydet':'Sahneye ekle');
@@ -4692,10 +4702,12 @@ function tasarimAc(i){
   d.append(el('h2',null,s?'Karakterini düzenle':'Karakterini tasarla'),el('div','ts-govde'),alt);
   d.querySelector('.ts-govde').append(sol,sag); o.appendChild(d); katman(o);
   vaz.onclick=kapat;
-  tamam.onclick=function(){ tamam.disabled=true; tsResim(t,function(url){ const isim=(ad.value.trim()||'Karakterim').slice(0,20), tas=Object.assign({},t);
+  tamam.onclick=function(){ kaydet(false); };
+  function kaydet(cizmeyeGec){ tamam.disabled=cizB.disabled=true; tsResim(t,function(url){ const isim=(ad.value.trim()||'Karakterim').slice(0,20), tas=Object.assign({},t);
     kapat();
-    if(s){ s.img=url; s.tasarim=tas; s.ad=isim; s.h=Math.round(s.w*480/330)||120; rtSifirla(); karakterleriCiz(); degisti(); bildir('Karakter güncellendi ✓'); }
-    else karakterEkle({img:url,ad:isim,w:82,h:120,tasarim:tas}); }); };
+    const bitti=function(){ rtSifirla(); karakterleriCiz(); degisti(); if(cizmeyeGec) boyaAc('karakter',sc().sprites.indexOf(s)); else bildir('Karakter güncellendi ✓'); };
+    if(s){ s.tasarim=tas; s.ad=isim; if(s.cizim) tsBirlestir(s,bitti); else { s.img=url; s.h=Math.round(s.w*480/330)||120; bitti(); } }
+    else { karakterEkle({img:url,ad:isim,w:82,h:120,tasarim:tas}); if(cizmeyeGec) boyaAc('karakter',S.cur); } }); }
   function ciz(){
     on.innerHTML=tsSvg(t);
     sekmeler.innerHTML=''; TS_KAT.forEach(function(k){ const b=el('button','ts-sekme'+(k===kat?' secik':''),k.ad); b.onclick=function(){ kat=k; ciz(); }; sekmeler.appendChild(b); });
@@ -4745,6 +4757,8 @@ function boyaAc(mod,idx){
   const x=c.getContext('2d',{willReadFrequently:true});
   // başlangıç
   if(arkaMod){ x.save(); x.scale(2,2); arka(x,sc().bg,sc().bgImg); x.restore(); }
+  else if(s&&s.tasarim){ tsTabanYukle(s.tasarim,function(im){ P.taban=im; x.save(); x.globalCompositeOperation='destination-over'; tsTabanCiz(x,im); x.restore();
+      if(s.cizim){ const o=new Image(); o.onload=function(){ x.drawImage(o,0,0); }; o.src=s.cizim; } }); }
   else if(s){ const im=spriteResim(s); const yer=function(){ const f=Math.min(260/im.naturalWidth,260/im.naturalHeight, s.img?1.4:9); const w=im.naturalWidth*f, h=im.naturalHeight*f; x.drawImage(im,(cw-w)/2,(chh-h)/2,w,h); };
     if(im&&hazir(im)) yer(); else if(im) im.addEventListener('load',yer,{once:true});
     else { x.font='220px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(spriteYazi(s),cw/2,chh/2+10); } }
@@ -4802,6 +4816,15 @@ function boyaAc(mod,idx){
     if(arkaMod){ const k=document.createElement('canvas'); k.width=W*2; k.height=H*2; k.getContext('2d').drawImage(c,0,0); sc().bgImg=guvenliURL(k,'image/jpeg',0.86); sc().bg='cizim'; kapat(); degisti(); return; }
     const kes=kirp(x,cw,chh); if(!kes){ bildir('Önce bir şey çiz.'); return; }
     const adv=(ad.value.trim()||'Çizimim').slice(0,20);
+    if(s&&s.tasarim&&P.taban){
+      // yalnızca tasarımdan farklı pikseller çizim katmanına girer
+      const b=document.createElement('canvas'); b.width=cw; b.height=chh; const bx=b.getContext('2d'); tsTabanCiz(bx,P.taban);
+      const son=x.getImageData(0,0,cw,chh), tb=bx.getImageData(0,0,cw,chh), cz=bx.createImageData(cw,chh); let var_=false;
+      for(let i=0;i<son.data.length;i+=4){ const fark=Math.abs(son.data[i]-tb.data[i])+Math.abs(son.data[i+1]-tb.data[i+1])+Math.abs(son.data[i+2]-tb.data[i+2])+Math.abs(son.data[i+3]-tb.data[i+3]);
+        if(fark>18&&son.data[i+3]>8){ cz.data[i]=son.data[i]; cz.data[i+1]=son.data[i+1]; cz.data[i+2]=son.data[i+2]; cz.data[i+3]=son.data[i+3]; var_=true; } }
+      if(var_){ bx.putImageData(cz,0,0); s.cizim=b.toDataURL('image/png'); } else delete s.cizim;
+      s.img=kes.url; s.w=Math.round(kes.w*K_TS); s.h=Math.round(kes.h*K_TS); s.ad=adv; kapat(); rtSifirla(); karakterleriCiz(); kodCiz(); degisti(); return;
+    }
     if(s){ s.img=kes.url; delete s.lib; delete s.e; s.w=Math.round(kes.w*K_IMG); s.h=Math.round(kes.h*K_IMG); s.ad=adv; kapat(); karakterleriCiz(); kodCiz(); degisti(); }
     else { kapat(); karakterEkle({img:kes.url,w:Math.round(kes.w*K_IMG),h:Math.round(kes.h*K_IMG),ad:adv}); }
   };
