@@ -276,6 +276,14 @@ body.sunum .sunum-kapat{display:flex;gap:12px;position:fixed;top:calc(14px + env
 .rs-izgara.salla{animation:rsSalla .35s}
 @keyframes rsSalla{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @media (max-width:520px){ .rs-res img{width:48px;height:48px} .rs-res{font-size:11px} }
+.ev-rozet{display:inline-block;background:#fff1d6;color:#9a5b00;border:2px solid #f3cf8a;border-radius:999px;padding:1px 9px;font-size:13px;font-weight:800;white-space:nowrap}
+.ev-kart{background:#fff;border:2px solid #eadfcd;border-radius:18px;padding:14px 16px;display:grid;gap:10px}
+.ev-kart h3{margin:0;font-family:var(--f-d);font-size:19px}
+.ev-kart p{margin:0;color:#6b6252;font-weight:700}
+.ev-kart label{font-weight:800;display:inline-flex;align-items:center;gap:8px}
+.ev-kart input[type=time]{font:800 16px var(--f-g,Nunito),sans-serif;padding:6px 8px;border-radius:10px;border:2px solid #eadfcd}
+.ev-kart input[type=checkbox]{width:20px;height:20px;accent-color:var(--mor)}
+.ev-durum{font-weight:800;color:#8c8273}.ev-durum.tamam{color:#2b8a4c}
 .sif-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .sif-kart{background:#fff;border-radius:16px;border:2px solid #eadfcd;padding:10px 12px;display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center}
 .sif-kart img{width:48px;height:48px;object-fit:contain}
@@ -1494,7 +1502,7 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
 
 <!-- ETKİNLİK SEÇİMİ -->
 <section id="etkinlik" hidden>
-  <div class="etk-bas"><button class="etk-av" id="eAv" aria-label="Profilim"></button><div><h1 id="eMerhaba"></h1><div class="gun" id="eSoru">Bugün ne yapalım?</div></div><button class="cb beyaz etk-cal" id="eCalismalarim" aria-label="Çalışmalarım"></button><button class="kapat-sayfa" aria-label="Sayfayı kapat" title="Sayfayı kapat"></button></div>
+  <div class="etk-bas"><button class="etk-av" id="eAv" aria-label="Profilim"></button><div><h1 id="eMerhaba"></h1><div class="gun"><span id="eSoru">Bugün ne yapalım?</span> <span class="ev-rozet" id="eEv" hidden>🏠 Ev modu</span></div></div><button class="cb beyaz etk-cal" id="eCalismalarim" aria-label="Çalışmalarım"></button><button class="kapat-sayfa" aria-label="Sayfayı kapat" title="Sayfayı kapat"></button></div>
   <div class="etk-liste" id="etkListe"></div>
   <div class="ayak"><button class="cb beyaz hap" id="eCikis"></button><button class="cb beyaz hap tarz-btn" id="tarzEtk"></button></div>
 </section>
@@ -2420,13 +2428,14 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
     <div id="loginHata" style="color:var(--kirmizi-k)" hidden></div>
   </form>
   <div id="panelIc" hidden style="display:grid;gap:14px">
-    <div class="psekme"><button class="cb beyaz hap on" id="tCal">Çalışmalar</button><button class="cb beyaz hap" id="tSin">Sınıf listeleri</button><button class="cb beyaz hap" id="tEtk">Etkinlikler</button><button class="cb beyaz hap" id="tSira">Yıldız ve düzey</button><button class="cb beyaz hap" id="tSif">Öğrenci şifreleri</button><button class="cb beyaz hap" id="tCanli">Canlı Ders</button></div>
+    <div class="psekme"><button class="cb beyaz hap on" id="tCal">Çalışmalar</button><button class="cb beyaz hap" id="tSin">Sınıf listeleri</button><button class="cb beyaz hap" id="tEtk">Etkinlikler</button><button class="cb beyaz hap" id="tSira">Yıldız ve düzey</button><button class="cb beyaz hap" id="tSif">Öğrenci şifreleri</button><button class="cb beyaz hap" id="tEv">Ev modu</button><button class="cb beyaz hap" id="tCanli">Canlı Ders</button></div>
     <div id="cdBolum" hidden><iframe id="cdOgretmenCerceve" title="Canlı Ders öğretmen ekranı"></iframe></div>
     <div id="calBolum" style="display:grid;gap:14px">
       <div class="filtre">
         <label for="fSinif">Sınıf<select id="fSinif"></select></label>
         <label for="fOgr">Öğrenci<select id="fOgr"></select></label>
         <label for="fTarih">Tarih<input id="fTarih" type="date"></label>
+        <label for="fYer">Nerede<select id="fYer"><option value="">Hepsi</option><option value="ev">🏠 Evde</option><option value="okul">🏫 Okulda</option></select></label>
         <button class="cb beyaz k" id="fBugun">Bugün</button>
         <button class="cb beyaz k" id="fTum">Tüm günler</button>
         <button class="cb beyaz k" id="fYenile">Yenile</button>
@@ -2438,6 +2447,22 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
     <div id="etkBolum" hidden style="display:grid;gap:12px">
       <p class="not">Kilitli etkinlikleri o sınıfın öğrencileri hiç görmez. Kilidi açtığınızda birkaç saniye içinde ekranlarında belirir. O sırada etkinliğin içinde olan öğrenci çalışmasına devam edebilir; etkinlikler ekranına dönünce kilitli kart görünmez.</p>
       <div class="etk-siniflar" id="etkSiniflar"></div>
+    </div>
+    <div id="evBolum" hidden style="display:grid;gap:14px;max-width:760px">
+      <p class="not">Öğrencilerin gönderdiği her iş <b>evde</b> ya da <b>okulda</b> diye işaretlenir. Evde yapılanlar Çalışmalar listesinde <b>🏠 Evde yaptı</b> rozetiyle görünür; “Nerede” süzgeciyle ayırabilirsiniz. Öğrenci evden girince adının altında <b>🏠 Ev modu</b> yazar.</p>
+      <div class="ev-kart">
+        <h3>1 · Okul cihazları</h3>
+        <p>Okuldaki her bilgisayar ve tablette öğretmen paneline <b>bir kez</b> girip aşağıdaki düğmeye basın. İşaretli cihazlardan gelen işler her zaman <b>okulda</b> sayılır.</p>
+        <div class="sira"><span class="ev-durum" id="evCihaz"></span><button class="cb mor hap" id="evCihazBtn"></button></div>
+      </div>
+      <div class="ev-kart">
+        <h3>2 · Okul saatleri</h3>
+        <p>İşaretlemeyi unuttuğunuz bir okul cihazı için: hafta içi bu saatler arasında gönderilen işler de okulda sayılır. Kalan her şey evde sayılır.</p>
+        <label class="ev-sec"><input type="checkbox" id="evSaat"> Okul saatlerini kullan</label>
+        <div class="sira"><label>Başlangıç <input type="time" id="evBas"></label><label>Bitiş <input type="time" id="evBit"></label></div>
+        <label class="ev-sec"><input type="checkbox" id="evTatil"> <span><b>Tatildeyiz:</b> işaretli okul cihazları dışındaki her şey evde sayılsın</span></label>
+        <div class="sira"><button class="cb yesil hap" id="evKaydet">Kaydet</button></div>
+      </div>
     </div>
     <div id="sifBolum" hidden style="display:grid;gap:12px">
       <div class="filtre">
@@ -3712,7 +3737,10 @@ const DEMO=(function(){
     siniflariGetir:function(){ return kopya(siniflar).map(function(c){ c.profiller={}; c.ogrenciler.forEach(function(o){ if(profil[c.ad+'|'+o]) c.profiller[o]=profil[c.ad+'|'+o]; }); return c; }); },
     profilKaydet:function(s,o,l,y){ profil[s+'|'+o]={lakap:String(l||'').slice(0,20),yuz:y}; ls('kat3:demo:profil',profil); return kopya(profil[s+'|'+o]); },
     calismaGonder:function(v){ ornekler(); const d=new Date(); const saat=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-      kayit.push({tarih:yerelTarih(d),saat:saat,sinif:v.sinif,ogrenci:v.ogrenci,id:'d'+Date.now(),proje:v.proje,kucuk:v.kucuk,puan:v.puan||0}); ls('kat3:demo:kayit',kayit); return {tamam:true,saat:saat}; },
+      const yer=v.cihaz==='okul'?'okul':'ev'; kayit.push({tarih:yerelTarih(d),saat:saat,sinif:v.sinif,ogrenci:v.ogrenci,id:'d'+Date.now(),proje:v.proje,kucuk:v.kucuk,puan:v.puan||0,yer:yer}); ls('kat3:demo:kayit',kayit); return {tamam:true,saat:saat,yer:yer}; },
+    yerim:function(c){ return c==='okul'?'okul':'ev'; },
+    evAyarlari:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:evayar')||{saatler:true,bas:'08:00',bit:'15:30',tatil:false}; },
+    evAyarlariKaydet:function(sf,a){ if(sf!=='1234') throw new Error('Şifre yanlış.'); ls('kat3:demo:evayar',a); return a; },
     yuruSiralama:function(sf,s){ ornekler(); const c=siniflar.find(function(x){ return x.ad===s; })||{ogrenciler:[]}; const veri={};
       kayit.forEach(function(k){ if(k.sinif===s&&String(k.id).indexOf('yuru|')===0){ try{ const v=JSON.parse(k.proje); veri[k.ogrenci]={seviye:v.seviye||{},istat:v.istat||{},guncel:k.tarih+' '+k.saat}; }catch(e){} } });
       return {ogrenciler:c.ogrenciler,veri:veri}; },
@@ -3723,7 +3751,7 @@ const DEMO=(function(){
     calismaGoruntule:function(id){ const k=bul(id); if(!k) throw new Error('Çalışma bulunamadı.'); return {proje:k.proje,tarih:k.tarih,saat:k.saat,sinif:k.sinif,ogrenci:k.ogrenci,puan:k.puan||0}; },
     ogretmenGiris:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); ornekler(); return {klasorUrl:'',tabloUrl:''}; },
     calismalariListele:function(sf,s,t,o){ if(sf!=='1234') throw new Error('Şifre yanlış.'); ornekler();
-      return kayit.filter(function(k){ return (!s||k.sinif===s)&&(!t||k.tarih===t)&&(!o||k.ogrenci===o); }).slice().reverse().map(function(k){ return {tarih:k.tarih,saat:k.saat,sinif:k.sinif,ogrenci:k.ogrenci,ornek:k.ornek,id:k.id,kucuk:k.kucuk,projeUrl:'',resimUrl:'',puan:k.puan||0}; }); },
+      return kayit.filter(function(k){ return (!s||k.sinif===s)&&(!t||k.tarih===t)&&(!o||k.ogrenci===o); }).slice().reverse().map(function(k){ return {tarih:k.tarih,saat:k.saat,sinif:k.sinif,ogrenci:k.ogrenci,ornek:k.ornek,id:k.id,kucuk:k.kucuk,projeUrl:'',resimUrl:'',puan:k.puan||0,yer:k.yer||''}; }); },
     calismaAc:function(sf,id){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const k=bul(id); return k?k.proje:null; },
     siniflariKaydet:function(sf,l){ if(sf!=='1234') throw new Error('Şifre yanlış.'); siniflar=l.filter(function(c){ return c.ad; }); kaydet(); return kopya(siniflar); },
     gorselGetir:function(){ throw new Error('Önizlemede çalışmaz.'); },
@@ -4890,7 +4918,7 @@ async function gonderGercek(puan,d,paket){
   const bekleme=el('p'); bekleme.innerHTML='<span class="spin"></span>'; d.appendChild(bekleme);
   try{
     const pk=await paket();
-    const r=await sunucu('calismaGonder',Object.assign({sinif:S.sinif,ogrenci:S.ogrenci,puan:puan},pk));
+    const r=await sunucu('calismaGonder',Object.assign({sinif:S.sinif,ogrenci:S.ogrenci,puan:puan,cihaz:cihazYeri()},pk));
     if(S.ekran==='robot') robotTaslak(); else if(S.ekran==='lego') legoTaslak(); else if(S.ekran!=='kesim') taslakKaydet(true); konfeti(); ton(523,150); setTimeout(function(){ ton(659,150); },150); setTimeout(function(){ ton(784,260); },300);
     const o=el('div','ortu'), dd=el('div','dialog'); dd.setAttribute('role','dialog'); dd.setAttribute('aria-modal','true');
     const bk=el('div','buyuk'); bk.appendChild(yuzEl(S.sinif,S.ogrenci));
@@ -5172,10 +5200,19 @@ $('loginForm').addEventListener('submit',async function(e){
   }catch(err){ $('loginHata').textContent=hataMetni(err); $('loginHata').hidden=false; }
 });
 function sekme(ad){
-  [['cal','tCal'],['sin','tSin'],['etk','tEtk'],['sira','tSira'],['sif','tSif'],['cd','tCanli']].forEach(function(x){ $(x[0]+'Bolum').hidden=x[0]!==ad; $(x[1]).classList.toggle('on',x[0]===ad); });
-  if(ad==='sin') siniflariDuzenle(); if(ad==='etk') kilitleriYukle(); if(ad==='sira') siraAc(); if(ad==='sif') sifreleriAc(); if(ad==='cd') canliOgretmenAc();
+  [['cal','tCal'],['sin','tSin'],['etk','tEtk'],['sira','tSira'],['sif','tSif'],['ev','tEv'],['cd','tCanli']].forEach(function(x){ $(x[0]+'Bolum').hidden=x[0]!==ad; $(x[1]).classList.toggle('on',x[0]===ad); });
+  if(ad==='sin') siniflariDuzenle(); if(ad==='etk') kilitleriYukle(); if(ad==='sira') siraAc(); if(ad==='sif') sifreleriAc(); if(ad==='ev') evModuAc(); if(ad==='cd') canliOgretmenAc();
 }
-$('tCal').onclick=function(){ sekme('cal'); calismalariYukle(); }; $('tSin').onclick=function(){ sekme('sin'); }; $('tEtk').onclick=function(){ sekme('etk'); }; $('tSira').onclick=function(){ sekme('sira'); }; $('tSif').onclick=function(){ sekme('sif'); };
+$('tCal').onclick=function(){ sekme('cal'); calismalariYukle(); }; $('tSin').onclick=function(){ sekme('sin'); }; $('tEtk').onclick=function(){ sekme('etk'); }; $('tSira').onclick=function(){ sekme('sira'); }; $('tSif').onclick=function(){ sekme('sif'); }; $('tEv').onclick=function(){ sekme('ev'); };
+/* ---- Ev modu ayarları ---- */
+function evCihazCiz(){ const ok=cihazYeri()==='okul';
+  $('evCihaz').textContent=ok?'✓ Bu cihaz okul cihazı olarak işaretli':'Bu cihaz işaretli değil'; $('evCihaz').className='ev-durum'+(ok?' tamam':'');
+  $('evCihazBtn').textContent=ok?'İşareti kaldır':'🏫 Bu cihaz okulda'; $('evCihazBtn').className='cb hap '+(ok?'beyaz':'mor'); }
+async function evModuAc(){ evCihazCiz();
+  try{ const a=await sunucu('evAyarlari',S.sifre); $('evSaat').checked=!!a.saatler; $('evBas').value=a.bas||'08:00'; $('evBit').value=a.bit||'15:30'; $('evTatil').checked=!!a.tatil; }
+  catch(e){ bildir(hataMetni(e)); } }
+$('evCihazBtn').onclick=function(){ try{ if(cihazYeri()==='okul') localStorage.removeItem('kat3:okulCihazi'); else localStorage.setItem('kat3:okulCihazi','1'); }catch(e){ bildir('Bu tarayıcı işareti saklayamıyor.'); return; } evCihazCiz(); bildir(cihazYeri()==='okul'?'Bu cihaz artık okul cihazı ✓':'İşaret kaldırıldı'); };
+$('evKaydet').onclick=async function(){ const b=this; b.disabled=true; try{ await sunucu('evAyarlariKaydet',S.sifre,{saatler:$('evSaat').checked,bas:$('evBas').value,bit:$('evBit').value,tatil:$('evTatil').checked}); bildir('Ev modu ayarları kaydedildi ✓'); }catch(e){ bildir(hataMetni(e)); } b.disabled=false; };
 /* ---- Öğrenci resimli şifreleri ---- */
 let SIF=null;
 async function sifreleriAc(yenile){
@@ -5401,7 +5438,7 @@ function ogrDoldur(){ const f=$('fOgr'), eski=f.value, c=S.siniflar.find(functio
 function ogrenciSecPanel(ad){ $('fOgr').value=ad; $('fTarih').value=''; calismalariYukle(); }
 $('fSinif').onchange=function(){ ogrDoldur(); calismalariYukle(); };
 $('fOgr').onchange=function(){ if($('fOgr').value) $('fTarih').value=''; calismalariYukle(); };
-$('fTarih').onchange=calismalariYukle;
+$('fTarih').onchange=calismalariYukle; $('fYer').onchange=calismalariYukle;
 $('fBugun').onclick=function(){ $('fTarih').value=S.bugun; calismalariYukle(); };
 $('fTum').onclick=function(){ $('fTarih').value=''; calismalariYukle(); };
 $('fYenile').onclick=calismalariYukle;
@@ -5455,11 +5492,12 @@ async function calismalariYukle(){
     oz.append(el('span','sayi',(c.ogrenciler.length-eksik.length)+' / '+c.ogrenciler.length),el('span',null,c.ad+' · '+tarihYazi(tarih)+' gönderen öğrenci'));
     const m=el('div','cips'); if(eksik.length){ m.appendChild(el('span',null,'Göndermeyen:')); eksik.forEach(function(o){ const b=el('button','chip'); b.appendChild(yuzEl(c.ad,o,'yuz-av mini-yuz')); b.appendChild(document.createTextNode(o)); b.onclick=function(){ ogrenciSecPanel(o); }; m.appendChild(b); }); } else if(c.ogrenciler.length) m.appendChild(el('span','chip tamam','Herkes gönderdi')); oz.appendChild(m); }
   else oz.append(el('span','sayi',String(l.length)),el('span',null,'çalışma'+(sinif?' · '+sinif:'')+(tarih?' · '+tarihYazi(tarih):' · tüm günler')));
-  if(!l.length){ w.appendChild(el('div','bos','Bu seçimde gönderilmiş çalışma yok.')); return; }
+  const yerS=$('fYer').value; if(yerS) l=l.filter(function(k){ return k.yer===yerS; });
+  if(!l.length){ w.appendChild(el('div','bos',yerS?(yerS==='ev'?'Bu seçimde evde yapılmış çalışma yok.':'Bu seçimde okulda yapılmış çalışma yok.'):'Bu seçimde gönderilmiş çalışma yok.')); return; }
   l.forEach(function(k){
     const kart=el('div','is'); const rb=el('button','is-res'); rb.setAttribute('aria-label',k.ogrenci+' çalışmasının ayrıntıları'); rb.appendChild(isResmi(k)); rb.onclick=function(){ detay(k); }; kart.appendChild(rb);
     const m=el('div','bilgi'); const ust=el('div','is-kim'); ust.appendChild(yuzEl(k.sinif,k.ogrenci,'yuz-av mini-yuz')); ust.appendChild(el('b',null,k.ogrenci+(k.ornek?' (örnek)':'')));
-    m.append(ust,yildizEl(k.puan||0),el('span',null,k.sinif+' · '+tarihYazi(k.tarih)+' · '+k.saat)); kart.appendChild(m);
+    m.append(ust,yildizEl(k.puan||0),el('span',null,k.sinif+' · '+tarihYazi(k.tarih)+' · '+k.saat)); if(k.yer==='ev') m.appendChild(el('span','ev-rozet','🏠 Evde yaptı')); kart.appendChild(m);
     const r=el('div','sira'); const ac=el('button','cb mor k','Aç ve çalıştır'); ac.onclick=function(){ calismaAcPanel(k); }; const dt=el('button','cb beyaz k','Ayrıntılar'); dt.onclick=function(){ detay(k); };
     const yz=icBtn('cb beyaz k yz-tek','yazici','Yazdır'); yz.onclick=function(){ yazdirAc([k]); };
     r.append(ac,dt,yz); kart.appendChild(r); w.appendChild(kart);
@@ -5735,8 +5773,11 @@ function etkinlikAc(){
   goster('etkinlik'); benCiz();
   const k=$('etkListe'); k.innerHTML='<div class="etk-yukleniyor"><span class="spin"></span></div>'; k.dataset.imza='__';
   $('eSoru').textContent='Bugün ne yapalım?';
-  etkinlikYenile();
+  etkinlikYenile(); yerGoster();
 }
+/* ---- Ev modu: bu cihaz okul cihazı mı? (öğretmen panelinden işaretlenir) ---- */
+function cihazYeri(){ try{ return localStorage.getItem('kat3:okulCihazi')==='1'?'okul':''; }catch(e){ return ''; } }
+function yerGoster(){ const r=$('eEv'); r.hidden=true; sunucu('yerim',cihazYeri()).then(function(y){ r.hidden=y!=='ev'; }).catch(function(){}); }
 /* Öğretmen bir etkinliği açınca ya da kilitleyince öğrenci ekranı birkaç saniye içinde değişir. */
 async function etkinlikYenile(){
   clearTimeout(etkZ);
@@ -6531,7 +6572,7 @@ function yOtoKaydet(){
       do{ Y.kayitTekrar=false;
         const v=JSON.parse(JSON.stringify(S.yuru));
         let kucuk=''; try{ kucuk=await svgPNG(yuruOzetSVG(v,[240,180]),240,180,'image/jpeg',.85); }catch(e){}
-        await sunucu('yuruIlerleme',{sinif:sinif,ogrenci:ogrenci,proje:JSON.stringify(v),kucuk:kucuk});
+        await sunucu('yuruIlerleme',{sinif:sinif,ogrenci:ogrenci,proje:JSON.stringify(v),kucuk:kucuk,cihaz:cihazYeri()});
       } while(Y.kayitTekrar&&S.ogrenci===ogrenci);
       tamam=true; if(S.ogrenci===ogrenci) ls(yBekleyenAnahtar(),null);
     }catch(e){ tamam=false; setTimeout(function(){ if(S.ogrenci===ogrenci&&S.yuru&&ls(yBekleyenAnahtar())) yOtoKaydet(); },30000); }

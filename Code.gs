@@ -271,6 +271,7 @@ function calismaGonder(veri) {
   const resim = String(veri && veri.resim || '');
   const kucuk = String(veri && veri.kucuk || '');
   const puan = Math.max(0, Math.min(3, parseInt(veri && veri.puan, 10) || 0));
+  const yer = yerBul_(veri && veri.cihaz);
 
   const sinifObj = siniflariGetir().filter(function (c) { return c.ad === sinif; })[0];
   if (!sinifObj || sinifObj.ogrenciler.indexOf(ogrenci) < 0) {
@@ -296,16 +297,17 @@ function calismaGonder(veri) {
   kilit.waitLock(20000);
   try {
     const g = d.tablo.getSheetByName('Gönderimler');
+    if (!g.getRange(1, 11).getValue()) g.getRange(1, 11).setValue('Yer');
     g.appendRow([
       tarih, saat, sinif, ogrenci, projeDosya.getUrl(), resimUrl, projeDosya.getId(),
-      kucuk.length < 45000 ? kucuk : '', '', puan || ''
+      kucuk.length < 45000 ? kucuk : '', '', puan || '', yer === 'ev' ? 'Evde' : 'Okulda'
     ]);
     const link = acLinki_(projeDosya.getId());
     if (link) g.getRange(g.getLastRow(), 9).setFormula(link);
   } finally {
     kilit.releaseLock();
   }
-  return { tamam: true, saat: saat, tarih: tarih, puan: puan };
+  return { tamam: true, saat: saat, tarih: tarih, puan: puan, yer: yer };
 }
 
 /* ---------- Robotumu Yürüt: ilerleme kendiliğinden kaydedilir ----------
@@ -349,7 +351,8 @@ function yuruIlerleme(veri) {
       const ids = g.getRange(2, 7, son - 1, 1).getValues();
       for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) g.deleteRow(i + 2);
     }
-    g.appendRow([tarih, saat, sinif, ogrenci, dosya.getUrl(), '', id, kucuk.length < 45000 ? kucuk : '', '', '']);
+    if (!g.getRange(1, 11).getValue()) g.getRange(1, 11).setValue('Yer');
+    g.appendRow([tarih, saat, sinif, ogrenci, dosya.getUrl(), '', id, kucuk.length < 45000 ? kucuk : '', '', '', yerBul_(veri && veri.cihaz) === 'ev' ? 'Evde' : 'Okulda']);
     const link = acLinki_(id);
     if (link) g.getRange(g.getLastRow(), 9).setFormula(link);
   } finally {
@@ -587,7 +590,7 @@ function calismalariListele(sifre, sinif, tarih, ogrenci) {
   const g = depo_().tablo.getSheetByName('Gönderimler');
   const son = g.getLastRow();
   if (son < 2) return [];
-  const v = g.getRange(2, 1, son - 1, 10).getValues();
+  const v = g.getRange(2, 1, son - 1, 11).getValues();
   const sonuc = [];
   for (let i = v.length - 1; i >= 0; i--) {
     const r = v[i];
@@ -598,7 +601,7 @@ function calismalariListele(sifre, sinif, tarih, ogrenci) {
     sonuc.push({
       tarih: t, saat: metinSaat_(r[1]), sinif: String(r[2]), ogrenci: String(r[3]),
       projeUrl: String(r[4]), resimUrl: String(r[5]), id: String(r[6]), kucuk: String(r[7] || ''),
-      puan: parseInt(r[9], 10) || 0
+      puan: parseInt(r[9], 10) || 0, yer: String(r[10]) === 'Evde' ? 'ev' : (String(r[10]) === 'Okulda' ? 'okul' : '')
     });
     if (sonuc.length >= 300) break;
   }
@@ -760,4 +763,33 @@ function resimSifreSifirla(sifre, sinif, ogrenci) {
   try { const h = rsOku_(sinif); delete h[ogrenci]; rsYaz_(sinif, h); } finally { kilit.releaseLock(); }
   CacheService.getScriptCache().remove(rsDeneme_(sinif, ogrenci));
   return true;
+}
+
+/* ================= EV MODU =================
+   Gönderilen her işin evde mi okulda mı yapıldığı "Gönderimler" sayfasının Yer sütununa yazılır.
+   Kural: öğretmenin "okul cihazı" olarak işaretlediği cihaz → Okulda. Tatil açıksa → Evde.
+   Saat kuralı açıksa hafta içi okul saatlerinde → Okulda. Geri kalan her şey → Evde. */
+function evAyarOku_() {
+  const v = { saatler: true, bas: '08:00', bit: '15:30', tatil: false };
+  try { const k = JSON.parse(PropertiesService.getScriptProperties().getProperty('EV_AYAR') || '{}'); Object.keys(v).forEach(function (a) { if (k[a] !== undefined) v[a] = k[a]; }); } catch (e) {}
+  return v;
+}
+function yerBul_(cihaz) {
+  if (String(cihaz) === 'okul') return 'okul';
+  const a = evAyarOku_();
+  if (a.tatil) return 'ev';
+  if (a.saatler) {
+    const simdi = new Date(), gun = Number(Utilities.formatDate(simdi, SAAT_DILIMI, 'u')), hm = Utilities.formatDate(simdi, SAAT_DILIMI, 'HH:mm');
+    if (gun >= 1 && gun <= 5 && hm >= a.bas && hm < a.bit) return 'okul';
+  }
+  return 'ev';
+}
+function yerim(cihaz) { return yerBul_(cihaz); }
+function evAyarlari(sifre) { sifreKontrol_(sifre); return evAyarOku_(); }
+function evAyarlariKaydet(sifre, a) {
+  sifreKontrol_(sifre);
+  const saat = function (x, y) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x)) ? String(x) : y; };
+  const v = { saatler: !!(a && a.saatler), bas: saat(a && a.bas, '08:00'), bit: saat(a && a.bit, '15:30'), tatil: !!(a && a.tatil) };
+  PropertiesService.getScriptProperties().setProperty('EV_AYAR', JSON.stringify(v));
+  return v;
 }
