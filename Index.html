@@ -131,6 +131,13 @@ body.sunum .sunum-kapat{display:flex;gap:12px;position:fixed;top:calc(14px + env
 .skart .mini.sil{top:-8px;left:-8px}
 
 /* ---------- kod paneli ---------- */
+.ayirici{display:none;flex:none;height:18px;align-items:center;justify-content:center;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.ayirici span{width:90px;height:7px;border-radius:99px;background:#d9c7aa;transition:background .15s,width .15s}
+.ayirici:hover span,.ayirici.tutuluyor span{background:var(--mor);width:130px}
+body.ayir-suruk{cursor:row-resize!important;user-select:none}
+.kodalan.kaydir{cursor:grabbing!important}
+.kodalan{cursor:grab}
+.kodalan .blk,.kodalan button{cursor:pointer}
 .kodpanel{background:#fbf3e7;border:3px solid var(--seftali-k);border-radius:28px;overflow:hidden}
 .bant{display:flex;align-items:stretch;min-height:96px}
 .kats{display:flex;gap:8px;align-items:center;padding:12px 14px;background:var(--seftali);flex-wrap:wrap}
@@ -223,7 +230,11 @@ body.sunum .sunum-kapat{display:flex;gap:12px;position:fixed;top:calc(14px + env
   body.duzen .yan{max-height:none;height:100%}
   body.duzen .sahne-kutu{height:100%;min-height:0;overflow:hidden}
   body.duzen .cerceve{max-width:none}
-  body.duzen .kodpanel{flex:0 0 auto;height:clamp(270px,42vh,420px);display:flex;flex-direction:column}
+  body.duzen .kodpanel{flex:0 0 auto;height:var(--kod-yuk,clamp(300px,48vh,560px));display:flex;flex-direction:column}
+  body.duzen #editor{gap:0}
+  body.duzen .studyo{margin-bottom:0}
+  body.duzen .ayirici{display:flex}
+  body.duzen .kodalan{padding-bottom:22px}
   body.duzen .bant{flex:none;min-height:0}
   body.duzen .kats{padding:8px 12px}
   body.duzen .palet{padding:8px 22px}
@@ -1487,6 +1498,7 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
     <aside class="yan" id="sahnePanel" aria-label="Sahneler"></aside>
   </div>
 
+  <div class="ayirici" id="kodAyirici" role="separator" aria-orientation="horizontal" aria-label="Kod alanını büyüt ya da küçült" title="Sürükle: kod alanını büyüt / küçült (çift tıkla: eski boyut)"><span></span></div>
   <div class="kodpanel">
     <div class="bant" id="bant">
       <div class="kats" id="kats"></div>
@@ -4396,6 +4408,34 @@ function blokSil(){ const s=sp(), c=S.sec; if(!c) return; const l=liste(s,c.si,c
 
 /* ----- sürükle bırak ----- */
 let SUR=null, sonSurukle=0;
+/* ---- Sahne ile kod alanı arasındaki ayırıcı: sürükleyince kod alanı büyür ya da küçülür ---- */
+(function(){
+  const a=$('kodAyirici'), ed=$('editor'); let bas=null;
+  function uygula(h){ if(h==null){ ed.style.removeProperty('--kod-yuk'); } else { h=Math.round(Math.max(200,Math.min(window.innerHeight-230,h))); ed.style.setProperty('--kod-yuk',h+'px'); } sahneBoyut(); }
+  try{ const k=parseInt(localStorage.getItem('kat3:kodYuk'),10); if(k) uygula(k); }catch(e){}
+  let sonBas=0;
+  a.addEventListener('pointerdown',function(e){ if(e.button>0) return; e.preventDefault();
+    if(Date.now()-sonBas<350){ sonBas=0; uygula(null); try{ localStorage.removeItem('kat3:kodYuk'); }catch(x){} return; } sonBas=Date.now();
+    a.setPointerCapture(e.pointerId); const kp=document.querySelector('#editor .kodpanel');
+    bas={y:e.clientY,h:kp.getBoundingClientRect().height}; a.classList.add('tutuluyor'); document.body.classList.add('ayir-suruk'); });
+  a.addEventListener('pointermove',function(e){ if(!bas) return; uygula(bas.h+(bas.y-e.clientY)); });
+  const bit=function(){ if(!bas) return; bas=null; a.classList.remove('tutuluyor'); document.body.classList.remove('ayir-suruk');
+    const v=ed.style.getPropertyValue('--kod-yuk'); try{ if(v) localStorage.setItem('kat3:kodYuk',parseInt(v,10)); }catch(e){} };
+  a.addEventListener('pointerup',bit); a.addEventListener('pointercancel',bit);
+  window.addEventListener('resize',function(){ const v=ed.style.getPropertyValue('--kod-yuk'); if(v) uygula(parseInt(v,10)); });
+})();
+/* ---- Kod alanında boş bir yeri tutup sürükleyerek gezinme (fareyle; dokunmatikte zaten parmakla kayar) ---- */
+(function(){
+  const k=$('kodAlan'); let p=null;
+  k.addEventListener('pointerdown',function(e){ if(e.button>0||e.pointerType==='touch'||e.target.closest('.blk,button,input,select,.araclar,.deger')) return;
+    p={x:e.clientX,y:e.clientY,sl:k.scrollLeft,st:k.scrollTop,id:e.pointerId,basladi:false}; });
+  window.addEventListener('pointermove',function(e){ if(!p||e.pointerId!==p.id) return; const dx=e.clientX-p.x, dy=e.clientY-p.y;
+    if(!p.basladi){ if(Math.hypot(dx,dy)<6) return; p.basladi=true; k.classList.add('kaydir'); }
+    k.scrollLeft=p.sl-dx; k.scrollTop=p.st-dy; e.preventDefault(); });
+  const bit=function(){ if(!p) return; if(p.basladi){ sonSurukle=Date.now(); k.classList.remove('kaydir'); } p=null; };
+  window.addEventListener('pointerup',bit); window.addEventListener('pointercancel',bit);
+  k.addEventListener('click',function(e){ if(Date.now()-sonSurukle<250&&!e.target.closest('.blk')) e.stopPropagation(); },true);
+})();
 function suruklemeHazirla(ev,bilgi,elm){
   if(ev.button>0) return;
   if(ev.target.closest('.deger,.araclar')) return;
