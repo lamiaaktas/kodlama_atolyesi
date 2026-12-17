@@ -271,7 +271,7 @@ function calismaGonder(veri) {
   const resim = String(veri && veri.resim || '');
   const kucuk = String(veri && veri.kucuk || '');
   const puan = Math.max(0, Math.min(3, parseInt(veri && veri.puan, 10) || 0));
-  const yer = yerBul_(veri && veri.cihaz);
+  const yer = yerBul_();
 
   const sinifObj = siniflariGetir().filter(function (c) { return c.ad === sinif; })[0];
   if (!sinifObj || sinifObj.ogrenciler.indexOf(ogrenci) < 0) {
@@ -352,7 +352,7 @@ function yuruIlerleme(veri) {
       for (let i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === id) g.deleteRow(i + 2);
     }
     if (!g.getRange(1, 11).getValue()) g.getRange(1, 11).setValue('Yer');
-    g.appendRow([tarih, saat, sinif, ogrenci, dosya.getUrl(), '', id, kucuk.length < 45000 ? kucuk : '', '', '', yerBul_(veri && veri.cihaz) === 'ev' ? 'Evde' : 'Okulda']);
+    g.appendRow([tarih, saat, sinif, ogrenci, dosya.getUrl(), '', id, kucuk.length < 45000 ? kucuk : '', '', '', yerBul_() === 'ev' ? 'Evde' : 'Okulda']);
     const link = acLinki_(id);
     if (link) g.getRange(g.getLastRow(), 9).setFormula(link);
   } finally {
@@ -767,29 +767,25 @@ function resimSifreSifirla(sifre, sinif, ogrenci) {
 
 /* ================= EV MODU =================
    Gönderilen her işin evde mi okulda mı yapıldığı "Gönderimler" sayfasının Yer sütununa yazılır.
-   Kural: öğretmenin "okul cihazı" olarak işaretlediği cihaz → Okulda. Tatil açıksa → Evde.
-   Saat kuralı açıksa hafta içi okul saatlerinde → Okulda. Geri kalan her şey → Evde. */
+   Kural: hafta içi (Pazartesi–Cuma) okul saatlerinde gönderilen iş → Okulda; geri kalan her şey → Evde.
+   Okul saatleri öğretmen panelindeki "Ev modu" sekmesinden değiştirilir (varsayılan 08:00–15:30). */
 function evAyarOku_() {
-  const v = { saatler: true, bas: '08:00', bit: '15:30', tatil: false };
-  try { const k = JSON.parse(PropertiesService.getScriptProperties().getProperty('EV_AYAR') || '{}'); Object.keys(v).forEach(function (a) { if (k[a] !== undefined) v[a] = k[a]; }); } catch (e) {}
+  const v = { bas: '08:00', bit: '15:30' };
+  try { const k = JSON.parse(PropertiesService.getScriptProperties().getProperty('EV_AYAR') || '{}'); if (k.bas) v.bas = k.bas; if (k.bit) v.bit = k.bit; } catch (e) {}
   return v;
 }
-function yerBul_(cihaz) {
-  if (String(cihaz) === 'okul') return 'okul';
-  const a = evAyarOku_();
-  if (a.tatil) return 'ev';
-  if (a.saatler) {
-    const simdi = new Date(), gun = Number(Utilities.formatDate(simdi, SAAT_DILIMI, 'u')), hm = Utilities.formatDate(simdi, SAAT_DILIMI, 'HH:mm');
-    if (gun >= 1 && gun <= 5 && hm >= a.bas && hm < a.bit) return 'okul';
-  }
-  return 'ev';
+function yerBul_() {
+  const a = evAyarOku_(), simdi = new Date();
+  const gun = Number(Utilities.formatDate(simdi, SAAT_DILIMI, 'u')), hm = Utilities.formatDate(simdi, SAAT_DILIMI, 'HH:mm');
+  return (gun >= 1 && gun <= 5 && hm >= a.bas && hm < a.bit) ? 'okul' : 'ev';
 }
-function yerim(cihaz) { return yerBul_(cihaz); }
+function yerim() { return yerBul_(); }
 function evAyarlari(sifre) { sifreKontrol_(sifre); return evAyarOku_(); }
 function evAyarlariKaydet(sifre, a) {
   sifreKontrol_(sifre);
   const saat = function (x, y) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(x)) ? String(x) : y; };
-  const v = { saatler: !!(a && a.saatler), bas: saat(a && a.bas, '08:00'), bit: saat(a && a.bit, '15:30'), tatil: !!(a && a.tatil) };
+  const v = { bas: saat(a && a.bas, '08:00'), bit: saat(a && a.bit, '15:30') };
+  if (v.bit <= v.bas) throw new Error('Bitiş saati başlangıçtan sonra olmalı.');
   PropertiesService.getScriptProperties().setProperty('EV_AYAR', JSON.stringify(v));
   return v;
 }
