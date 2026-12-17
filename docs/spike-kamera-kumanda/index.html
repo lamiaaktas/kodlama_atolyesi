@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamera Kumanda – SPIKE Prime</title>
+<meta name="claude:search" content="Bilgisayar kamerasıyla el hareketlerini algılayıp LEGO SPIKE Prime robotunu Bluetooth üzerinden süren kumanda sayfası. Avuç bölgesi ya da iki elle direksiyon modu sürüşü yönetir, tamam işareti yapan ek bir el diğer iki motoru döndürür. Koyu lacivert arayüz, canlı kamera görüntüsü ve motor çubukları içerir.">
+<style>
+  .okbox{border:1px dashed var(--acc);border-radius:10px;padding:8px 10px;margin-top:10px}
+  .okbox .row{margin-top:4px}
+</style>
+<style>
+  :root{--bg:#0f1b2d;--panel:#18283f;--line:#2c4466;--txt:#eef4ff;--mut:#9fb3d1;--ok:#2ecc71;--warn:#f5b041;--bad:#e74c3c;--acc:#ffcf33;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt)}
+  header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line)}
+  header h1{font-size:22px;margin:0}
+  header .sub{color:var(--mut);font-size:14px}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px 20px}
+  @media (max-width:950px){main{grid-template-columns:1fr}}
+  .cam{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+  .cam canvas{width:100%;height:100%;display:block}
+  .cam .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);font-size:18px;padding:30px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .panel h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  button{font:inherit;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;font-weight:600;width:100%}
+  button.pri{background:#3a7bfd;color:#fff}
+  button.sec{background:#2c4466;color:var(--txt)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .stop{background:var(--bad);color:#fff;font-size:22px;padding:16px}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .row label{flex:1;color:var(--mut);font-size:14px}
+  select,input[type=range]{font:inherit}
+  select{background:#0f1b2d;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px}
+  .status{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--bad)}
+  .dot.ok{background:var(--ok)} .dot.wait{background:var(--warn)}
+  .seg{display:flex;background:#0f1b2d;border-radius:10px;padding:3px;gap:3px}
+  .seg button{background:transparent;color:var(--mut);padding:9px}
+  .seg button.on{background:#3a7bfd;color:#fff}
+  .big{display:flex;align-items:center;gap:14px}
+  .big .ico{font-size:54px;width:70px;text-align:center}
+  .big .txt{font-size:24px;font-weight:700}
+  .big .src{color:var(--mut);font-size:13px}
+  .bars{display:grid;grid-template-columns:auto 1fr 40px;gap:6px 8px;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}
+  .bar{height:10px;background:#0f1b2d;border-radius:5px;position:relative;overflow:hidden}
+  .bar i{position:absolute;top:0;bottom:0;left:50%;background:var(--acc)}
+  .help{font-size:14px;color:var(--mut);line-height:1.5}
+  .help b{color:var(--txt)}
+  details{font-size:12px;color:var(--mut)}
+  #log{max-height:160px;overflow:auto;white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:11px;margin-top:6px}
+  .warnbox{background:#4a2a12;border:1px solid #a0522d;color:#ffd9b3;border-radius:10px;padding:10px;font-size:14px;margin:12px 20px 0;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div style="font-size:34px">🤖✋</div>
+  <div>
+    <h1>Kamera Kumanda</h1>
+    <div class="sub">Elini kameraya göster, LEGO SPIKE Prime robotun hareket etsin</div>
+  </div>
+</header>
+<div class="warnbox" id="warn"></div>
+
+<main>
+  <section>
+    <div class="cam">
+      <canvas id="view" width="960" height="720"></canvas>
+      <div class="hint" id="camHint">📷 “Kamerayı Aç” düğmesine bas.<br>İlk açılışta el algılama modeli indirilir (birkaç saniye sürebilir).</div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <div class="help" id="helpZone">
+        <b>Bölge modu:</b> Avucunu ekrandaki 9 kareden birine götür. <b>Üst</b> = ileri, <b>alt</b> = geri, <b>sol/sağ</b> = olduğu yerde dön, <b>köşeler</b> = kavis çizerek git, <b>orta</b> = dur. <b>Yumruk</b> yaparsan robot her yerde durur.
+      </div>
+      <div class="help" id="helpWheel" style="display:none">
+        <b>Direksiyon modu:</b> İki elini direksiyon tutar gibi kameraya göster. <b>İki el açık</b> = ileri git, ellerini <b>eğ</b> = o yöne dön. <b>İki yumruk</b> = geri git. Tek el ya da hiç el yoksa robot durur.
+      </div>
+      <div class="help" style="margin-top:6px">👌 <b>Ek motorlar:</b> Sürüşe ek olarak kameraya bir el daha göster ve <b>tamam işareti</b> yap (başparmak ile işaret parmağı uç uca, diğer parmaklar açık). Elin ekranın <b>sol yarısındaysa Ek motor 1</b>, <b>sağ yarısındaysa Ek motor 2</b> çalışmaya başlar ve <b>sürekli döner</b>; elini indirebilirsin. Başlatırken el <b>üst yarıdaysa</b> ileri, <b>alt yarıdaysa</b> geri döner. Durdurmak için aynı tarafta <b>tekrar 👌</b> yap. Acil Dur her şeyi durdurur.</div>
+      <div class="help" style="margin-top:6px">⌨️ Klavye: <b>ok tuşları</b> ile de sürebilirsin. <b>Boşluk</b> = acil dur.</div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="panel">
+      <h2>1 · Robot</h2>
+      <div class="row" style="margin-top:0">
+        <label>Sol motor</label>
+        <select id="portL"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select>
+        <label style="text-align:right">Sağ motor</label>
+        <select id="portR"><option>A</option><option>B</option><option>C</option><option>D</option><option selected>E</option><option>F</option></select>
+      </div>
+      <div class="row">
+        <label>Ek motor 1</label>
+        <select id="portC"><option value="">Yok</option><option>A</option><option>B</option><option selected>C</option><option>D</option><option>E</option><option>F</option></select>
+        <label style="text-align:right">Ek motor 2</label>
+        <select id="portD"><option value="">Yok</option><option>A</option><option>B</option><option>C</option><option selected>D</option><option>E</option><option>F</option></select>
+      </div>
+      <div class="row"><button class="pri" id="btnConnect">🔵 Robota Bağlan</button></div>
+      <div class="status"><span class="dot" id="dotHub"></span><span id="txtHub">Bağlı değil</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>2 · Kamera</h2>
+      <button class="pri" id="btnCam">📷 Kamerayı Aç</button>
+      <div class="row">
+        <div class="seg" style="flex:1">
+          <button class="on" id="mZone">🔲 Bölge</button>
+          <button id="mWheel">🛞 Direksiyon</button>
+        </div>
+      </div>
+      <div class="status"><span class="dot" id="dotCam"></span><span id="txtCam">Kapalı</span></div>
+    </div>
+
+    <div class="panel">
+      <h2>3 · Sürüş</h2>
+      <div class="big">
+        <div class="ico" id="cmdIco">⏹️</div>
+        <div><div class="txt" id="cmdTxt">Dur</div><div class="src" id="cmdSrc">—</div></div>
+      </div>
+      <div class="bars">
+        <span>Sol</span><div class="bar"><i id="barL"></i></div><span id="valL">0</span>
+        <span>Sağ</span><div class="bar"><i id="barR"></i></div><span id="valR">0</span>
+      </div>
+      <div class="row"><label>Hız: <b id="spdV">50</b>%</label><input type="range" id="spd" min="20" max="100" step="5" value="50" style="flex:2"></div>
+      <div class="okbox">
+        <div class="bars" style="margin-top:0">
+          <span id="lblC">Ek 1</span><div class="bar"><i id="barC"></i></div><span id="valC">0</span>
+          <span id="lblD">Ek 2</span><div class="bar"><i id="barD"></i></div><span id="valD">0</span>
+        </div>
+        <div class="row"><label><input type="checkbox" id="invC" checked> Ek 1 ters yön</label><label><input type="checkbox" id="invD" checked> Ek 2 ters yön</label></div>
+        <div class="row"><label>👌 Ek motor hızı: <b id="auxV">50</b>%</label><input type="range" id="auxSpd" min="10" max="100" step="5" value="50" style="flex:2"></div>
+      </div>
+      <div class="row"><label><input type="checkbox" id="inv"> Robot ters gidiyorsa işaretle</label></div>
+      <div class="row"><button class="stop" id="btnStop">🛑 ACİL DUR</button></div>
+    </div>
+
+    <details class="panel">
+      <summary>Teknik kayıt</summary>
+      <div id="log"></div>
+    </details>
+  </aside>
+</main>
+
+<script type="module">
+/* ============================================================
+   1) SPIKE Prime (SPIKE App 3 / Hub OS 3) Bluetooth bağlantısı
+   ============================================================ */
+const UUID = {
+  service: "0000fd02-0000-1000-8000-00805f9b34fb",
+  rx:      "0000fd02-0001-1000-8000-00805f9b34fb", // hub'a yazma
+  tx:      "0000fd02-0002-1000-8000-00805f9b34fb", // hub'dan bildirim
+};
+const SLOT = 19; // köprü programı son slota yüklenir, 0-18'deki programlarına dokunulmaz
+
+const $ = id => document.getElementById(id);
+const logBox = $("log");
+function log(...a){ const s=a.join(" "); console.log(s); logBox.textContent += s+"\n"; logBox.scrollTop = 1e9; }
+
+// --- COBS + XOR çerçeveleme (LEGO protokol belgesine göre) ---
+function cobsEncode(data){
+  const out=[0xff]; let codeIndex=0, block=1;
+  for (const b of data){
+    if (b>2){ out.push(b); block++; }
+    if (b<=2 || block>84){
+      if (b<=2) out[codeIndex]=b*84+block+2;
+      codeIndex=out.length; out.push(0xff); block=1;
+    }
+  }
+  out[codeIndex]=block+2; return out;
+}
+function cobsDecode(data){
+  const out=[]; if(!data.length) return Uint8Array.from(out);
+  const un = c => { if(c===0xff) return {v:undefined,b:85}; let v=Math.floor((c-2)/84), b=(c-2)%84; if(b===0){b=84;v--;} return {v,b}; };
+  let {v,b}=un(data[0]);
+  for(let i=1;i<data.length;i++){
+    b--; if(b>0){ out.push(data[i]); continue; }
+    if(v!==undefined) out.push(v);
+    ({v,b}=un(data[i]));
+  }
+  return Uint8Array.from(out);
+}
+function pack(msg){ const e=cobsEncode(msg); const f=new Uint8Array(e.length+1); for(let i=0;i<e.length;i++) f[i]=e[i]^3; f[e.length]=0x02; return f; }
+function unpack(frame){ const s=frame[0]===1?1:0; const u=frame.slice(s); for(let i=0;i<u.length;i++) u[i]^=3; return cobsDecode(u); }
+
+const CRC_T = (()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xedb88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(data, seed=0){ let c=(seed^0xffffffff)>>>0; for(const b of data) c=CRC_T[(c^b)&0xff]^(c>>>8); return (c^0xffffffff)>>>0; }
+function pad4(d){ if(d.length%4===0) return d; const p=new Uint8Array(d.length+4-d.length%4); p.set(d); return p; }
+
+// --- Hub'a yüklenecek köprü programı (MicroPython, SPIKE App 3) ---
+function hubProgram(L, R, C, D){ return `import hub, runloop, motor_pair, motor, json
+from hub import port, light_matrix
+AUX = [${C ? "port."+C : "None"}, ${D ? "port."+D : "None"}]
+try:
+    t = hub.config['module_tunnel']
+except Exception as e:
+    print('tunnel yok:', e)
+    t = None
+motor_pair.pair(motor_pair.PAIR_1, port.${L}, port.${R})
+S = {'l': 0, 'r': 0, 'age': 0, 'ch': False, 'img': None, 'a': [0, 0], 'ach': False}
+
+def send(o):
+    if t is None:
+        return
+    try:
+        t.send((json.dumps(o) + '\\n').encode())
+    except Exception:
+        pass
+
+def lim(v):
+    v = int(v)
+    return -100 if v < -100 else (100 if v > 100 else v)
+
+def on_msg(d):
+    try:
+        if not isinstance(d, str):
+            d = bytes(d).decode('utf-8')
+        for ln in d.split('\\n'):
+            ln = ln.strip()
+            if not ln:
+                continue
+            o = json.loads(ln)
+            if 'l' in o:
+                l = lim(o['l']); r = lim(o['r'])
+                if l != S['l'] or r != S['r']:
+                    S['l'] = l; S['r'] = r; S['ch'] = True
+            if 'a' in o:
+                a = [lim(o['a'][0]), lim(o['a'][1])]
+                if a != S['a']:
+                    S['a'] = a; S['ach'] = True
+            if 'i' in o:
+                S['img'] = o['i']
+            S['age'] = 0
+    except Exception as e:
+        send({'err': str(e)})
+
+def show(img):
+    px = [int(c) * 11 for c in img]
+    try:
+        light_matrix.show(px)
+    except Exception:
+        try:
+            for k in range(25):
+                light_matrix.set_pixel(k % 5, k // 5, px[k])
+        except Exception:
+            pass
+
+async def main():
+    try:
+        t.callback(on_msg)
+    except Exception as e:
+        print('callback hata:', e)
+    show('0000009090000009000909990')
+    print('kopru basladi')
+    hb = 0
+    while True:
+        await runloop.sleep_ms(20)
+        S['age'] += 20
+        hb += 20
+        if hb >= 500:
+            hb = 0
+            send({'ready': 1})
+        if S['age'] > 800 and (S['l'] or S['r'] or S['a'][0] or S['a'][1]):
+            S['l'] = 0; S['r'] = 0; S['ch'] = True
+            S['a'] = [0, 0]; S['ach'] = True
+            S['img'] = '9999990009900099000999999'
+        if S['ach']:
+            S['ach'] = False
+            for k in range(2):
+                p = AUX[k]
+                if p is None:
+                    continue
+                v = S['a'][k]
+                try:
+                    if v == 0:
+                        motor.stop(p)
+                    else:
+                        motor.run(p, v * 10)
+                except Exception as e:
+                    send({'err': 'ek motor ' + str(k + 1) + ': ' + str(e)})
+        if S['ch']:
+            S['ch'] = False
+            if S['l'] == 0 and S['r'] == 0:
+                motor_pair.stop(motor_pair.PAIR_1)
+            else:
+                motor_pair.move_tank(motor_pair.PAIR_1, S['l'] * 10, S['r'] * 10)
+        if S['img'] is not None:
+            im = S['img']; S['img'] = None
+            try:
+                show(im)
+            except Exception:
+                pass
+
+try:
+    runloop.run(main())
+except Exception as e:
+    print('HATA:', e)
+`; }
+
+class SpikeHub {
+  constructor(){ this.buf=[]; this.high=null; this.waiters=new Map(); this.maxPacket=20; this.onTunnel=()=>{}; this.onBattery=()=>{}; this.onDisconnect=()=>{}; this.onReady=()=>{}; this.onReconnecting=()=>{}; this.busy=false; }
+  get connected(){ return !!(this.device && this.device.gatt.connected); }
+  get ready(){ return this.connected && this.bridgeReady; }
+
+  async connect(L, R, C, D){
+    if(!navigator.bluetooth) throw new Error("Bu tarayıcı Bluetooth desteklemiyor. Google Chrome veya Microsoft Edge kullan.");
+    this.bridgeReady=false; this.userClosed=false; this.L=L; this.R=R; this.C=C; this.D=D; this.uploaded=false;
+    this.device = await navigator.bluetooth.requestDevice({ filters:[{ services:[UUID.service] }] });
+    this.device.addEventListener("gattserverdisconnected", ()=>this.#lost());
+    await this.#setup();
+  }
+
+  // Bağlan, programı (gerekirse) yükle ve başlat
+  async #setup(){
+    this.buf=[]; this.high=null; this.busy=false; this.bridgeReady=false;
+    const server = await this.device.gatt.connect();
+    const svc = await server.getPrimaryService(UUID.service);
+    this.rx = await svc.getCharacteristic(UUID.rx);
+    this.tx = await svc.getCharacteristic(UUID.tx);
+    if(!this.txHandler){ this.txHandler = e => { const v=e.target.value; this.#onData(new Uint8Array(v.buffer, v.byteOffset, v.byteLength).slice()); }; }
+    this.tx.removeEventListener("characteristicvaluechanged", this.txHandler);
+    this.tx.addEventListener("characteristicvaluechanged", this.txHandler);
+    await this.tx.startNotifications();
+    log("Bluetooth bağlandı:", this.device.name||"SPIKE");
+
+    let w = this.#wait(0x01); await this.#send(Uint8Array.of(0x00));
+    const info = await w; const dv = new DataView(info.buffer);
+    this.maxPacket = Math.max(20, dv.getUint16(9,true)); const maxChunk = dv.getUint16(13,true);
+    log(`Hub yazılımı ${info[5]}.${info[6]} · paket ${this.maxPacket} B · parça ${maxChunk} B`);
+
+    if(!this.uploaded){
+      await this.#upload(new TextEncoder().encode(hubProgram(this.L,this.R,this.C,this.D)), Math.max(16, Math.min(maxChunk||128, 512)));
+      this.uploaded=true;
+    } else {
+      // yeniden bağlanırken: çalışan programı durdur, baştan başlat
+      w = this.#wait(0x1f, 1500); await this.#send(Uint8Array.of(0x1e, 0x01, SLOT)); await w.catch(()=>{});
+      await new Promise(r=>setTimeout(r,300));
+    }
+    const ready = this.#wait(0x32, 5000);
+    w = this.#wait(0x1f); await this.#send(Uint8Array.of(0x1e, 0x00, SLOT));
+    const st = (await w)[1]; log("Program başlatma yanıtı:", st);
+    if(st!==0) throw new Error("Hub programı başlatamadı (kod "+st+").");
+    try { await ready; log("Köprü programı hazır ✔"); }
+    catch(e){ log("⚠️ Hub'dan 'hazır' mesajı gelmedi, yine de devam ediliyor. Robot hareket etmezse bu kaydı gönder."); }
+    this.bridgeReady=true;
+
+    w = this.#wait(0x29); const m=new Uint8Array(3); m[0]=0x28; new DataView(m.buffer).setUint16(1,5000,true);
+    await this.#send(m); await w.catch(()=>{});
+    this.onReady();
+  }
+
+  // Bağlantı beklenmedik şekilde koptuysa kendiliğinden tekrar dene
+  async #lost(){
+    this.bridgeReady=false;
+    log("Bağlantı koptu", new Date().toLocaleTimeString());
+    if(this.userClosed || this.reconnecting){ if(this.userClosed) this.onDisconnect(); return; }
+    this.reconnecting=true;
+    for(let i=1;i<=6 && !this.userClosed;i++){
+      this.onReconnecting(i);
+      await new Promise(r=>setTimeout(r, 800*i));
+      try { await this.#setup(); log("Yeniden bağlandı ✔"); this.reconnecting=false; return; }
+      catch(e){ log(`Deneme ${i} başarısız:`, e.message); }
+    }
+    this.reconnecting=false; this.onDisconnect();
+  }
+
+  async #upload(src, chunk){
+    log(`Program yükleniyor (${src.length} bayt, slot ${SLOT})…`);
+    let w = this.#wait(0x47); await this.#send(Uint8Array.of(0x46, SLOT)); await w;
+    // Biçim (LEGO resmi örneği): tür, "program.py\0", slot, CRC32 — ad 32 bayta tamamlanmaz
+    const name = new TextEncoder().encode("program.py");
+    const msg = new Uint8Array(1+name.length+1+1+4); msg[0]=0x0c; msg.set(name,1); msg[name.length+1]=0;
+    msg[name.length+2]=SLOT; new DataView(msg.buffer).setUint32(name.length+3, crc32(pad4(src)), true);
+    w = this.#wait(0x0d); await this.#send(msg);
+    if((await w)[1]!==0) throw new Error("Hub programı kabul etmedi.");
+    let crc=0;
+    for(let off=0; off<src.length; off+=chunk){
+      const part = src.slice(off, off+chunk); const last = off+part.length===src.length;
+      crc = crc32(last?pad4(part):part, crc);
+      const m = new Uint8Array(7+part.length); m[0]=0x10; const dv=new DataView(m.buffer);
+      dv.setUint32(1,crc,true); dv.setUint16(5,part.length,true); m.set(part,7);
+      w = this.#wait(0x11); await this.#send(m);
+      if((await w)[1]!==0) throw new Error("Yükleme sırasında hata (bayt "+off+").");
+    }
+    log("Yükleme tamam.");
+  }
+
+  // Sürüş komutu: hız -100..100; img = 5x5 ışık deseni
+  async drive(l, r, img, a=[0,0]){
+    if(!this.ready || this.busy) return false;
+    const o = {l:Math.round(l), r:Math.round(r), a:[Math.round(a[0]),Math.round(a[1])]}; if(img) o.i = img;
+    const body = new TextEncoder().encode(JSON.stringify(o)+"\n");
+    const m = new Uint8Array(3+body.length); m[0]=0x32; new DataView(m.buffer).setUint16(1,body.length,true); m.set(body,3);
+    this.busy = true;
+    try { await this.#send(m); return true; } catch(e){ log("Gönderme hatası:", e.message); return false; } finally { this.busy=false; }
+  }
+
+  async disconnect(){
+    this.userClosed=true;
+    if(!this.connected){ this.onDisconnect(); return; }
+    try { await this.drive(0,0); this.bridgeReady=false; await this.#send(Uint8Array.of(0x1e, 0x01, SLOT)); } catch(e){}
+    this.device.gatt.disconnect();
+  }
+
+  async #send(msg){
+    const f = pack(msg);
+    for(let i=0;i<f.length;i+=this.maxPacket){
+      const p = f.slice(i, i+this.maxPacket);
+      if(this.rx.properties.writeWithoutResponse) await this.rx.writeValueWithoutResponse(p); else await this.rx.writeValueWithResponse(p);
+    }
+  }
+  #wait(type, ms=4000){
+    return new Promise((res,rej)=>{
+      const q=this.waiters.get(type)||[]; const h={res}; q.push(h); this.waiters.set(type,q);
+      h.t=setTimeout(()=>{ const qq=this.waiters.get(type)||[]; this.waiters.set(type, qq.filter(x=>x!==h)); rej(new Error("Hub yanıt vermedi (0x"+type.toString(16)+")")); }, ms);
+    });
+  }
+  #onData(bytes){
+    for(const b of bytes){
+      if(b===0x01){ this.high=[]; continue; }
+      if(b===0x02){
+        const target = this.high ?? this.buf;
+        if(target.length){ try{ this.#handle(unpack(Uint8Array.from(target))); }catch(e){ log("Çözme hatası", e.message); } }
+        if(this.high) this.high=null; else this.buf=[];
+        continue;
+      }
+      (this.high ?? this.buf).push(b);
+    }
+  }
+  #handle(m){
+    const type=m[0]; const q=this.waiters.get(type);
+    if(q && q.length){ const h=q.shift(); clearTimeout(h.t); h.res(m); }
+    if(type===0x32){ const n=new DataView(m.buffer).getUint16(1,true); const txt=new TextDecoder().decode(m.slice(3,3+n)).trim(); if(txt){ if(!(txt.includes('"ready"') && this.sawReady)) log("Hub:", txt); if(txt.includes('"ready"')) this.sawReady=true; this.onTunnel(txt); } }
+    else if(type===0x21){ const txt=new TextDecoder().decode(m.slice(1)).replace(/\0.*$/s,"").trim(); if(txt) log("Hub konsol:", txt); }
+    else if(type===0x3c){ if(m[3]===0x00) this.onBattery(m[4]); }
+    else if(type===0x20){ log("Hub program durumu değişti:", m[1]===0?"başladı":"DURDU"); }
+    else if(![0x01,0x0d,0x11,0x1f,0x29,0x47].includes(type)){ log("Hub mesajı 0x"+type.toString(16), Array.from(m.slice(0,24)).map(x=>x.toString(16).padStart(2,"0")).join(" ")); }
+  }
+}
+
+/* ============================================================
+   2) Kamera + el algılama (MediaPipe Hand Landmarker)
+   ============================================================ */
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+let landmarker=null, video=null, camOn=false, lastVideoTime=-1;
+const view=$("view"), ctx=view.getContext("2d");
+
+async function startCamera(){
+  setDot("Cam","wait","Model yükleniyor…");
+  const { HandLandmarker, FilesetResolver } = await import(MP);
+  const fs = await FilesetResolver.forVisionTasks(MP + "/wasm");
+  const opts = d => ({ baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task", delegate:d }, runningMode:"VIDEO", numHands:3, minHandDetectionConfidence:0.6, minTrackingConfidence:0.5 });
+  try { landmarker = await HandLandmarker.createFromOptions(fs, opts("GPU")); }
+  catch(e){ log("GPU yok, CPU ile devam"); landmarker = await HandLandmarker.createFromOptions(fs, opts("CPU")); }
+  setDot("Cam","wait","Kamera izni bekleniyor…");
+  video = document.createElement("video"); video.playsInline=true; video.muted=true;
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ video:{ width:960, height:720, facingMode:"user" }, audio:false });
+  await video.play();
+  camOn=true; $("camHint").style.display="none"; $("btnCam").textContent="📷 Kamerayı Kapat";
+  setDot("Cam","ok","Açık — elini göster");
+  requestAnimationFrame(loop);
+}
+function stopCamera(){
+  camOn=false; if(video){ video.srcObject.getTracks().forEach(t=>t.stop()); video=null; }
+  ctx.clearRect(0,0,view.width,view.height); $("camHint").style.display="flex";
+  $("btnCam").textContent="📷 Kamerayı Aç"; setDot("Cam","","Kapalı");
+}
+
+// Parmak sayma: parmak ucu bileğe, orta ekleminden daha uzaksa parmak açıktır
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function fingersUp(lm){ let n=0; for(const [tip,pip] of [[8,6],[12,10],[16,14],[20,18]]) if(dist(lm[tip],lm[0]) > dist(lm[pip],lm[0])*1.1) n++; return n; }
+// Tamam (👌) işareti: başparmak ucu işaret parmağı ucuna değiyor, orta-yüzük-serçe parmaklarından en az ikisi açık
+function isOK(lm){
+  const size = dist(lm[0], lm[9]);
+  if(dist(lm[4], lm[8]) > size*0.33) return false;
+  let open=0; for(const [tip,pip] of [[12,10],[16,14],[20,18]]) if(dist(lm[tip],lm[0]) > dist(lm[pip],lm[0])*1.1) open++;
+  return open>=2;
+}
+function palm(lm){ const ids=[0,5,9,13,17]; let x=0,y=0; for(const i of ids){ x+=lm[i].x; y+=lm[i].y; } return { x:1-x/ids.length, y:y/ids.length }; } // ayna görüntüsüne göre x
+
+/* ============================================================
+   3) Komutlar
+   ============================================================ */
+const IMG = {
+  N:"0090009990909090090000900", S:"0090000900909090999000900",
+  E:"0090000090999990009000900", W:"0090009000999990900000900",
+  NE:"0999900099009090900990000", NW:"9999099000909009009000009",
+  SE:"9000009009009090009909999", SW:"0000990090909009900099990",
+  STOP:"9999990009900099000999999",
+};
+// Not: 5x5 desenler soldan sağa, yukarıdan aşağı; 9 = parlak
+const CMD = {
+  dur:    {ico:"⏹️", txt:"Dur",          f:s=>[0,0],               img:"STOP"},
+  ileri:  {ico:"⬆️", txt:"İleri",        f:s=>[s,s],               img:"N"},
+  geri:   {ico:"⬇️", txt:"Geri",         f:s=>[-s,-s],             img:"S"},
+  sol:    {ico:"↪️", txt:"Sola dön",     f:s=>[-s*.6,s*.6],        img:"W"},
+  sag:    {ico:"↩️", txt:"Sağa dön",     f:s=>[s*.6,-s*.6],        img:"E"},
+  ileriSol:{ico:"↖️",txt:"İleri-sol",    f:s=>[s*.35,s],           img:"NW"},
+  ileriSag:{ico:"↗️",txt:"İleri-sağ",    f:s=>[s,s*.35],           img:"NE"},
+  geriSol:{ico:"↙️", txt:"Geri-sol",     f:s=>[-s*.35,-s],         img:"SW"},
+  geriSag:{ico:"↘️", txt:"Geri-sağ",     f:s=>[-s,-s*.35],         img:"SE"},
+};
+const GRID = [["ileriSol","ileri","ileriSag"],["sol","dur","sag"],["geriSol","geri","geriSag"]];
+
+let mode="zone";
+let target = {l:0,r:0,img:"STOP",ico:"⏹️",txt:"Dur",src:"—"};
+let candidate=null, candCount=0, lastHandTime=0, emergency=false;
+const keys=new Set();
+
+function speed(){ return +$("spd").value; }
+function setTarget(t){ target=t; }
+
+function fromCmd(name, src){ const c=CMD[name]; const [l,r]=c.f(speed()); return {l,r,img:IMG[c.img],ico:c.ico,txt:c.txt,src,name}; }
+
+// Aynı komut birkaç kare üst üste görülünce uygula (titremeyi önler)
+function propose(t){
+  const key = t.name ?? `${Math.round(t.l/10)},${Math.round(t.r/10)}`;
+  if(candidate===key) candCount++; else { candidate=key; candCount=1; }
+  if(candCount>=3 || t.name==="dur") setTarget(t);
+}
+
+// Ek motorlar: 👌 yapan el(ler)in konumuna göre hız
+// Aç/kapa: 👌 bir kez = motor sürekli döner, tekrar 👌 = durur
+let runDir=[0,0];                 // 1 ileri, -1 geri, 0 duruyor
+const okSeen=[0,0], okArmed=[true,true], okLast=[0,0];
+function auxSpeed(){ return +$("auxSpd").value; }
+function analyseAux(okHands){
+  const W=view.width, H=view.height, now=performance.now();
+  const present=[0,0];
+  for(const lm of okHands){
+    const p=palm(lm), k = p.x<0.5 ? 0 : 1, dir = p.y<0.5 ? 1 : -1;
+    present[k]=dir;
+    drawHand(lm, "#f5b041");
+    ctx.font="bold 30px sans-serif"; ctx.textAlign="center"; ctx.fillStyle="#ffcf33";
+    const msg = runDir[k] ? (okArmed[k] ? "durdur" : "durdu ✔") : (okArmed[k] ? `başlat (${dir>0?"ileri":"geri"})` : "başladı ✔");
+    ctx.fillText(`👌 Ek ${k+1} ${msg}`, p.x*W, Math.max(30, p.y*H-60));
+  }
+  for(let k=0;k<2;k++){
+    if(present[k]){
+      okSeen[k]++; okLast[k]=now;
+      if(okArmed[k] && okSeen[k]>=4){          // 4 kare üst üste görülünce say
+        okArmed[k]=false;
+        runDir[k] = runDir[k] ? 0 : present[k];
+        log(`Ek motor ${k+1}: ${runDir[k] ? (runDir[k]>0?"dönüyor (ileri)":"dönüyor (geri)") : "durdu"}`);
+      }
+    } else {
+      okSeen[k]=0;
+      if(now-okLast[k]>500) okArmed[k]=true;   // eli indirince yeni 👌 için hazır
+    }
+  }
+  // Dönen motorları ekranın üst köşelerinde göster
+  ctx.font="bold 24px sans-serif"; ctx.textBaseline="top";
+  if(runDir[0]){ ctx.textAlign="left";  ctx.fillStyle="#f5b041"; ctx.fillText(`🔄 Ek 1 ${runDir[0]>0?"ileri":"geri"}`, 14, 12); }
+  if(runDir[1]){ ctx.textAlign="right"; ctx.fillStyle="#f5b041"; ctx.fillText(`🔄 Ek 2 ${runDir[1]>0?"ileri":"geri"}`, W-14, 12); }
+  ctx.textBaseline="middle";
+  // ekranı ikiye bölen çizgi (sadece 👌 el varken)
+  if(okHands.length){ ctx.strokeStyle="rgba(245,176,65,.6)"; ctx.setLineDash([10,8]); ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.stroke(); ctx.setLineDash([]); }
+}
+
+function analyse(res){
+  const W=view.width, H=view.height;
+  const all = (res && res.landmarks) || [];
+  const hands = all.filter(h=>!isOK(h));   // sürüş için yalnızca 👌 olmayan eller
+  if(hands.length) lastHandTime = performance.now();
+
+  if(mode==="zone"){
+    drawGrid(hands.length ? cellOf(palm(hands[0])) : null);
+    if(!hands.length){ if(performance.now()-lastHandTime>300) propose(fromCmd("dur","El görünmüyor")); return; }
+    const lm=hands[0], p=palm(lm), f=fingersUp(lm);
+    drawHand(lm);
+    if(f===0){ propose({...fromCmd("dur","✊ Yumruk"), ico:"✊"}); return; }
+    const [r,c]=cellOf(p); propose(fromCmd(GRID[r][c], "✋ Bölge"));
+  } else {
+    if(hands.length<2){ for(const h of hands) drawHand(h); if(performance.now()-lastHandTime>300 || hands.length===1) propose(fromCmd("dur", hands.length? "İki elini göster":"El görünmüyor")); return; }
+    let a=palm(hands[0]), b=palm(hands[1]); if(a.x>b.x) [a,b]=[b,a];
+    const fa=fingersUp(hands[0]), fb=fingersUp(hands[1]);
+    hands.forEach(drawHand);
+    const ang = Math.atan2((b.y-a.y)*H, (b.x-a.x)*W); // + = sağ el aşağıda → sağa dön
+    const st = Math.max(-1, Math.min(1, ang / (40*Math.PI/180)));
+    drawWheel(a,b,st);
+    const s=speed();
+    if(fa===0 && fb===0){ propose({...fromCmd("geri","✊✊ İki yumruk")}); return; }
+    if(fa>=2 && fb>=2){
+      let l=s, r=s; if(st>0) r = s*(1-1.3*st); else l = s*(1+1.3*st);
+      l=Math.max(-s*.3,l); r=Math.max(-s*.3,r);
+      const dir = st>0.55?"E": st>0.18?"NE": st<-0.55?"W": st<-0.18?"NW":"N";
+      const ico = st>0.18?"↗️": st<-0.18?"↖️":"⬆️";
+      const txt = st>0.18?"Sağa kıvrıl": st<-0.18?"Sola kıvrıl":"İleri";
+      propose({l,r,img:IMG[dir],ico,txt,src:`🛞 Direksiyon ${Math.round(ang*180/Math.PI)}°`, name:"w"+dir});
+      return;
+    }
+    propose(fromCmd("dur","Ellerini aç"));
+  }
+}
+function cellOf(p){ return [Math.min(2,Math.floor(p.y*3)), Math.min(2,Math.floor(p.x*3))]; }
+
+/* ---- Çizim ---- */
+function drawGrid(active){
+  const W=view.width,H=view.height;
+  const labels=[["↖️","⬆️","↗️"],["↪️","⏹️","↩️"],["↙️","⬇️","↘️"]];
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
+    const on = active && active[0]===r && active[1]===c;
+    ctx.fillStyle = on ? "rgba(255,207,51,.35)" : "rgba(0,0,0,.08)";
+    ctx.fillRect(c*W/3, r*H/3, W/3, H/3);
+    ctx.font="44px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.globalAlpha = on?1:.55;
+    ctx.fillText(labels[r][c], c*W/3+W/6, r*H/3+H/6); ctx.globalAlpha=1;
+  }
+  ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=2;
+  for(let i=1;i<3;i++){ ctx.beginPath(); ctx.moveTo(i*W/3,0); ctx.lineTo(i*W/3,H); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,i*H/3); ctx.lineTo(W,i*H/3); ctx.stroke(); }
+}
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHand(lm, color="#5df"){
+  const W=view.width,H=view.height, P=i=>[(1-lm[i].x)*W, lm[i].y*H];
+  ctx.strokeStyle=color; ctx.lineWidth=4;
+  for(const [a,b] of BONES){ const [x1,y1]=P(a),[x2,y2]=P(b); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+  ctx.fillStyle="#fff"; for(let i=0;i<21;i++){ const [x,y]=P(i); ctx.beginPath(); ctx.arc(x,y,4,0,7); ctx.fill(); }
+  const p=palm(lm); ctx.fillStyle="#ffcf33"; ctx.beginPath(); ctx.arc(p.x*W,p.y*H,12,0,7); ctx.fill();
+}
+function drawWheel(a,b,st){
+  const W=view.width,H=view.height, cx=(a.x+b.x)/2*W, cy=(a.y+b.y)/2*H, R=dist({x:a.x*W,y:a.y*H},{x:b.x*W,y:b.y*H})/2;
+  ctx.strokeStyle="rgba(255,207,51,.9)"; ctx.lineWidth=10; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(a.x*W,a.y*H); ctx.lineTo(b.x*W,b.y*H); ctx.stroke();
+}
+
+function loop(){
+  if(!camOn) return;
+  const W=view.width,H=view.height;
+  ctx.save(); ctx.translate(W,0); ctx.scale(-1,1); ctx.drawImage(video,0,0,W,H); ctx.restore();
+  let res=null;
+  if(video.currentTime!==lastVideoTime){ lastVideoTime=video.currentTime; try{ res=landmarker.detectForVideo(video, performance.now()); }catch(e){} }
+  if(emergency){ runDir=[0,0]; if(mode==="zone") drawGrid(null); }
+  else {
+    if(!keys.size) analyse(res); else if(mode==="zone") drawGrid(null);
+    if(res) analyseAux((res.landmarks||[]).filter(isOK));   // 👌 eli en üste çizilir
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---- Klavye ---- */
+const KEYMAP={ArrowUp:"u",ArrowDown:"d",ArrowLeft:"l",ArrowRight:"r"};
+addEventListener("keydown",e=>{
+  if(e.code==="Space"){ e.preventDefault(); emergencyStop(); return; }
+  if(KEYMAP[e.key]){ e.preventDefault(); keys.add(KEYMAP[e.key]); emergency=false; keyTarget(); }
+});
+addEventListener("keyup",e=>{ if(KEYMAP[e.key]){ keys.delete(KEYMAP[e.key]); keyTarget(); } });
+function keyTarget(){
+  const u=keys.has("u"), d=keys.has("d"), l=keys.has("l"), r=keys.has("r");
+  let n="dur";
+  if(u) n = l?"ileriSol": r?"ileriSag":"ileri";
+  else if(d) n = l?"geriSol": r?"geriSag":"geri";
+  else if(l) n="sol"; else if(r) n="sag";
+  setTarget(fromCmd(n,"⌨️ Klavye"));
+}
+
+function emergencyStop(){
+  emergency=true; keys.clear(); runDir=[0,0]; setTarget({...fromCmd("dur","🛑 Acil dur — devam için 3 sn sonra elini göster"), ico:"🛑"});
+  clearTimeout(emergencyStop.t); emergencyStop.t=setTimeout(()=>emergency=false, 3000);
+}
+
+/* ---- Gönderim döngüsü: değişince hemen, değilse 250 ms'de bir (hub 0,8 sn haber alamazsa kendini durdurur) ---- */
+const hub = new SpikeHub();
+let sent={l:null,r:null,img:null,a:null}, lastSend=0;
+setInterval(async ()=>{
+  const inv = $("inv").checked ? -1 : 1;
+  const q = v => Math.round(v/5)*5;
+  const l = q(target.l*inv), r = q(target.r*inv);
+  const a = [q(runDir[0]*auxSpeed()*($("invC").checked?-1:1)), q(runDir[1]*auxSpeed()*($("invD").checked?-1:1))], aKey = a.join(",");
+  showTarget(l,r,a);
+  if(!hub.ready) return;
+  const changed = Math.round(l)!==sent.l || Math.round(r)!==sent.r || aKey!==sent.a;
+  const now=performance.now();
+  if(now-lastSend<120) return;
+  if(!changed && now-lastSend<300) return;
+  const img = target.img!==sent.img ? target.img : undefined;
+  if(await hub.drive(l,r,img,a)){ sent={l:Math.round(l),r:Math.round(r),img:target.img,a:aKey}; lastSend=now; }
+}, 50);
+
+function showTarget(l,r,a){
+  $("cmdIco").textContent=target.ico; $("cmdTxt").textContent=target.txt; $("cmdSrc").textContent=target.src;
+  for(const [k,v] of [["L",l],["R",r],["C",a[0]],["D",a[1]]]){ const bar=$("bar"+k); const w=Math.abs(v)/2; bar.style.left = v>=0?"50%":(50-w)+"%"; bar.style.width=w+"%"; $("val"+k).textContent=Math.round(v); }
+}
+
+/* ============================================================
+   4) Arayüz
+   ============================================================ */
+function setDot(which, cls, txt){ $("dot"+which).className="dot "+cls; $("txt"+which).textContent=txt; }
+
+$("btnConnect").onclick = async ()=>{
+  if(hub.connected || hub.reconnecting){ await hub.disconnect(); return; }
+  const ports=[$("portL").value,$("portR").value,$("portC").value,$("portD").value].filter(Boolean);
+  if(new Set(ports).size!==ports.length){ setDot("Hub","","Her motor farklı bir porta takılı olmalı — port seçimlerini kontrol et."); return; }
+  const b=$("btnConnect"); b.disabled=true;
+  setDot("Hub","wait","Bağlanıyor… (hub’ın Bluetooth düğmesine bas)");
+  try{
+    await hub.connect($("portL").value, $("portR").value, $("portC").value, $("portD").value);
+    setDot("Hub","ok","Bağlı ✔ "+(hub.device.name||""));
+    b.textContent="⛔ Bağlantıyı Kes"; lockPorts(true);
+    sent={l:null,r:null,img:null,a:null};
+  }catch(e){
+    log("Hata:", e.message); setDot("Hub","", e.name==="NotFoundError" ? "Seçim iptal edildi" : "Hata: "+e.message);
+    hub.userClosed=true; try{ hub.device?.gatt.disconnect(); }catch(_){}
+  }
+  b.disabled=false;
+};
+function lockPorts(on){ for(const id of ["portL","portR","portC","portD"]) $(id).disabled=on; }
+function auxLabels(){ $("lblC").textContent = $("portC").value ? "Ek 1 ("+$("portC").value+")" : "Ek 1 (yok)"; $("lblD").textContent = $("portD").value ? "Ek 2 ("+$("portD").value+")" : "Ek 2 (yok)"; }
+$("portC").onchange = $("portD").onchange = auxLabels; auxLabels();
+$("auxSpd").oninput = ()=>{ $("auxV").textContent=$("auxSpd").value; };
+hub.onDisconnect = ()=>{ runDir=[0,0]; setDot("Hub","","Bağlı değil"); $("btnConnect").textContent="🔵 Robota Bağlan"; lockPorts(false); };
+hub.onReady = ()=>{ setDot("Hub","ok","Bağlı ✔ "+(hub.device.name||"")); sent={l:null,r:null,img:null,a:null}; };
+hub.onReconnecting = i => setDot("Hub","wait",`Bağlantı koptu, yeniden bağlanıyor… (${i}/6)`);
+hub.onBattery = p => { if(hub.connected) setDot("Hub","ok",`Bağlı ✔ ${hub.device.name||""} · 🔋 %${p}`); };
+hub.onTunnel = t => { try{ const o=JSON.parse(t); if(o.err) log("Hub hatası:", o.err); }catch(_){} };
+
+$("btnCam").onclick = async ()=>{
+  if(camOn){ stopCamera(); return; }
+  $("btnCam").disabled=true;
+  try{ await startCamera(); }catch(e){ log("Kamera hatası:", e.message); setDot("Cam","","Hata: "+e.message); }
+  $("btnCam").disabled=false;
+};
+$("btnStop").onclick = emergencyStop;
+$("spd").oninput = ()=>{ $("spdV").textContent=$("spd").value; };
+function setMode(m){ mode=m; $("mZone").classList.toggle("on",m==="zone"); $("mWheel").classList.toggle("on",m==="wheel"); $("helpZone").style.display=m==="zone"?"":"none"; $("helpWheel").style.display=m==="wheel"?"":"none"; candidate=null; }
+$("mZone").onclick=()=>setMode("zone"); $("mWheel").onclick=()=>setMode("wheel");
+
+if(!navigator.bluetooth){ const w=$("warn"); w.style.display="block"; w.innerHTML="⚠️ Bu tarayıcı Bluetooth bağlantısını desteklemiyor. Bu dosyayı <b>Google Chrome</b> veya <b>Microsoft Edge</b> ile aç (Safari ve Firefox çalışmaz)."; }
+log("Hazır. Önce robota bağlan, sonra kamerayı aç.");
+</script>
+</body>
+</html>
