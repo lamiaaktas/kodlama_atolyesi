@@ -541,13 +541,14 @@ function kisaKur(){
 }
 
 function cizimKur(it){
-  const M={renk:'#1c2033',kalin:5,silgi:false,yazi:false,cizgiler:[],arka:null,oran:4/3};
+  const M={renk:'#1c2033',kalin:5,silgi:false,fosfor:false,yazi:false,cizgiler:[],arka:null,oran:4/3};
   soru.motor=M;
   const cubuk=el('div','arac-cubugu');
   const renkler=['#1c2033','#ffffff','#dc2626','#f97316','#facc15','#16a34a','#06b6d4','#2563eb','#9333ea','#ec4899','#92400e','#9ca3af'];
   const GRUP='.yazi-arac';
   function sec(grup,b){ cubuk.querySelectorAll(grup).forEach(function(x){ x.classList.remove('secili'); }); if(b) b.classList.add('secili'); }
-  renkler.forEach(function(r,i){ const b=el('button','renk'+(i?'':' secili')); b.style.background=r; b.setAttribute('aria-label','Renk');
+  const renkB={};
+  renkler.forEach(function(r,i){ const b=el('button','renk'+(i?'':' secili')); b.style.background=r; b.setAttribute('aria-label','Renk'); renkB[r]=b;
     b.onclick=function(){ renkSec(r,b); }; cubuk.appendChild(b); });
   // Renk seçince: yazı modundaysa yazı modunda kal (yazının rengi değişsin), silgideyse kaleme dön
   function renkSec(r,b){ M.renk=r; sec('.renk,.renk-sec',b);
@@ -560,7 +561,7 @@ function cizimKur(it){
   const kay=el('input'); kay.type='range'; kay.min=2; kay.max=40; kay.value=M.kalin; kay.setAttribute('aria-label','Fırça boyu');
   const on=el('span','onizle','<i></i>');
   function onizle(){ const k=Math.min(36,M.kalin+2); const i=on.firstChild; i.style.width=k+'px'; i.style.height=k+'px';
-    i.style.background=M.silgi?'#fff':M.renk; i.style.boxShadow='0 0 0 1px #c9ccd8'; }
+    i.style.background=M.silgi?'#fff':M.renk; i.style.opacity=M.fosfor?'.45':''; i.style.boxShadow='0 0 0 1px #c9ccd8'; }
   function boyDegisti(){ onizle(); if(duzen){ duzen.o.boy=yaziBoy(); duzenStil(); } }
   // Yazı kutusu açıkken araç çubuğundaki düğmeler yazının odağını almasın
   cubuk.addEventListener('pointerdown',function(e){ if(duzen&&e.target.closest('button')&&!e.target.closest('.yazi-arac')) e.preventDefault(); });
@@ -571,13 +572,19 @@ function cizimKur(it){
   buyuk.onclick=function(){ M.kalin=Math.min(40,M.kalin+3); kay.value=M.kalin; boyDegisti(); };
   boy.append(kucuk,kay,buyuk,on); cubuk.append(boy, el('span','ayir'));
   const kalem=el('button','arac yazili yazi-arac secili','<span style="font-size:1rem">✏️</span>Kalem');
-  kalem.onclick=function(){ bitir(); M.yazi=false; M.silgi=false; sec(GRUP,kalem); tv.style.cursor='crosshair'; onizle(); };
+  kalem.onclick=function(){ bitir(); M.yazi=false; M.silgi=false; M.fosfor=false; sec(GRUP,kalem); tv.style.cursor='crosshair'; onizle(); };
   const yaziB=el('button','arac yazili yazi-arac','<b style="font-family:Georgia,serif;font-size:1.05rem">Aa</b>Yazı');
-  yaziB.onclick=function(){ M.yazi=true; M.silgi=false; sec(GRUP,yaziB); tv.style.cursor='text'; onizle(); uyar('Yazı yazmak istediğin yere dokun. İstediğin kadar yazı kutusu ekleyebilirsin.'); };
-  const silgi=el('button','arac yazili silgi yazi-arac',ikon('sil')+'Silgi'); silgi.onclick=function(){ bitir(); M.yazi=false; M.silgi=true; sec(GRUP,silgi); tv.style.cursor='crosshair'; onizle(); };
+  yaziB.onclick=function(){ M.yazi=true; M.silgi=false; M.fosfor=false; sec(GRUP,yaziB); tv.style.cursor='text'; onizle(); uyar('Yazı yazmak istediğin yere dokun. İstediğin kadar yazı kutusu ekleyebilirsin.'); };
+  const silgi=el('button','arac yazili silgi yazi-arac',ikon('sil')+'Silgi'); silgi.onclick=function(){ bitir(); M.yazi=false; M.silgi=true; M.fosfor=false; sec(GRUP,silgi); tv.style.cursor='crosshair'; onizle(); };
   const geri=el('button','arac yazili',ikon('geri')+'Geri al'); geri.onclick=function(){ bitir(); if(M.cizgiler.length) M.cizgiler.pop(); else if(M.yedek){ M.cizgiler=M.yedek; M.yedek=null; } ciz(); };
   const cop=el('button','arac yazili',ikon('cop')+'Hepsini sil'); cop.onclick=function(){ bitir(); if(!M.cizgiler.length) return; M.yedek=M.cizgiler; M.cizgiler=[]; ciz(); uyar('Hepsi silindi. Geri getirmek için “Geri al”a bas.'); };
-  cubuk.append(kalem,yaziB,silgi,el('span','ayir'),geri,cop); onizle();
+  // Fosforlu kalem: yarı saydam, kalın çizgi; altındaki yazı okunmaya devam eder
+  const fosfor=el('button','arac yazili yazi-arac','<span style="font-size:1rem">🖍️</span>Fosforlu');
+  fosfor.title='Fosforlu kalem: yazının üzerini boya, yazı görünmeye devam eder';
+  fosfor.onclick=function(){ bitir(); M.yazi=false; M.silgi=false; M.fosfor=true; sec(GRUP,fosfor); tv.style.cursor='crosshair';
+    if(['#1c2033','#ffffff','#9ca3af','#92400e'].indexOf(M.renk)>=0){ M.renk='#facc15'; sec('.renk,.renk-sec',renkB['#facc15']); }   // koyu/beyaz renkte sarıya geç
+    onizle(); };
+  cubuk.append(kalem,fosfor,yaziB,silgi,el('span','ayir'),geri,cop); onizle();
   const kutu=el('div','tuval'), tv=el('canvas'); kutu.appendChild(tv);
   const d=el('button','dugme',ikon('gonder')+'Çizimi gönder');
   d.onclick=async function(){ if(kilitli()) return; bitir(); if(!M.cizgiler.length) return uyar('Önce bir şeyler çiz.',true); d.disabled=true; await gonder(disari()); d.disabled=false; durumYaz(); };
@@ -598,7 +605,7 @@ function cizimKur(it){
   function cizgiler(c,w,h,hepsi){
     M.cizgiler.forEach(function(s){
       if(s.yazi){ if(hepsi||s!==(duzen&&duzen.o)) yaziCiz(c,s,w,h); return; }
-      c.save(); c.globalCompositeOperation=s.silgi?'destination-out':'source-over';
+      c.save(); c.globalCompositeOperation=s.silgi?'destination-out':'source-over'; if(s.fosfor) c.globalAlpha=.4;
       c.strokeStyle=s.renk; c.lineWidth=s.kalin*w/800; c.lineCap='round'; c.lineJoin='round'; c.beginPath();
       s.n.forEach(function(p,i){ if(i) c.lineTo(p[0]*w,p[1]*h); else c.moveTo(p[0]*w,p[1]*h); });
       if(s.n.length===1) c.lineTo(s.n[0][0]*w+.1,s.n[0][1]*h);
@@ -668,7 +675,7 @@ function cizimKur(it){
       M.cizgiler.push(y); duzenle(y,true); return;
     }
     tv.setPointerCapture(e.pointerId);
-    M.yedek=null; aktif={renk:M.renk,kalin:M.silgi?Math.max(12,M.kalin*1.6):M.kalin,silgi:M.silgi,n:[nokta(e)]}; M.cizgiler.push(aktif); ciz(); });
+    M.yedek=null; aktif={renk:M.renk,kalin:M.silgi?Math.max(12,M.kalin*1.6):M.fosfor?Math.min(80,Math.max(30,M.kalin*4)):M.kalin,silgi:M.silgi,fosfor:M.fosfor,n:[nokta(e)]}; M.cizgiler.push(aktif); ciz(); });
   tv.addEventListener('pointermove',function(e){
     if(tasinan){ const p=nokta(e), dx=p[0]-tasinan.p[0], dy=p[1]-tasinan.p[1];
       if(Math.abs(dx)+Math.abs(dy)>.01) tasinan.oynadi=true;
