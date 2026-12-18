@@ -7439,11 +7439,26 @@ async function lSesHazirla(parca){
     if(r.anahtar===false&&!Object.keys(r.sesler||{}).length) LSES.yok=true; }
   catch(e){ LSES.yok=true; }
 }
+/* ElevenLabs ile önceden kaydedilmiş sesler (Robotumu Yürüt, Mert sesi). Liste GitHub Pages'te. */
+const ELS={taban:'https://lamiaaktas.github.io/kodlama_atolyesi/ses/',harita:null,soz:null};
+function elsYukle(){ if(ELS.soz) return ELS.soz;
+  ELS.soz=new Promise(function(coz){ let bitti=false; const son=function(h){ if(bitti) return; bitti=true; ELS.harita=h||{}; coz(ELS.harita); };
+    setTimeout(function(){ son(null); },4000);
+    try{ fetch(ELS.taban+'liste.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ son(j&&j.sesler); }).catch(function(){ son(null); }); }catch(e){ son(null); } });
+  return ELS.soz; }
+try{ elsYukle(); }catch(e){}
 async function lKonus(metin,btn){
   const parca=(Array.isArray(metin)?metin:[metin]).map(lSesNorm).filter(Boolean); if(!parca.length) return;
   const ayni=LSES.btn&&LSES.btn===btn; lSesDurdur(); if(ayni) return;      // aynı düğmeye ikinci basış: sustur
   const j=LSES.jeton; LSES.btn=btn||null; if(btn) btn.classList.add('konusuyor');
   const bitir=function(){ if(j!==LSES.jeton) return; if(btn) btn.classList.remove('konusuyor'); LSES.btn=null; };
+  const har=await elsYukle(); if(j!==LSES.jeton) return;
+  if(parca.every(function(t){ return har[t]; })){
+    let i=0; const sonraki=function(){ if(j!==LSES.jeton) return; if(i>=parca.length){ bitir(); return; }
+      const a=new Audio(ELS.taban+har[parca[i++]]); LSES.ses=a; a.onended=sonraki; a.onerror=sonraki;
+      const p=a.play(); if(p&&p.catch) p.catch(sonraki); };
+    sonraki(); return;
+  }
   await lSesHazirla(parca);
   if(j!==LSES.jeton) return;
   if(parca.every(function(t){ return LSES.onb.has(t); })){
