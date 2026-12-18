@@ -7059,7 +7059,9 @@ function yTanitim(u,bitince){
     };
     try{ await bekle(250); await sahneler[i].f(A);
       const oku=Math.max(2200,sahneler[i].m.length*(sesli?78:62));
-      const kalan=oku-(performance.now()-bas0); if(kalan>0) await bekle(Math.max(kalan,900)); else await bekle(900);
+      const kalan=oku-(performance.now()-bas0); if(kalan>0&&!sesli) await bekle(Math.max(kalan,900)); else await bekle(sesli?300:900);
+      /* sesli anlatım açıksa ses bitmeden sonraki sahneye geçme */
+      if(sesli){ const son=performance.now()+sahneler[i].m.length*120+6000; while(sesli&&LSES.konusuyor&&performance.now()<son) await bekle(200); await bekle(800); }
       if(i<sahneler.length-1) oynat(i+1);
     }catch(e){}
   }
@@ -7428,7 +7430,7 @@ function lSesSec(){ try{ const l=(speechSynthesis.getVoices()||[]).filter(functi
   return l.sort(function(a,b){ return puan(a)-puan(b); })[0]||null; }catch(e){ return null; } }
 try{ if(window.speechSynthesis){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=function(){ speechSynthesis.getVoices(); }; } }catch(e){}
 const LSES={onb:new Map(),yok:false,ses:null,jeton:0,btn:null};
-function lSesDurdur(){ LSES.jeton++; try{ if(LSES.ses){ LSES.ses.pause(); LSES.ses=null; } }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){}
+function lSesDurdur(){ LSES.jeton++; LSES.konusuyor=false; try{ if(LSES.ses){ LSES.ses.pause(); LSES.ses=null; } }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){}
   if(LSES.btn){ LSES.btn.classList.remove('konusuyor'); LSES.btn=null; } }
 /* Google seslerini önceden ister (çalmaz); düğmeye basılınca hemen çıksın diye. */
 async function lSesHazirla(parca){
@@ -7450,8 +7452,8 @@ try{ elsYukle(); }catch(e){}
 async function lKonus(metin,btn){
   const parca=(Array.isArray(metin)?metin:[metin]).map(lSesNorm).filter(Boolean); if(!parca.length) return;
   const ayni=LSES.btn&&LSES.btn===btn; lSesDurdur(); if(ayni) return;      // aynı düğmeye ikinci basış: sustur
-  const j=LSES.jeton; LSES.btn=btn||null; if(btn) btn.classList.add('konusuyor');
-  const bitir=function(){ if(j!==LSES.jeton) return; if(btn) btn.classList.remove('konusuyor'); LSES.btn=null; };
+  const j=LSES.jeton; LSES.btn=btn||null; if(btn) btn.classList.add('konusuyor'); LSES.konusuyor=true;
+  const bitir=function(){ if(j!==LSES.jeton) return; LSES.konusuyor=false; if(btn) btn.classList.remove('konusuyor'); LSES.btn=null; };
   const har=await elsYukle(); if(j!==LSES.jeton) return;
   if(parca.every(function(t){ return har[t]; })){
     let i=0; const sonraki=function(){ if(j!==LSES.jeton) return; if(i>=parca.length){ bitir(); return; }
