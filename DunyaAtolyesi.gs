@@ -383,7 +383,7 @@ function dnOrtakTemiz_(ops) {
   });
 }
 
-/** v: { oda, sira, ops, bitti, yer:[x,y,z], pv: plan sürümü, iste: 'ada sahibi', izin: { kim, ver } } — değişiklikleri alır, arkadaşlarınkini geri verir. */
+/** v: { oda, sira, ops, bitti, yer:[x,y,z], iz: { c, h, n, p } (oynarken karakterin izi), pv: plan sürümü, iste: 'ada sahibi', izin: { kim, ver } } — değişiklikleri alır, arkadaşlarınkini geri verir. */
 function dunyaOrtakEsle(sinif, ogrenci, v) {
   const k = dnOgrenci_(sinif, ogrenci);
   return dnOrtakEsle_(k.sinif, k.ogrenci, v || {}, false);
@@ -391,6 +391,13 @@ function dunyaOrtakEsle(sinif, ogrenci, v) {
 function dunyaOrtakOgretmen(sifre, sinif, v) {
   sifreKontrol_(sifre);
   return dnOrtakEsle_(String(sinif || '').trim(), 'Öğretmen', v || {}, true);
+}
+
+/* Oynayan karakterin görünüşü ve son saniyelerdeki izi. */
+function dnIz_(iz) {
+  if (!iz || !Array.isArray(iz.p)) return [];
+  const p = iz.p.slice(-30).filter(function (a) { return Array.isArray(a) && a.length === 4 && a.every(function (x) { return typeof x === 'number' && isFinite(x); }); });
+  return p.length ? [{ c: Number(iz.c) || 0, h: String(iz.h || '').slice(0, 10), n: Number(iz.n) || 0, p: p }] : [];
 }
 
 function dnOrtakEsle_(sinif, kim, v, ogretmen) {
@@ -445,7 +452,7 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
     });
   }
   if (v.bitti) c.remove(P + 'k' + kim);
-  else if (Array.isArray(v.yer)) c.put(P + 'k' + kim, JSON.stringify(v.yer.slice(0, 3).map(Number)), 20);
+  else if (Array.isArray(v.yer)) c.put(P + 'k' + kim, JSON.stringify(v.yer.slice(0, 3).map(Number).concat(dnIz_(v.iz))), 20);
 
   // ara sıra dosyaya yaz
   const sira0 = c.get(P + 's');
