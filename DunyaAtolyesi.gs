@@ -34,6 +34,7 @@ const DN_HAZIR_SORULAR = [
 function dunyaKurulum() {
   dnSayfa_();
   dnSoruSayfa_();
+  dnNotSayfa_();
   Logger.log('Dünya Atölyesi hazır. Şimdi Dağıt → Dağıtımları yönet → Yeni sürüm yapın.');
 }
 
@@ -487,4 +488,58 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
   sonuc.sira = d.sira;
   sonuc.hucre = d.hucre;
   return sonuc;
+}
+
+/* ===================== YZ'ye notlar =====================
+   Öğrencilerin "şu eklensin, bu değişsin" notları. Tablodaki "YZ Notları" sayfasında toplanır. */
+
+function dnNotSayfa_() {
+  const t = depo_().tablo;
+  let s = t.getSheetByName('YZ Notları');
+  if (!s) {
+    s = t.insertSheet('YZ Notları');
+    s.getRange('A:G').setNumberFormat('@');
+    s.getRange(1, 1, 1, 7).setValues([['Tarih', 'Sınıf', 'Öğrenci', 'Konu', 'Not', 'Yapıldı', 'Kimlik']]).setFontWeight('bold');
+    s.setFrozenRows(1);
+  }
+  return s;
+}
+
+function dnNotlar_(s) {
+  const n = s.getLastRow() - 1;
+  if (n < 1) return [];
+  return s.getRange(2, 1, n, 7).getValues().map(function (r, i) {
+    return { satir: i + 2, tarih: r[0] instanceof Date ? Utilities.formatDate(r[0], SAAT_DILIMI, 'yyyy-MM-dd HH:mm') : String(r[0]),
+      sinif: String(r[1]), ogrenci: String(r[2]), tur: String(r[3]), metin: String(r[4]), yapildi: !!String(r[5]), id: String(r[6]) };
+  }).filter(function (x) { return x.metin; });
+}
+
+/** v: { id, tur, metin } */
+function dunyaNotBirak(sinif, ogrenci, v) {
+  const k = dnOgrenci_(sinif, ogrenci), id = dnKimlik_(v && v.id), metin = dnMetin_(v.metin, 300);
+  if (metin.length < 3) throw new Error('Not boş.');
+  return dnKilit_(function () {
+    const s = dnNotSayfa_(), l = dnNotlar_(s);
+    if (l.some(function (x) { return x.id === id; })) return true;
+    if (l.filter(function (x) { return !x.yapildi && x.sinif === k.sinif && x.ogrenci === k.ogrenci; }).length >= 20)
+      throw new Error('En çok 20 notun bekleyebilir. Öğretmenin okuyunca yenisini yazabilirsin.');
+    const satir = s.getLastRow() + 1;
+    if (satir > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), 50);
+    s.getRange(satir, 1, 1, 7).setNumberFormat('@').setValues([[Utilities.formatDate(new Date(), SAAT_DILIMI, 'yyyy-MM-dd HH:mm'),
+      dnHucre_(k.sinif), dnHucre_(k.ogrenci), dnHucre_(dnMetin_(v.tur, 30)), dnHucre_(metin), '', id]]);
+    return true;
+  });
+}
+
+function dunyaNotlari(sifre) {
+  sifreKontrol_(sifre);
+  return dnNotlar_(dnNotSayfa_()).reverse().slice(0, 500);
+}
+
+function dunyaNotDurum(sifre, id, yapildi) {
+  sifreKontrol_(sifre);
+  const s = dnNotSayfa_(), x = dnNotlar_(s).filter(function (y) { return y.id === String(id); })[0];
+  if (!x) throw new Error('Not bulunamadı.');
+  s.getRange(x.satir, 6).setValue(yapildi ? 'Evet' : '');
+  return true;
 }

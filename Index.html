@@ -1135,6 +1135,7 @@ body.y-oynuyor .y-pk,body.y-oynuyor .y-sil,body.y-oynuyor .y-dongu-bas,body.y-oy
 .etk-dunya{width:min(260px,100%);display:block;height:auto}
 .dn-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .dn-kart{display:grid;gap:8px;align-content:start}.dn-kart img,.dn-kart .bosres{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#16a3b8;display:block}.dn-kart.soluk img{opacity:.45}.dn-kart b{overflow-wrap:anywhere}
+.dn-not{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:2px solid #eadfcd;margin-top:8px}.dn-not p{margin:0;overflow-wrap:anywhere}.dn-not.tamam p{opacity:.55;text-decoration:line-through}
 .dn-soru{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;align-items:center;margin-top:8px}.dn-soru input{width:100%;min-width:0;min-height:44px;border:2px solid #eadfcd;border-radius:12px;padding:6px 10px;font:inherit}.dn-soru input:nth-child(2){border-color:#7ccf96}
 @media(max-width:800px){.dn-soru{grid-template-columns:1fr 1fr;padding-bottom:10px;border-bottom:2px solid #eadfcd}.dn-soru input:first-child{grid-column:1/-1}}
 #makey{display:flex;flex-direction:column;height:100vh;height:100dvh;position:relative}
@@ -2493,6 +2494,8 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
       <div class="kutu"><h3>Sınıfın adaları</h3><p class="not" id="dunOrtakNot"></p><div class="eylem" id="dunOrtak" style="margin-top:10px"></div></div>
       <p class="not">Öğrencilerin kaydettiği dünyalar. “Gizle” dediğiniz dünyayı sınıf arkadaşları göremez, sahibi görmeye devam eder.</p>
       <div class="dn-liste" id="dunListe"></div>
+      <div class="kutu"><h3>Öğrencilerin YZ’ye notları <span id="dunNotSay"></span></h3><p class="not">Öğrencilerin Dünya Atölyesi için istekleri, bütün sınıflardan. “Notları kopyala” bekleyen notları öğrenci adları olmadan kopyalar; Claude’a yapıştırıp geliştirmesini isteyebilirsiniz.</p>
+        <div class="eylem" style="margin-top:10px"><button class="cb mor k" id="dunNotKopya">Notları kopyala</button><button class="cb beyaz k" id="dunNotHep">Yapılanları göster</button></div><div id="dunNotlar"></div></div>
       <div class="kutu"><h3>Soru kapılarının soruları</h3><p class="not">Öğrenci kapıya kendi sorusunu yazmazsa bu sorulardan biri sorulur. İlk cevap doğru olandır; oyunda cevapların yeri karışır.</p><div id="dunSorular"></div>
         <div class="eylem" style="margin-top:12px"><button class="cb beyaz k" id="dunSoruEkle">Soru ekle</button><button class="cb yesil hap" id="dunSoruKaydet">Soruları kaydet</button></div></div>
     </div>
@@ -3811,6 +3814,9 @@ const DEMO=(function(){
     dunyaOrtakEsle:function(s,o,v){ const h=ls('kat3:demo:dnort')||{}, x=h[s]; if(!x||(x.d==='kapali'&&o!=='Öğretmen')) return {durum:'kapali',bicim:2}; const ayni=v.oda===x.f; if(!x.p){ x.p={v:1,a:[''].concat((siniflar.find(function(c){ return c.ad===s; })||{ogrenciler:[]}).ogrenciler),i:{}}; x.r={}; } const no=x.p.a.indexOf(o); if(v.iste) x.r[x.p.a.indexOf(v.iste)+'_'+no]=1; if(v.izin&&no>0){ const g=x.p.a.indexOf(v.izin.kim), q=(x.p.i[no]||[]).filter(function(y){ return y!==g; }); if(v.izin.ver) q.push(g); x.p.i[no]=q; x.p.v++; delete x.r[no+'_'+g]; } ls('kat3:demo:dnort',h); if(ayni&&v.ops&&v.ops.length){ x.l.push([o,v.ops]); ls('kat3:demo:dnort',h); }
       const r={durum:x.d,oda:x.f,bicim:2,plan:x.p,istekler:x.p.a.filter(function(a,i){ return x.r[no+'_'+i]; }),sira:x.l.length,kisiler:[]}; if(ayni&&v.sira>=0) r.ops=x.l.slice(v.sira); else { const m=new Map(); x.l.forEach(function(b){ b[1].forEach(function(p){ m.delete(p[0]); m.set(p[0],p[1]?p.concat(b[0]):p); }); }); r.hucre=Array.from(m.values()); } return r; },
     dunyaOrtakOgretmen:function(sf,s,v){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return DEMO.dunyaOrtakEsle(s,'Öğretmen',v); },
+    dunyaNotBirak:function(s,o,v){ const l=ls('kat3:demo:dnnot')||[]; l.unshift({id:v.id,sinif:s,ogrenci:o,tur:v.tur,metin:v.metin,tarih:yerelTarih(new Date())+' 00:00',yapildi:false}); ls('kat3:demo:dnnot',l); return true; },
+    dunyaNotlari:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:dnnot')||[]; },
+    dunyaNotDurum:function(sf,id,d){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const l=ls('kat3:demo:dnnot')||[]; l.find(function(x){ return x.id===id; }).yapildi=d; ls('kat3:demo:dnnot',l); return true; },
     dunyaSil:function(s,o,id){ const l=DN(), x=l.find(function(y){ return y.id===id; }); if(x) x.silindi=true; ls('kat3:demo:dn',l); return true; },
     dunyaPanel:function(sf,s){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return DN().filter(function(x){ return x.sinif===s; }); },
     dunyaPanelAc:function(sf,id){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return DN().find(function(y){ return y.id===id; }); },
@@ -8373,7 +8379,7 @@ function dunyaDuzelt(p){
   return {tur:'dunya',v:1,ad:String(p.ad||'').slice(0,40),kayit:p.kayit,resim:/^data:image\/jpeg;base64,[\w+\/=]+$/.test(p.resim||'')?p.resim:''};
 }
 window.dunyaKopru={
-  sunucu:function(fn,v){ if(['dunyalarim','dunyaGaleri','dunyaAc','dunyaKaydet','dunyaSil','dunyaOrtakEsle','dunyaOrtakDurum'].indexOf(fn)<0||!S.ogrenci||S.inceleme) return Promise.reject(new Error('Olmaz.')); return sunucu(fn,S.sinif,S.ogrenci,v===undefined?null:JSON.parse(JSON.stringify(v))); },
+  sunucu:function(fn,v){ if(['dunyalarim','dunyaGaleri','dunyaAc','dunyaKaydet','dunyaSil','dunyaOrtakEsle','dunyaOrtakDurum','dunyaNotBirak'].indexOf(fn)<0||!S.ogrenci||S.inceleme) return Promise.reject(new Error('Olmaz.')); return sunucu(fn,S.sinif,S.ogrenci,v===undefined?null:JSON.parse(JSON.stringify(v))); },
   ad:function(o){ return gorunenAd(S.sinif,o); },
   ortakOgretmen:function(v){ return dunyaOrtakSinif&&S.sifre?sunucu('dunyaOrtakOgretmen',S.sifre,dunyaOrtakSinif,JSON.parse(JSON.stringify(v))):Promise.reject(new Error('Olmaz.')); },
   panel:function(){ if(dunyaOrtakSinif) $('dnPanelDon').click(); },
@@ -8412,7 +8418,7 @@ function dunyaHata(e){ const m=hataMetni(e); return /dunya\w+/.test(m)?'Bu böl�
 function dunyalarAc(){
   const s=$('dunSinif'), eski=s.value; s.innerHTML=''; S.siniflar.forEach(function(c){ const o=el('option',null,c.ad); o.value=c.ad; s.appendChild(o); });
   if(eski&&S.siniflar.some(function(c){ return c.ad===eski; })) s.value=eski; else { const d=S.siniflar.find(function(c){ return /^4/.test(c.ad); }); if(d) s.value=d.ad; }
-  dunyalarCiz(); if(!$('dunSorular').childElementCount) dunyaSoruYukle();
+  dunyaNotYukle(); dunyalarCiz(); if(!$('dunSorular').childElementCount) dunyaSoruYukle();
 }
 async function dunyaOrtakCiz(){
   const k=$('dunOrtak'), n=$('dunOrtakNot'), sinif=$('dunSinif').value; k.innerHTML=''; n.textContent=''; if(!sinif) return;
@@ -8442,6 +8448,25 @@ async function dunyalarCiz(){
     y.append(ac,g); k.appendChild(y); w.appendChild(k);
   });
 }
+let dunyaNotL=[], dunyaNotHep=false;
+async function dunyaNotYukle(){ try{ dunyaNotL=await sunucu('dunyaNotlari',S.sifre); dunyaNotCiz(); }catch(e){ $('dunNotSay').textContent=''; const w=$('dunNotlar'); w.innerHTML=''; w.appendChild(el('p','not',dunyaHata(e))); } }
+function dunyaNotCiz(){
+  const w=$('dunNotlar'), bek=dunyaNotL.filter(function(x){ return !x.yapildi; }), l=dunyaNotHep?dunyaNotL:bek; w.innerHTML='';
+  $('dunNotSay').textContent=bek.length?'('+bek.length+')':''; $('dunNotKopya').disabled=!bek.length; $('dunNotHep').textContent=dunyaNotHep?'Yalnızca bekleyenler':'Yapılanları göster';
+  if(!l.length){ w.appendChild(el('p','not','Bekleyen not yok.')); return; }
+  l.forEach(function(x){
+    const d=el('div','dn-not'+(x.yapildi?' tamam':'')), y=el('div'), b=el('button','cb beyaz k',x.yapildi?'Geri al':'Yapıldı');
+    y.append(el('p',null,x.metin),el('span','not',x.tur+' · '+x.ogrenci+', '+x.sinif+' · '+tarihYazi(x.tarih.slice(0,10))));
+    b.onclick=async function(){ b.disabled=true; try{ await sunucu('dunyaNotDurum',S.sifre,x.id,!x.yapildi); x.yapildi=!x.yapildi; dunyaNotCiz(); }catch(e){ bildir(dunyaHata(e)); b.disabled=false; } };
+    d.append(y,b); w.appendChild(d);
+  });
+}
+$('dunNotHep').onclick=function(){ dunyaNotHep=!dunyaNotHep; dunyaNotCiz(); };
+$('dunNotKopya').onclick=async function(){
+  const t="Dünya Atölyesi için öğrenci istekleri:\n"+dunyaNotL.filter(function(x){ return !x.yapildi; }).map(function(x){ return '- ['+x.tur+', '+x.sinif+'] '+x.metin; }).join('\n');
+  try{ await navigator.clipboard.writeText(t); }catch(e){ const a=el('textarea'); a.value=t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  bildir('Notlar kopyalandı.');
+};
 function dunyaSoruSatir(r){
   const d=el('div','dn-soru'); ['Soru','Doğru cevap','Yanlış cevap 1','Yanlış cevap 2'].forEach(function(t,i){ const x=el('input'); x.type='text'; x.maxLength=i?80:200; x.placeholder=t; x.setAttribute('aria-label',t); x.value=r[i]||''; d.appendChild(x); });
   const s=icBtn('ab','trash','Soruyu sil'); s.onclick=function(){ d.remove(); }; d.appendChild(s); $('dunSorular').appendChild(d); return d;
