@@ -2490,7 +2490,7 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
     </div>
     <div id="dunBolum" hidden style="display:grid;gap:14px">
       <div class="filtre"><label for="dunSinif">Sınıf<select id="dunSinif"></select></label><button class="cb beyaz k" id="dunYenile">Yenile</button></div>
-      <div class="kutu"><h3>Sınıfın ortak dünyası</h3><p class="not" id="dunOrtakNot"></p><div class="eylem" id="dunOrtak" style="margin-top:10px"></div></div>
+      <div class="kutu"><h3>Sınıfın adaları</h3><p class="not" id="dunOrtakNot"></p><div class="eylem" id="dunOrtak" style="margin-top:10px"></div></div>
       <p class="not">Öğrencilerin kaydettiği dünyalar. “Gizle” dediğiniz dünyayı sınıf arkadaşları göremez, sahibi görmeye devam eder.</p>
       <div class="dn-liste" id="dunListe"></div>
       <div class="kutu"><h3>Soru kapılarının soruları</h3><p class="not">Öğrenci kapıya kendi sorusunu yazmazsa bu sorulardan biri sorulur. İlk cevap doğru olandır; oyunda cevapların yeri karışır.</p><div id="dunSorular"></div>
@@ -3807,9 +3807,9 @@ const DEMO=(function(){
       if(!x){ x={id:v.id,sinif:s,ogrenci:o,surum:0}; l.push(x); } const d=new Date(); x.ad=v.ad; x.kayit=v.kayit; if(v.resim) x.resim=v.resim; x.surum++; x.tarih=yerelTarih(d)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); ls('kat3:demo:dn',l); return {surum:x.surum}; },
     dunyaOrtakDurum:function(s){ return ((ls('kat3:demo:dnort')||{})[s]||{}).d||'kapali'; },
     dunyaOrtakAyar:function(sf,s,d){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:dnort')||{}; h[s]=h[s]||{f:'o'+Date.now(),l:[]}; h[s].d=d; ls('kat3:demo:dnort',h); return d; },
-    dunyaOrtakSifirla:function(sf,s){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:dnort')||{}; h[s].f='o'+Date.now(); h[s].l=[]; ls('kat3:demo:dnort',h); return true; },
-    dunyaOrtakEsle:function(s,o,v){ const h=ls('kat3:demo:dnort')||{}, x=h[s]; if(!x||(x.d==='kapali'&&o!=='Öğretmen')) return {durum:'kapali'}; const ayni=v.oda===x.f; if(ayni&&v.ops&&v.ops.length){ x.l.push([o,v.ops]); ls('kat3:demo:dnort',h); }
-      const r={durum:x.d,oda:x.f,sira:x.l.length,kisiler:[]}; if(ayni&&v.sira>=0) r.ops=x.l.slice(v.sira); else { const m=new Map(); x.l.forEach(function(b){ b[1].forEach(function(p){ m.delete(p[0]); m.set(p[0],p[1]?p.concat(b[0]):p); }); }); r.hucre=Array.from(m.values()); } return r; },
+    dunyaOrtakSifirla:function(sf,s){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:dnort')||{}; h[s].f='o'+Date.now(); h[s].l=[]; delete h[s].p; ls('kat3:demo:dnort',h); return true; },
+    dunyaOrtakEsle:function(s,o,v){ const h=ls('kat3:demo:dnort')||{}, x=h[s]; if(!x||(x.d==='kapali'&&o!=='Öğretmen')) return {durum:'kapali',bicim:2}; const ayni=v.oda===x.f; if(!x.p){ x.p={v:1,a:[''].concat((siniflar.find(function(c){ return c.ad===s; })||{ogrenciler:[]}).ogrenciler),i:{}}; x.r={}; } const no=x.p.a.indexOf(o); if(v.iste) x.r[x.p.a.indexOf(v.iste)+'_'+no]=1; if(v.izin&&no>0){ const g=x.p.a.indexOf(v.izin.kim), q=(x.p.i[no]||[]).filter(function(y){ return y!==g; }); if(v.izin.ver) q.push(g); x.p.i[no]=q; x.p.v++; delete x.r[no+'_'+g]; } ls('kat3:demo:dnort',h); if(ayni&&v.ops&&v.ops.length){ x.l.push([o,v.ops]); ls('kat3:demo:dnort',h); }
+      const r={durum:x.d,oda:x.f,bicim:2,plan:x.p,istekler:x.p.a.filter(function(a,i){ return x.r[no+'_'+i]; }),sira:x.l.length,kisiler:[]}; if(ayni&&v.sira>=0) r.ops=x.l.slice(v.sira); else { const m=new Map(); x.l.forEach(function(b){ b[1].forEach(function(p){ m.delete(p[0]); m.set(p[0],p[1]?p.concat(b[0]):p); }); }); r.hucre=Array.from(m.values()); } return r; },
     dunyaOrtakOgretmen:function(sf,s,v){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return DEMO.dunyaOrtakEsle(s,'Öğretmen',v); },
     dunyaSil:function(s,o,id){ const l=DN(), x=l.find(function(y){ return y.id===id; }); if(x) x.silindi=true; ls('kat3:demo:dn',l); return true; },
     dunyaPanel:function(sf,s){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return DN().filter(function(x){ return x.sinif===s; }); },
@@ -8418,8 +8418,8 @@ async function dunyaOrtakCiz(){
   const k=$('dunOrtak'), n=$('dunOrtakNot'), sinif=$('dunSinif').value; k.innerHTML=''; n.textContent=''; if(!sinif) return;
   let d; try{ d=await sunucu('dunyaOrtakDurum',sinif); }catch(e){ n.textContent=dunyaHata(e); return; }
   if($('dunSinif').value!==sinif) return; k.innerHTML='';
-  n.textContent={kapali:'Kapalı: öğrenciler görmez.',kur:'Açık: '+sinif+' öğrencileri aynı adayı birlikte kuruyor. Herkes yalnızca kendi koyduğu parçayı değiştirebilir, siz hepsini değiştirebilirsiniz.',oyna:'Yalnızca oyun: öğrenciler ortak dünyada oynar, değiştiremez.'}[d];
-  [['kur','Birlikte kur'],['oyna','Yalnızca oynasınlar'],['kapali','Kapat']].forEach(function(x){ const b=el('button','cb '+(x[0]===d?'mor':'beyaz')+' k',x[1]); b.setAttribute('aria-pressed',String(x[0]===d)); b.onclick=async function(){ b.disabled=true; try{ await sunucu('dunyaOrtakAyar',S.sifre,sinif,x[0]); }catch(e){ bildir(dunyaHata(e)); } dunyaOrtakCiz(); }; k.appendChild(b); });
+  n.textContent={kapali:'Kapalı: öğrenciler görmez.',kur:'Açık: '+sinif+' öğrencilerinin her birinin kendi adası var, ortadaki meydanı birlikte kuruyorlar. Birbirlerinin adasını gezebilir, sahibi izin verirse orada kurabilirler. Siz her adada kurabilirsiniz.',oyna:'Gezi: öğrenciler adaları gezip oynar, kimse kuramaz.'}[d];
+  [['kur','Kursunlar'],['oyna','Yalnızca gezsinler'],['kapali','Kapat']].forEach(function(x){ const b=el('button','cb '+(x[0]===d?'mor':'beyaz')+' k',x[1]); b.setAttribute('aria-pressed',String(x[0]===d)); b.onclick=async function(){ b.disabled=true; try{ await sunucu('dunyaOrtakAyar',S.sifre,sinif,x[0]); }catch(e){ bildir(dunyaHata(e)); } dunyaOrtakCiz(); }; k.appendChild(b); });
   if(d!=='kapali'){
     const g=el('button','cb yesil k','Ben de gireyim'); g.onclick=function(){ S.inceleme={sinif:sinif,ogrenci:'Öğretmen',tarih:S.bugun,saat:'',puan:0}; S.linkten=false; dunyaGir(null,sinif); };
     const s=el('button','cb beyaz k','Baştan başlat'); s.onclick=function(){ onayla({e:'🌍'},sinif+' için boş bir ortak dünya başlatılsın mı? Eskisi sitede görünmez, dosyası Drive\'da kalır.',async function(){ try{ await sunucu('dunyaOrtakSifirla',S.sifre,sinif); bildir('Yeni ortak dünya hazır.'); }catch(e){ bildir(dunyaHata(e)); } }); };

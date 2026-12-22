@@ -244,17 +244,48 @@ function dunyaDurum(sifre, id, alan, deger) {
 }
 
 /* ===================== Ortak dünya =====================
-   Her sınıfın birlikte kurduğu tek dünya. Öğrencilerin değişiklikleri birkaç saniyede bir buraya gelir,
+   Her sınıfın takımadası: ortada herkesin kurabildiği sınıf meydanı, çevresinde her öğrencinin kendi adası.
+   Bir adaya sahibi ve sahibinin izin verdiği arkadaşları parça koyabilir; gezmek herkese açıktır.
+   Öğrencilerin değişiklikleri birkaç saniyede bir buraya gelir,
    önbellekte sıraya konur ve herkese aynı sırayla dağıtılır. Yaklaşık 20 saniyede bir Drive'daki
    "Kodlama Çalışmaları/Ortak Dünyalar" klasöründeki dosyaya yazılır.
    durum: "kapali" (öğrenci görmez) · "kur" (birlikte kurulur) · "oyna" (yalnızca oynanır) */
 
 const DN_DURUMLAR = ['kapali', 'kur', 'oyna'];
 
-function dnOrtakHarita_() {
-  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DN_ORTAK') || '{}') || {}; } catch (e) { return {}; }
+const DN_EN = 168, DN_ADA = 24;   // dünya 7 x 7 ada yeri, her biri 24 x 24 kare
+const DN_BICIM = 2;               // kayıt biçimi; eski biçimdeki dünyanın dosyası Drive'da kalır, yenisi açılır
+
+/* Ayarlar her birkaç saniyede bir okunduğu için önbellekten verilir. */
+function dnOzellik_(ad) {
+  const c = CacheService.getScriptCache(), hit = c.get('dnz:' + ad);
+  if (hit) return JSON.parse(hit);
+  let v = {};
+  try { v = JSON.parse(PropertiesService.getScriptProperties().getProperty(ad) || '{}') || {}; } catch (e) { v = {}; }
+  c.put('dnz:' + ad, JSON.stringify(v), 1800);
+  return v;
 }
-function dnOrtakYaz_(h) { PropertiesService.getScriptProperties().setProperty('DN_ORTAK', JSON.stringify(h)); }
+function dnOzellikYaz_(ad, v) {
+  PropertiesService.getScriptProperties().setProperty(ad, JSON.stringify(v));
+  CacheService.getScriptCache().put('dnz:' + ad, JSON.stringify(v), 1800);
+}
+function dnOrtakHarita_() { return dnOzellik_('DN_ORTAK'); }
+function dnOrtakYaz_(h) { dnOzellikYaz_('DN_ORTAK', h); }
+
+/* Ada planı: { v: sürüm, a: ['', 'Ada Yıldız', ...], i: { "1": [2, 5] } }
+   a'daki sıra ada numarasıdır (0: meydan); i, hangi adada hangi arkadaşların kurabildiğini tutar. */
+function dnPlan_(f) { return dnOzellik_('DNP_' + f); }
+
+/* Ada numarasının haritadaki yeri. Sayfadaki "yerler" ile aynı sıra olmalı. */
+function dnYerler_() {
+  const l = [];
+  for (let z = 0; z < 7; z++) for (let x = 0; x < 7; x++) l.push([x, z]);
+  const h = function (q) { const a = Math.abs(q[0] - 3), b = Math.abs(q[1] - 3); return Math.max(a, b) * 1000 + a * a + b * b; };
+  l.sort(function (a, b) { return h(a) - h(b) || a[1] - b[1] || a[0] - b[0]; });
+  const m = {};
+  l.forEach(function (q, i) { m[q[0] + q[1] * 7] = i; });
+  return m;
+}
 
 function dnKilit_(fn, sure) {
   const k = LockService.getScriptLock();
@@ -274,7 +305,7 @@ function dunyaOrtakAyar(sifre, sinif, durum) {
   if (!siniflariGetir().some(function (c) { return c.ad === sinif; })) throw new Error('Sınıf bulunamadı.');
   return dnKilit_(function () {
     const h = dnOrtakHarita_();
-    if (!h[sinif] || !h[sinif].f) h[sinif] = { f: dnOrtakDosya_(sinif) };
+    if (!h[sinif] || !h[sinif].f || h[sinif].b !== DN_BICIM) h[sinif] = { f: dnOrtakDosya_(sinif), b: DN_BICIM };
     h[sinif].d = durum;
     dnOrtakYaz_(h);
     return durum;
@@ -289,7 +320,8 @@ function dunyaOrtakSifirla(sifre, sinif) {
     const h = dnOrtakHarita_(), o = h[sinif];
     if (!o) throw new Error('Bu sınıfın ortak dünyası henüz açılmadı.');
     try { dnOrtakBosalt_(o.f); } catch (e) {}
-    o.f = dnOrtakDosya_(sinif);
+    PropertiesService.getScriptProperties().deleteProperty('DNP_' + o.f);
+    o.f = dnOrtakDosya_(sinif); o.b = DN_BICIM;
     dnOrtakYaz_(h);
     return true;
   });
@@ -298,7 +330,10 @@ function dunyaOrtakSifirla(sifre, sinif) {
 function dnOrtakDosya_(sinif) {
   const k = altKlasor_(depo_().klasor, 'Ortak Dünyalar');
   const ad = temizAd_(sinif) + ' - ' + Utilities.formatDate(new Date(), SAAT_DILIMI, 'yyyy-MM-dd HH.mm') + '.json';
-  return k.createFile(ad, JSON.stringify({ sira: 0, hucre: [] }), 'application/json').getId();
+  const id = k.createFile(ad, JSON.stringify({ sira: 0, hucre: [] }), 'application/json').getId();
+  const s = siniflariGetir().filter(function (x) { return x.ad === sinif; })[0];
+  dnOzellikYaz_('DNP_' + id, { v: 1, a: [''].concat((s ? s.ogrenciler : []).slice(0, 48)), i: {} });
+  return id;
 }
 
 function dnOrtakOku_(f) {
@@ -340,7 +375,7 @@ function dnOrtakBosalt_(f) {
 
 function dnOrtakTemiz_(ops) {
   return (Array.isArray(ops) ? ops : []).slice(0, 800).filter(function (p) {
-    return Array.isArray(p) && Number.isInteger(p[0]) && p[0] >= 0 && p[0] < 48 * 48 * 16 && (!p[1] || /^[a-z_]{2,12}$/.test(p[1]));
+    return Array.isArray(p) && Number.isInteger(p[0]) && p[0] >= 0 && p[0] < DN_EN * DN_EN * 16 && (!p[1] || /^[a-z_]{2,12}$/.test(p[1]));
   }).map(function (p) {
     if (!p[1]) return [p[0], 0];
     const d = p[3] && typeof p[3] === 'object' && JSON.stringify(p[3]).length < 1500 ? p[3] : 0;
@@ -348,7 +383,7 @@ function dnOrtakTemiz_(ops) {
   });
 }
 
-/** v: { oda, sira, ops, bitti, yer:[x,y,z] } — değişiklikleri alır, arkadaşlarınkini geri verir. */
+/** v: { oda, sira, ops, bitti, yer:[x,y,z], pv: plan sürümü, iste: 'ada sahibi', izin: { kim, ver } } — değişiklikleri alır, arkadaşlarınkini geri verir. */
 function dunyaOrtakEsle(sinif, ogrenci, v) {
   const k = dnOgrenci_(sinif, ogrenci);
   return dnOrtakEsle_(k.sinif, k.ogrenci, v || {}, false);
@@ -359,10 +394,48 @@ function dunyaOrtakOgretmen(sifre, sinif, v) {
 }
 
 function dnOrtakEsle_(sinif, kim, v, ogretmen) {
-  const o = dnOrtakHarita_()[sinif];
-  if (!o || !o.f || (o.d === 'kapali' && !ogretmen)) return { durum: 'kapali' };
+  let o = dnOrtakHarita_()[sinif];
+  if (!o || !o.f || (o.d === 'kapali' && !ogretmen)) return { durum: 'kapali', bicim: DN_BICIM };
+  if (o.b !== DN_BICIM) {
+    o = dnKilit_(function () {
+      const h = dnOrtakHarita_(), x = h[sinif];
+      if (x.b !== DN_BICIM) { x.f = dnOrtakDosya_(sinif); x.b = DN_BICIM; dnOrtakYaz_(h); }
+      return x;
+    });
+  }
   const c = CacheService.getScriptCache(), f = o.f, P = 'dno:' + f + ':';
-  const ayni = v.oda === f, ops = ayni && (o.d === 'kur' || ogretmen) ? dnOrtakTemiz_(v.ops) : [];
+  const ayni = v.oda === f;
+  let plan = dnPlan_(f), no = plan.a.indexOf(kim);
+  if (no < 0 && !ogretmen) {
+    plan = dnKilit_(function () {
+      const p = dnPlan_(f);
+      if (p.a.indexOf(kim) < 0) { if (p.a.length >= 49) throw new Error('Bu dünyada boş ada kalmadı.'); p.a.push(kim); p.v++; dnOzellikYaz_('DNP_' + f, p); }
+      return p;
+    });
+    no = plan.a.indexOf(kim);
+  }
+  if (!ogretmen && v.izin && v.izin.kim) plan = dnKilit_(function () {
+    const p = dnPlan_(f), g = p.a.indexOf(String(v.izin.kim));
+    if (g > 0 && g !== no) {
+      const l = (p.i[no] || []).filter(function (x) { return x !== g; });
+      if (v.izin.ver) l.push(g);
+      if (l.length) p.i[no] = l; else delete p.i[no];
+      p.v++; dnOzellikYaz_('DNP_' + f, p);
+      c.remove(P + 'r' + no + '_' + g);
+      c.put(P + 'c' + g, JSON.stringify([kim, !!v.izin.ver]), 120);
+    }
+    return p;
+  });
+  if (!ogretmen && v.iste) { const g = plan.a.indexOf(String(v.iste)); if (g > 0 && g !== no) c.put(P + 'r' + g + '_' + no, '1', 7200); }
+
+  let ops = ayni && (o.d === 'kur' || ogretmen) ? dnOrtakTemiz_(v.ops) : [];
+  if (ops.length && !ogretmen) {
+    const yer = dnYerler_();
+    ops = ops.filter(function (p) {
+      const a = yer[Math.floor(p[0] % DN_EN / DN_ADA) + 7 * Math.floor(Math.floor(p[0] / DN_EN) % DN_EN / DN_ADA)];
+      return a === 0 || a === no || (plan.i[a] || []).indexOf(no) >= 0;
+    });
+  }
   if (ops.length) {
     dnKilit_(function () {
       const s = dnOrtakSira_(f) + 1, y = {};
@@ -379,9 +452,19 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
   if (sira0 != null && c.get(P + 'y') !== sira0 && (v.bitti || !c.get(P + 'm'))) {
     try { dnKilit_(function () { dnOrtakBosalt_(f); }, v.bitti ? 8000 : 50); } catch (e) {}
   }
-  if (v.bitti) return { durum: o.d };
+  if (v.bitti) return { durum: o.d, bicim: DN_BICIM };
 
-  const sonuc = { durum: o.d, oda: f, kisiler: dnOrtakKisiler_(sinif, kim, P) };
+  const sonuc = { durum: o.d, oda: f, bicim: DN_BICIM };
+  const adlar = plan.a.slice(1).concat('Öğretmen').filter(function (a) { return a !== kim; });
+  const sor = adlar.map(function (a) { return P + 'k' + a; });
+  if (!ogretmen) { plan.a.forEach(function (a, i) { if (i && i !== no) sor.push(P + 'r' + no + '_' + i); }); sor.push(P + 'c' + no); }
+  const bul = c.getAll(sor);
+  sonuc.kisiler = adlar.filter(function (a) { return bul[P + 'k' + a]; }).map(function (a) { return [a, JSON.parse(bul[P + 'k' + a])]; });
+  if (!ogretmen) {
+    sonuc.istekler = plan.a.filter(function (a, i) { return i && bul[P + 'r' + no + '_' + i]; });
+    if (bul[P + 'c' + no]) { sonuc.cevap = JSON.parse(bul[P + 'c' + no]); c.remove(P + 'c' + no); }
+  }
+  if (!ayni || Number(v.pv) !== plan.v) sonuc.plan = plan;
   const once = Number(v.sira), son = c.get(P + 's');
   if (ayni && once >= 0 && son != null && Number(son) >= once && Number(son) - once <= 150) {
     const anahtar = [];
@@ -397,11 +480,4 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
   sonuc.sira = d.sira;
   sonuc.hucre = d.hucre;
   return sonuc;
-}
-
-function dnOrtakKisiler_(sinif, ben, P) {
-  const s = siniflariGetir().filter(function (x) { return x.ad === sinif; })[0];
-  const adlar = (s ? s.ogrenciler : []).concat('Öğretmen').filter(function (a) { return a !== ben; });
-  const g = CacheService.getScriptCache().getAll(adlar.map(function (a) { return P + 'k' + a; }));
-  return adlar.filter(function (a) { return g[P + 'k' + a]; }).map(function (a) { return [a, JSON.parse(g[P + 'k' + a])]; });
 }
