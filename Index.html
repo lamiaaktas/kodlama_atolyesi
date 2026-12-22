@@ -8359,7 +8359,7 @@ setIc('mEtk','apps'); setIc('mCalismalarim','folder'); setIc('mCikis','exit'); s
    GitHub'dan çekilip çerçeveye yüklenir. Dünyalar DunyaAtolyesi.gs ile kayıt tablosunda tutulur;
    o dosya henüz eklenmemişse etkinlik yalnızca bu cihazda kaydederek çalışır. */
 const DUNYA_URL='https://raw.githubusercontent.com/lamiaaktas/kodlama_atolyesi/main/dunya-atolyesi/index.html';
-let dunyaHtml=null, dunyaOrtakSinif=null;
+let dunyaHtml=null, dunyaZaman=0, dunyaOrtakSinif=null;
 function dunyaKartResim(){
   return '<svg class="etk-dunya" viewBox="0 0 200 150" aria-hidden="true"><rect x="2" y="2" width="196" height="146" rx="14" fill="#16a3b8"/><path d="M14 30h26M150 22h30M160 134h24M12 122h20" stroke="#5fd0de" stroke-width="4" stroke-linecap="round"/>'+
     '<path d="M100 42l78 39-78 39-78-39z" fill="#6cc04a"/><path d="M22 81l78 39v16L22 97z" fill="#9a6a45"/><path d="M178 81l-78 39v16l78-39z" fill="#7d5233"/>'+
@@ -8373,9 +8373,9 @@ function dunyaDuzelt(p){
   return {tur:'dunya',v:1,ad:String(p.ad||'').slice(0,40),kayit:p.kayit,resim:/^data:image\/jpeg;base64,[\w+\/=]+$/.test(p.resim||'')?p.resim:''};
 }
 window.dunyaKopru={
-  sunucu:function(fn,v){ if(['dunyalarim','dunyaGaleri','dunyaAc','dunyaKaydet','dunyaSil','dunyaOrtakEsle','dunyaOrtakDurum'].indexOf(fn)<0||!S.ogrenci||S.inceleme) return Promise.reject(new Error('Olmaz.')); return sunucu(fn,S.sinif,S.ogrenci,v===undefined?null:v); },
+  sunucu:function(fn,v){ if(['dunyalarim','dunyaGaleri','dunyaAc','dunyaKaydet','dunyaSil','dunyaOrtakEsle','dunyaOrtakDurum'].indexOf(fn)<0||!S.ogrenci||S.inceleme) return Promise.reject(new Error('Olmaz.')); return sunucu(fn,S.sinif,S.ogrenci,v===undefined?null:JSON.parse(JSON.stringify(v))); },
   ad:function(o){ return gorunenAd(S.sinif,o); },
-  ortakOgretmen:function(v){ return dunyaOrtakSinif&&S.sifre?sunucu('dunyaOrtakOgretmen',S.sifre,dunyaOrtakSinif,v):Promise.reject(new Error('Olmaz.')); },
+  ortakOgretmen:function(v){ return dunyaOrtakSinif&&S.sifre?sunucu('dunyaOrtakOgretmen',S.sifre,dunyaOrtakSinif,JSON.parse(JSON.stringify(v))):Promise.reject(new Error('Olmaz.')); },
   panel:function(){ if(dunyaOrtakSinif) $('dnPanelDon').click(); },
   gonder:function(pk){
     if(S.inceleme||!S.ogrenci||S.ekran!=='dunya'||!pk) return;
@@ -8392,8 +8392,8 @@ async function dunyaGir(tasarim,ortak){
   $('dnPanelDon').hidden=!inc; $('dnPanelDon').textContent=S.linkten?'Öğretmen paneli':'← Panele dön';
   const f=$('dunyaCerceve'), y=$('dunyaYukle'); f.srcdoc=''; y.hidden=false;
   y.innerHTML='<span class="spin"></span><span>Dünya Atölyesi hazırlanıyor…</span>';
-  try{ if(!dunyaHtml){ const r=await fetch(DUNYA_URL+'?t='+Math.floor(Date.now()/300000)); if(!r.ok) throw new Error(r.status); dunyaHtml=await r.text(); } }
-  catch(e){ y.innerHTML=''; y.append(el('span',null,'Dünya Atölyesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.')); return; }
+  try{ if(!dunyaHtml||Date.now()-dunyaZaman>120000){ const r=await fetch(DUNYA_URL+'?t='+Math.floor(Date.now()/60000)); if(!r.ok) throw new Error(r.status); dunyaHtml=await r.text(); dunyaZaman=Date.now(); } }
+  catch(e){ if(!dunyaHtml){ y.innerHTML=''; y.append(el('span',null,'Dünya Atölyesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.')); return; } }
   if(S.ekran!=='dunya') return;
   const k=inc?S.inceleme:S, ayar={anahtar:inc?null:'kat3:dunya:'+S.sinif+':'+S.ogrenci,inceleme:inc,tasarim:tasarim?{ad:tasarim.ad,kayit:tasarim.kayit}:null,ad:gorunenAd(k.sinif,k.ogrenci),ben:k.ogrenci,ortak:ortak||null};
   f.srcdoc=dunyaHtml.replace('<head>',function(){ return '<head><script>window.DA='+JSON.stringify(ayar).replace(/</g,'\\u003c')+'<\/script>'; });

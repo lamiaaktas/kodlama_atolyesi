@@ -119,6 +119,7 @@ textarea{resize:none}
 #stat .p{background:var(--paper);border-radius:14px;padding:4px 12px;min-height:44px;display:flex;align-items:center;gap:6px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 #stat img{width:30px;height:30px}
 #stat .done{background:var(--sun)}
+#oyn{position:absolute;left:10px;top:66px;background:#12344dd0;color:#fff;border-radius:12px;padding:4px 12px;font-size:14px;max-width:70%}
 #say{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(520px,calc(100% - 32px));background:var(--paper);border-radius:20px;padding:12px 16px;display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;box-shadow:0 6px 0 #0b5f7840}
 #say img{width:64px;height:64px}
 #say b{font-size:18px}
@@ -144,6 +145,7 @@ textarea{resize:none}
 </style>
 <div id="hud" hidden>
  <div id="stat"></div>
+ <div id="oyn" hidden></div>
  <div id="say" hidden><img alt=""><div><b></b><p></p></div></div>
  <div id="stick" hidden><i></i></div>
  <button id="jump" class="hot" hidden>Zıpla</button>
@@ -426,12 +428,12 @@ async function ortakTur(){const O=ORT;if(!O||O.mesgul)return;clearTimeout(O.z);O
   if(v.durum=='kapali'&&!OGT){toast('Öğretmenin ortak dünyayı kapattı.');ORT=null;shut();home(true);return}
   if(v.hucre){const tut=paket(O.bek);ortakYukle(v);for(const p of tut)zorla(p[0],coz(p,BEN))}
   else{const tut=paket(O.bek);let yeni=0;for(const[w,ops]of v.ops)for(const p of ops){if(w!=BEN)yeni++;const e=cells.get(p[0]),c=coz(p,w);if(w==BEN&&e&&c&&e.t==c.t)continue;zorla(p[0],c)}for(const p of tut)if(yeni)zorla(p[0],coz(p,BEN));O.sira=v.sira;if(yeni||v.ops.length)rebuild()}
-  kisiler(v.kisiler);durum(O.bek.size?'bekle':'tamam');
+  kisiler(v.kisiler);oynYaz();durum(O.bek.size?'bekle':'tamam');
   if(v.durum!=odur&&v.durum!='kapali'){toast(v.durum=='oyna'?'Kurma bitti, şimdi gezi zamanı!':'Kurma zamanı!');odur=v.durum;yerYaz(true)}
   if(v.cevap){O.istedi?.delete(O.plan.a.indexOf(v.cevap[0]));yerYaz(true)}
   if(v.cevap)toast(v.cevap[1]?kisiAd(v.cevap[0])+' izin verdi. Artık adasında kurabilirsin!':kisiAd(v.cevap[0])+' adasını yalnızca gezebilirsin.');
   O.ist=v.istekler||[];istekSor()}
- catch(e){for(const[i]of giden)if(!O.bek.has(i))O.bek.set(i,1);O.iste??=iste;O.izn??=izn;if(ORT!=O)return;durum('hata');ara=6000+Math.random()*3000}
+ catch(e){for(const[i]of giden)if(!O.bek.has(i))O.bek.set(i,1);O.iste??=iste;O.izn??=izn;if(ORT!=O)return;durum('hata');oynYaz(hata(e).slice(0,80)||'yeniden deneniyor');ara=6000+Math.random()*3000}
  O.mesgul=0;O.z=setTimeout(ortakTur,ara)}
 function ortakBirak(){const O=ORT;if(!O)return;clearTimeout(O.z);for(const l of[O.tag,O.ad])for(const k in l)S.remove(l[k]);for(const k in O.kar)S.remove(O.kar[k].g);$('ed').classList.remove('ortak','gezi');ORT=null;if(O.oda)esle({oda:O.oda,sira:O.sira,ops:odur=='oyna'&&!OGT?[]:paket(O.bek),bitti:true,izin:O.izn}).catch(()=>{})}
 /* ---- Oynayan arkadaşların karakterleri ----
@@ -447,6 +449,7 @@ function karGelen(ad,y){const iz=y[3],oynuyor=iz||(+y[1]&&+y[1]!=1);if(!oynuyor)
  if(iz&&Array.isArray(iz.p)){const p=iz.p.filter(a=>Array.isArray(a)&&a.length==4&&a.every(Number.isFinite)),yeni=k.n<0||iz.n<k.n?p.slice(k.n<0?-8:0):p.slice(Math.max(0,p.length-(iz.n-k.n)));if(iz.n!=k.n)k.q.push(...yeni);k.n=iz.n}
  else{const s=k.q.at(-1),e=[+y[0],+y[1]-.011,+y[2],0];if(!s)k.q.push(e);else if(Math.hypot(e[0]-s[0],e[2]-s[2])>.05||Math.abs(e[1]-s[1])>.05){const a=Math.atan2(e[0]-s[0],e[2]-s[2]);for(let i=1;i<=9;i++)k.q.push([s[0]+(e[0]-s[0])*i/9,s[1]+(e[1]-s[1])*i/9,s[2]+(e[2]-s[2])*i/9,a])}}
  if(k.q.length>40){k.q.splice(0,k.q.length-14);k.t=0}}
+function oynYaz(h){const e=$('oyn');if(!ORT){e.hidden=true;return}const l=Object.keys(ORT.kar).map(kisiAd);e.hidden=false;e.textContent=h?'Bağlantı bekleniyor: '+h:l.length?'Oyunda: '+l.slice(0,6).join(', ')+(l.length>6?' ve '+(l.length-6)+' kişi':''):'Şu an oyunda başka kimse yok'}
 function karYuru(dt){for(const ad in ORT.kar){const k=ORT.kar[ad],q=k.q;if(!q.length)continue;if(q.length>1){k.t+=dt/IZ*(q.length>16?1.35:q.length<4?.8:1);while(k.t>=1&&q.length>1){q.shift();k.t--}if(q.length<2)k.t=0}
   const a=q[0],b=q[1]||a,t=k.t,uzak=Math.hypot(b[0]-a[0],b[2]-a[2])>4,u=uzak?0:t,g=k.g;g.position.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);let d=b[3]-a[3];d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y=a[3]+d*u;
   const hiz=uzak?0:Math.hypot(b[0]-a[0],b[2]-a[2])/IZ,hava=Math.abs(b[1]-a[1])>.25;k.f+=dt*13;const w=Math.sin(k.f)*Math.min(1,hiz/4)*.8;k.l[0].rotation.x=hava?.5:w;k.l[1].rotation.x=hava?-.5:-w;k.l[2].rotation.x=hava?-2.4:-w;k.l[3].rotation.x=hava?-2.4:w;
@@ -611,7 +614,7 @@ function startPlay(home){try{window.focus()}catch{}fromHome=home;save();ghostM.v
  if(!sp){let best=1e9;for(const[i,c]of cells){if(!D[c.t].b||D[c.t].lava)continue;const[x,y,z]=XYZ(i);if(at(x,y+1,z)<0&&at(x,y+2,z)<0){const d=Math.hypot(x-MX,z-MZ)-y*.05;if(d<best){best=d;sp=[x,y+1,z]}}}if(sp){sp.r=0;if(!ORT)toast('Başlangıç yok, ortadan başlıyorsun')}}
  if(!sp){toast('Önce dünyana birkaç blok koy');return false}
  P={p:new T.Vector3(sp[0]+.5,sp[1]+.02,sp[2]+.5),v:new T.Vector3(),sp:sp.slice(),t:0,ry:sp.r*Math.PI/2,gnd:0,jb:0,taken:new Set,open:new Set,done:new Set,met:new Set,gold:0,items:{},used:{},pause:false,end:false,cool:{},falls:0,near:-1,tot:{gold:count('altin')+count('sandik')*5,door:count('kapi'),quest:bolge().filter(c=>D[c.t].npc&&c.d&&c.d.kind!='talk').length,fin:count('bitis')},plats:[],inv:.4};
- PC.yaw=P.ry+Math.PI;PC.pit=.45;PC.d=PC.c=7;look.set(P.p.x,P.p.y+1.15,P.p.z);show('play');doRebuild();P.plats=[...(byType.yplat||[]),...(byType.dplat||[])].map(o=>({o,x:0,y:0,z:0,px:0,py:0,pz:0}));movePlats();P.plats.forEach(q=>{q.px=q.x;q.py=q.y;q.pz=q.z});hud();if(ORT){ORT.iz.length=0;ortakTur()}return true}
+ PC.yaw=P.ry+Math.PI;PC.pit=.45;PC.d=PC.c=7;look.set(P.p.x,P.p.y+1.15,P.p.z);show('play');doRebuild();P.plats=[...(byType.yplat||[]),...(byType.dplat||[])].map(o=>({o,x:0,y:0,z:0,px:0,py:0,pz:0}));movePlats();P.plats.forEach(q=>{q.px=q.x;q.py=q.y;q.pz=q.z});hud();oynYaz();if(ORT){ORT.iz.length=0;ortakTur()}return true}
 function movePlats(){for(const q of P.plats){q.px=q.x;q.py=q.y;q.pz=q.z;const f=platOff(q.o,P.t);q.x=q.o.x+f[0];q.y=q.o.y+f[1];q.z=q.o.z+f[2]}}
 function hud(){const a=[],p=(ic,t,d)=>a.push(`<span class="p ${d?'done':''}">${ic?`<img src="${ICON[ic]}" alt="">`:''}<span>${t}</span></span>`);
  a.push(`<button class="sq" id="pback" aria-label="Oyundan çık"><svg class="i"><path d="M5 5l12 12M17 5L5 17"/></svg></button>`);
