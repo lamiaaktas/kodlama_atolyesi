@@ -159,6 +159,11 @@ label.etiket{font-weight:800;font-size:.95rem;display:block;margin-bottom:6px}
 #tus-takimi button{font-family:var(--f-baslik);font-size:1.6rem;padding:12px}
 
 /* panel */
+.platformlar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.platformlar button{padding:14px 12px;border-radius:16px;border:2px solid var(--cizgi);background:var(--kagit);font-family:var(--f-baslik);font-weight:700;font-size:1.2rem;color:var(--soluk)}
+.platformlar button[aria-pressed="true"]{background:var(--yaprak-acik);border-color:var(--yaprak);color:var(--murekkep)}
+.ok-ek{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.ok-ek label{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
+.ok-ek input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--yaprak)}
 .sekmeler{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid var(--cizgi)}
 .sekmeler button{padding:10px 16px;font-weight:800;color:var(--soluk);border-bottom:3px solid transparent;margin-bottom:-2px}
 .sekmeler button[aria-selected="true"]{color:var(--murekkep);border-color:var(--yaprak)}
@@ -340,6 +345,10 @@ td.top{font-weight:800}
 
 .modal-zemin{position:fixed;inset:0;background:color-mix(in srgb,#000 45%,transparent);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
 .modal{background:var(--kagit);border-radius:20px;padding:22px;max-width:640px;width:100%;max-height:85vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.video-satir{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:4px 16px;padding:12px 0;border-top:1px solid var(--cizgi)}
+.video-satir:first-child{border-top:0}.video-satir a{display:block;font-weight:800;color:var(--yaprak);overflow-wrap:anywhere}
+.video-ek{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;padding:6px 0}.video-ek label{display:flex;gap:8px;align-items:center;font-weight:700}.video-ek input[type=checkbox]{width:22px;height:22px;flex:none}
+@media(max-width:480px){.video-satir{grid-template-columns:1fr}}
 .kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
 .sifre-karti{border:2px dashed var(--soluk);border-radius:14px;padding:12px;text-align:center;break-inside:avoid}
 .sifre-karti b{display:block}
@@ -664,10 +673,15 @@ td.hucre button{min-height:40px;min-width:44px}
   <!-- 7. Öğretmen paneli -->
   <section id="s-panel" class="kap" hidden>
     <div class="ust"><div><h1>Öğretmen Paneli</h1><p class="soluk" id="panel-kim"></p></div><div class="butonlar"><button class="geri" id="panel-yenile">↻ Yenile</button><button class="geri" id="panel-cikis">Çıkış</button></div></div>
+    <div class="platformlar" id="platformlar" role="group" aria-label="Uygulama" hidden>
+      <button type="button" data-platform="kitap" aria-pressed="true">📚 Kitap Kurdu</button>
+      <button type="button" data-platform="video" aria-pressed="false">🎬 Video Kutusu</button>
+    </div>
     <div class="sekmeler" role="tablist">
       <button role="tab" data-sekme="gunluk" aria-selected="true">Günlük</button>
       <button role="tab" data-sekme="haftalik" aria-selected="false">Haftalık</button>
       <button role="tab" data-sekme="ogrenci" aria-selected="false">Öğrenci</button>
+      <button role="tab" data-sekme="video" aria-selected="false">Videolar</button>
       <button role="tab" data-sekme="siniflar" aria-selected="false">Sınıf listeleri</button>
       <button role="tab" data-sekme="ayarlar" aria-selected="false">Ayarlar</button>
       <button role="tab" data-sekme="okul" aria-selected="false" id="sekme-okul" hidden>Okul</button>
@@ -708,6 +722,23 @@ td.hucre button{min-height:40px;min-width:44px}
       <div class="kart" id="po-liste"></div>
     </div>
 
+    <div id="p-video" class="kap" hidden>
+      <div class="filtre">
+        <div><label class="etiket" for="pv-sinif">Sınıf</label><select id="pv-sinif"></select></div>
+        <div id="pv-ogt-kutu"><label class="etiket" for="pv-ogt">Öğretmen</label><select id="pv-ogt"></select></div>
+        <div><label class="etiket" for="pv-donem">Dönem</label><select id="pv-donem"><option value="1">Bugün</option><option value="7" selected>Son 7 gün</option><option value="30">Son 30 gün</option><option value="0">Hepsi</option></select></div>
+      </div>
+      <div class="ozet-cubuk" id="pv-ozet"></div>
+      <div class="kart kap"><div class="ust"><h3>Gelen videolar</h3><a class="btn ikincil kucuk" id="pv-klasor" target="_blank" rel="noopener" hidden>Drive klasörünü aç</a></div>
+        <div id="pv-liste"></div></div>
+      <div class="kart kap" id="pv-eksik-kart" hidden><h3>Video göndermeyenler</h3><div class="eksik-liste" id="pv-eksik"></div></div>
+      <div class="kart kap" id="pv-ek-kart" hidden><h3>Bu sınıfın videolarını alan diğer öğretmenler</h3>
+        <p class="soluk">İşaretlediğiniz öğretmenler, öğrenci video gönderirken seçenek olarak çıkar.</p>
+        <div id="pv-ekler"></div><p class="durum" id="pv-ek-mesaj" role="status"></p>
+        <div><button class="btn kucuk" type="button" id="pv-ek-kaydet">Kaydet</button></div></div>
+      <p class="soluk">Öğrencilerin video gönderdiği adres: <a id="pv-adres" target="_blank" rel="noopener">Video Kutusu</a></p>
+    </div>
+
     <div id="p-siniflar" class="kap" hidden>
       <form class="kart form" id="ekle-form" novalidate>
         <h2>Sınıfa öğrenci ekle</h2>
@@ -745,7 +776,7 @@ td.hucre button{min-height:40px;min-width:44px}
     <div id="p-okul" class="kap" hidden>
       <div class="kart kap">
         <h2>Öğretmenler</h2>
-        <p class="soluk">Okul Google hesabı eklenen öğretmenler panele girebilir ve yalnızca kendi sınıflarını görür.</p>
+        <p class="soluk">Okul Google hesabı eklenen öğretmenler panele girebilir. Kutucuklarla hangi uygulamayı göreceklerini seçin, <b>Sınıf ata</b> ile bir öğretmeni birden fazla sınıfa ekleyin.</p>
         <div id="ok-ogretmenler"></div>
         <form class="filtre" id="ogretmen-form" novalidate>
           <div><label class="etiket" for="yo-eposta">E-posta</label><input id="yo-eposta" type="email" autocomplete="off" placeholder="ad.soyad@okul..."></div>
@@ -783,6 +814,7 @@ const AYAR=window.ON_AYAR||null;
 const TEBRIK_ESIGI=15;
 const TEBRIKLER=['Harika gidiyorsun!','Gayet güzel!','Müthiş!','Çabanı takdir ediyorum.','Seninle gurur duyuyorum!','Bravo, emeğine sağlık!','Böyle devam et, süpersin!','Okuma yıldızı oldun!','Kitap kurdun çok mutlu!','Harika bir okuma günüydü!'];
 const OGR_EPOSTA='@ogrenci.example.com';
+const VIDEO_KUTUSU='https://script.google.com/macros/s/AKfycbwVpVjuVWaakt_h20RXY9-2YhxGRQoyIt9fVI6JpiI6Kn26UzoWVCWK0JwytfhxNG0M/exec';
 // Oturum: "Beni hatırla" işaretliyse tarayıcı kapanınca da sürer (localStorage), değilse yalnız bu sekmede, yenilemede kalır (sessionStorage).
 const OTURUM_ANAHTAR='okuma_oturum';
 function depo(kalici){try{return kalici?localStorage:sessionStorage;}catch(e){return null;}}
@@ -920,6 +952,14 @@ const Fb={
     catch(e){throw new Error('Sunucuya ulaşılamadı. İnternet bağlantısını kontrol edin.');}
     const j=await r.json().catch(()=>({ok:false,hata:'Sunucudan beklenmeyen bir cevap geldi. Biraz sonra tekrar deneyin.'}));
     if(!j.ok)throw new Error(j.hata||'İşlem yapılamadı.');return j;
+  },
+  // Video Kutusu (öğrenci videoları, Google Drive): aynı öğretmen oturumuyla sorulur
+  async video(islem,...veri){
+    const{auth}=await fbHazir();if(!auth.currentUser)throw new Error('Oturum kapanmış. Çıkış yapıp yeniden giriş yapın.');
+    const t=await auth.currentUser.getIdToken();let j;
+    try{j=await(await fetch(VIDEO_KUTUSU,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({islem,veri,idToken:t})})).json();}
+    catch(e){throw new Error('Video Kutusu\'na ulaşılamadı. Biraz sonra tekrar deneyin.');}
+    if(!j.ok)throw new Error(j.hata||'İşlem yapılamadı.');return j.sonuc;
   },
   async tAddStudents(pin,sinif,adlar){await Fb.kopru('ogrenciEkle',{sinif,adlar});return Fb.tGetClasses();},
   async tRemoveStudent(pin,id){await Fb.kopru('ogrenciCikar',{id});return Fb.tGetClasses();},
@@ -1483,7 +1523,11 @@ $('#google-giris').onclick=()=>{
    .catch(e=>{$('#pin-hata').textContent=e.message;})
    .finally(()=>{b.disabled=false;});
 };
-function ogretmenGirdi(r){
+async function ogretmenGirdi(r){
+  // Yönetici hangi öğretmene hangi uygulamayı açtıysa o görünür; cevap gelmezse ikisi de açık kalır
+  $('#pin-hata').style.color='var(--soluk)';$('#pin-hata').textContent='Panel açılıyor…';
+  S.platform=r.yonetici?null:await Promise.race([api('video','panelBen').then(x=>x.platform).catch(()=>null),new Promise(t=>setTimeout(()=>t(null),7000))]);
+  $('#pin-hata').textContent='';$('#pin-hata').style.color='';
   oturumYaz({tur:'ogt'},hatirlaSecili());
   S.pin='google';S.yonetici=!!r.yonetici;S.eposta=r.eposta||'';
   $('#ogretmen-adi').value=nfc(r.ogretmenAdi||'');
@@ -1514,7 +1558,7 @@ async function panelAc(bugun,siniflar){
   BUGUN=bugun||BUGUN;$('#pg-tarih').value=BUGUN;$('#ph-tarih').value=BUGUN;
   goster('s-panel');
   try{await siniflarYenile(siniflar);}catch(e){hataKutusu($('#pg-liste'),e);return;}
-  sekme('gunluk');
+  platformSec(/ogretmen=video/.test(location.search)?'video':'kitap');
 }
 $('#panel-cikis').onclick=()=>{S.pin='';Object.keys(SINIF_VERI).forEach(k=>delete SINIF_VERI[k]);oturumSil();api('teacherLogout').catch(()=>{});goster('s-sinif');};
 $('#panel-yenile').onclick=async()=>{
@@ -1523,10 +1567,21 @@ $('#panel-yenile').onclick=async()=>{
   const aktif=document.querySelector('[data-sekme][aria-selected="true"]');sekme(aktif?aktif.dataset.sekme:'gunluk');
 };
 document.querySelectorAll('[data-sekme]').forEach(b=>b.onclick=()=>sekme(b.dataset.sekme));
+// Üstteki iki uygulama: sınıf listeleri ve Okul ikisinde de ortaktır
+const PLATFORM_SEKME={kitap:['gunluk','haftalik','ogrenci','siniflar','ayarlar','okul'],video:['video','siniflar','okul']};
+document.querySelectorAll('[data-platform]').forEach(b=>b.onclick=()=>platformSec(b.dataset.platform));
+function platformSec(p,istenen){
+  const izin=S.platform||{kitap:true,video:true};if(!izin[p])p=p==='kitap'?'video':'kitap';S.acikPlatform=p;
+  $('#platformlar').hidden=!(izin.kitap&&izin.video);
+  document.querySelectorAll('[data-platform]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.platform===p));
+  const L=PLATFORM_SEKME[p].filter(x=>x!=='okul'||S.yonetici);
+  document.querySelectorAll('[data-sekme]').forEach(b=>b.hidden=!L.includes(b.dataset.sekme));
+  sekme(L.includes(istenen)?istenen:L[0]);
+}
 function sekme(ad){
   document.querySelectorAll('[data-sekme]').forEach(b=>b.setAttribute('aria-selected',b.dataset.sekme===ad));
-  ['gunluk','haftalik','ogrenci','siniflar','ayarlar','okul'].forEach(x=>$('#p-'+x).hidden=x!==ad);
-  if(ad==='gunluk')gunlukYukle();if(ad==='haftalik')haftalikYukle();if(ad==='siniflar')sinifBloklariCiz();if(ad==='ogrenci')ogrenciSecenekleri();if(ad==='okul')okulYukle();
+  ['gunluk','haftalik','ogrenci','video','siniflar','ayarlar','okul'].forEach(x=>$('#p-'+x).hidden=x!==ad);
+  if(ad==='gunluk')gunlukYukle();if(ad==='haftalik')haftalikYukle();if(ad==='siniflar')sinifBloklariCiz();if(ad==='ogrenci')ogrenciSecenekleri();if(ad==='okul')okulYukle();if(ad==='video')videoAc();
 }
 async function siniflarYenile(veri){
   S.siniflar=veri||await api('tGetClasses',S.pin);
@@ -1697,7 +1752,7 @@ function sinifBloklariCiz(){
     bt.append(kartBtn,ekleBtn,menuButon(c.sinif+' sınıfı için işlemler',[
       {ik:'✎',metin:'Sınıfın adını değiştir',fn:()=>adDegistir(c.sinif,bas)},
       '-',
-      {ik:'🗑',metin:'Sınıfı sil',onay:'Silmek için tekrar dokunun',tehlike:true,fn:()=>listeIslem('tDeleteClass',c.sinif)}]));
+      {ik:'🗑',metin:'Sınıfı sil',onay:'Okuma kayıtları da silinir! Tekrar dokunun',tehlike:true,fn:()=>listeIslem('tDeleteClass',c.sinif)}]));
     bas.append(bl,bt);b.append(bas,kodSatir);
     const tablo=el('div','ogr-tablo');
     if(c.ogrenciler.length){const bs=el('div','bas-satir');bs.append(el('span',null,'Öğrenci'),el('span',null,'Kullanıcı adı'),el('span',null,'Şifre'),el('span'));tablo.append(bs);}
@@ -1882,6 +1937,70 @@ $('#ad-form').addEventListener('submit',async e=>{
   try{await api('tSetTeacherName',S.pin,nfc($('#ogretmen-adi').value).trim());m.style.color='var(--yaprak)';m.textContent='Kaydedildi.';}
   catch(err){m.style.color='';m.textContent=err.message;}
 });
+/* ---------- videolar sekmesi (Video Kutusu) ---------- */
+let VIDEO=null,VIDEO_VERI=null,pvIstek=0;
+$('#pv-adres').href=VIDEO_KUTUSU;
+const videoSinif=()=>VIDEO&&VIDEO.siniflar.find(s=>s.id===$('#pv-sinif').value);
+async function videoAc(){
+  const no=++pvIstek,ana=$('#pg-sinif').value,sec=$('#pv-sinif'),onceki=sec.value;
+  $('#pv-liste').classList.add('yukleniyor');
+  let v;try{v=await api('video','panelAc');}catch(e){if(no===pvIstek){$('#pv-liste').classList.remove('yukleniyor');hataKutusu($('#pv-liste'),e);}return;}
+  if(no!==pvIstek)return;VIDEO=v;sec.innerHTML='';
+  VIDEO.siniflar.forEach(s=>{const o=el('option',null,s.ad);o.value=s.id;sec.append(o);});
+  const s=VIDEO.siniflar.find(x=>x.id===onceki)||VIDEO.siniflar.find(x=>nfc(x.ad)===ana)||VIDEO.siniflar[0];
+  if(!s){$('#pv-liste').classList.remove('yukleniyor');$('#pv-liste').innerHTML='';$('#pv-liste').append(el('p','bos-durum','Adınıza kayıtlı sınıf yok.'));return;}
+  sec.value=s.id;videoSinifSec();
+}
+function videoSinifSec(){
+  const s=videoSinif(),o=$('#pv-ogt'),onceki=o.value;if(!s)return;
+  const L=s.ogretmenler.filter(x=>VIDEO.yonetici||x.e===VIDEO.ben);o.innerHTML='';
+  L.forEach(x=>{const p=el('option',null,x.ad+(x.ders?' ('+x.ders+')':''));p.value=x.e;o.append(p);});
+  o.value=L.some(x=>x.e===onceki)?onceki:L.some(x=>x.e===VIDEO.ben)?VIDEO.ben:s.sahip;
+  $('#pv-ogt-kutu').hidden=L.length<2;videoEkler(s);videoYukle();
+}
+async function videoYukle(){
+  const no=++pvIstek,k=$('#pv-liste');k.classList.add('yukleniyor');
+  let v;try{v=await api('video','panelVideolar',$('#pv-sinif').value,$('#pv-ogt').value);}
+  catch(e){if(no===pvIstek){k.classList.remove('yukleniyor');$('#pv-ozet').innerHTML='';$('#pv-eksik-kart').hidden=$('#pv-klasor').hidden=true;hataKutusu(k,e);}return;}
+  if(no!==pvIstek)return;k.classList.remove('yukleniyor');VIDEO_VERI=v;videoCiz();
+}
+function videoCiz(){
+  const v=VIDEO_VERI;if(!v)return;const gun=Number($('#pv-donem').value),bas=gun?gunEkle(bugunIst(),1-gun):'';
+  const tarih=z=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul'}).format(new Date(z));
+  const L=v.videolar.filter(x=>tarih(x.zaman)>=bas),k=$('#pv-liste'),oz=$('#pv-ozet'),eks=$('#pv-eksik'),bagli=new Set(),eksikler=[];
+  k.innerHTML='';oz.innerHTML='';eks.innerHTML='';
+  const satir=(ad,vs)=>{const r=el('div','video-satir'),c=el('div');vs.forEach(x=>{
+    const p=nfc(x.ad).slice(nfc(ad).length+3).split(' - '),konu=nfc(x.ad).startsWith(nfc(ad)+' - ')&&p.length>1?p.slice(0,-1).join(' - ')+', ':'';
+    const a=el('a',null,'▶ '+konu+new Date(x.zaman).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' ('+String(x.mb).replace('.',',')+' MB)');
+    a.href='https://drive.google.com/file/d/'+encodeURIComponent(x.id)+'/view';a.target='_blank';a.rel='noopener';c.append(a);});
+    r.append(el('strong',null,ad),c);k.append(r);};
+  v.ogrenciler.slice().sort((a,b)=>a.ad.localeCompare(b.ad,'tr')).forEach(o=>{
+    const vs=L.filter(x=>x.ogrenci===o.id||(!x.ogrenci&&nfc(x.ad).startsWith(nfc(o.ad)+' - ')));
+    vs.forEach(x=>bagli.add(x.id));if(vs.length)satir(o.ad,vs);else eksikler.push(o);});
+  const gonderen=v.ogrenciler.length-eksikler.length,kalan=L.filter(x=>!bagli.has(x.id));
+  if(kalan.length)satir('Sınıftan ayrılanlar',kalan);
+  if(!L.length)k.append(el('p','bos-durum','Bu dönemde gelen video yok.'));
+  oz.append(el('span','cip',gonderen+' / '+v.ogrenciler.length+' öğrenci gönderdi'),el('span','cip',L.length+' video'));
+  if(eksikler.length)oz.append(el('span','cip uyari',eksikler.length+' öğrenci göndermedi'));
+  $('#pv-eksik-kart').hidden=!eksikler.length;eksikler.forEach(o=>eks.append(el('span','cip uyari',o.ad)));
+  $('#pv-klasor').hidden=!v.klasor;if(v.klasor)$('#pv-klasor').href=v.klasor;
+}
+function videoEkler(s){
+  const k=$('#pv-ekler');k.innerHTML='';$('#pv-ek-mesaj').textContent='';$('#pv-ek-kart').hidden=!(VIDEO.yonetici||s.sahip===VIDEO.ben);
+  VIDEO.hepsi.filter(x=>x.e!==s.sahip).forEach(x=>{
+    const v=s.ogretmenler.find(y=>y.e===x.e),r=el('div','video-ek'),l=el('label'),c=el('input'),d=el('input');
+    c.type='checkbox';c.checked=!!v;c.value=x.e;l.title=x.e;l.append(c,document.createTextNode(nfc(x.ad)));
+    d.maxLength=30;d.placeholder='Dersi (örn. İngilizce)';d.setAttribute('aria-label',x.ad+' dersi');d.value=v?v.ders:'';d.hidden=!v;c.onchange=()=>{d.hidden=!c.checked;};
+    r.append(l,d);k.append(r);});
+}
+$('#pv-ek-kaydet').onclick=async()=>{
+  const b=$('#pv-ek-kaydet'),m=$('#pv-ek-mesaj'),s=videoSinif();if(!s)return;b.disabled=true;m.textContent='Kaydediliyor…';
+  const L=[...$('#pv-ekler').children].filter(r=>r.children[0].firstChild.checked).map(r=>({e:r.children[0].firstChild.value,ders:r.children[1].value}));
+  try{s.ogretmenler=await api('video','panelOgretmenKaydet',s.id,L);if(videoSinif()===s)videoSinifSec();m.textContent='Kaydedildi.';}
+  catch(e){m.textContent=e.message;}finally{b.disabled=false;}
+};
+$('#pv-sinif').addEventListener('change',videoSinifSec);$('#pv-ogt').addEventListener('change',videoYukle);$('#pv-donem').addEventListener('change',videoCiz);
+
 /* ---------- okul sekmesi (yalnızca yönetici) ---------- */
 let OKUL=null;
 async function okulYukle(veri){
@@ -1889,12 +2008,41 @@ async function okulYukle(veri){
   if(!veri){k.classList.add('yukleniyor');try{veri=await api('aSchool',S.pin);}catch(e){k.classList.remove('yukleniyor');hataKutusu(k,e);return;}k.classList.remove('yukleniyor');}
   OKUL=veri;k.innerHTML='';
   veri.ogretmenler.forEach(o=>{
-    const r=el('div','ok-satir');const ad=el('span','ad');ad.append(el('strong',null,o.ad||'(adsız)'),document.createTextNode(' · '+o.eposta));
+    const r=el('div','ok-satir');r.dataset.e=o.eposta;const ad=el('span','ad');ad.append(el('strong',null,o.ad||'(adsız)'),document.createTextNode(' · '+o.eposta));
     const sayi=veri.siniflar.filter(c=>c.ogretmen===o.eposta).length;r.append(ad,el('span','cip',sayi+' sınıf'));
     if(o.eposta!==S.eposta)r.append(onayButon('Çıkar','Emin misiniz?',async()=>{await okulYukle(await api('aRemoveTeacher',S.pin,o.eposta));}));
     k.append(r);
   });
-  okulSiniflariCiz();
+  okulSiniflariCiz();okulVideo();
+}
+let okIstek=0;
+async function okulVideo(){
+  const no=++okIstek,k=$('#ok-ogretmenler');let v;
+  try{v=await api('video','panelAc');}catch(e){if(no===okIstek)k.append(el('p','hata','Uygulama yetkileri ve video sınıfları okunamadı: '+e.message));return;}
+  if(no!==okIstek)return;VIDEO=v;
+  k.querySelectorAll('.ok-satir').forEach(r=>{
+    const e=r.dataset.e,o=v.hepsi.find(x=>x.e===e);if(!o)return;const kap=el('div','ok-ek'),yon=v.yoneticiler.includes(e);
+    const kutular=[['kitap','Kitap Kurdu'],['video','Video Kutusu']].map(([p,ad])=>{const l=el('label'),c=el('input');c.type='checkbox';c.dataset.p=p;c.checked=yon||o.platform[p];c.disabled=yon;l.append(c,document.createTextNode(ad));kap.append(l);return c;});
+    const h=el('span','hata');
+    kutular.forEach(c=>c.onchange=async()=>{h.textContent='';
+      if(!kutular.some(x=>x.checked)){c.checked=true;h.textContent='En az biri açık olmalı. Tamamen kapatmak için öğretmeni çıkarın.';return;}
+      kutular.forEach(x=>x.disabled=true);
+      try{o.platform=await api('video','panelPlatform',e,kutular[0].checked,kutular[1].checked);}catch(x){h.textContent=x.message;}
+      kutular[0].checked=o.platform.kitap;kutular[1].checked=o.platform.video;kutular.forEach(x=>x.disabled=false);});
+    if(yon)kap.append(el('span','soluk','Yönetici'));
+    v.siniflar.forEach(s=>{const x=s.ogretmenler.find(y=>y.e===e);if(x)kap.append(el('span',s.sahip===e?'cip bitti':'cip',s.ad+(s.sahip===e?' · sınıf öğretmeni':x.ders?' · '+x.ders:'')));});
+    const at=el('button','btn ikincil kucuk','Sınıf ata');at.type='button';at.setAttribute('aria-label',(o.ad||e)+' için sınıf ata');at.onclick=()=>sinifAta(o);kap.append(at,h);r.append(kap);});
+}
+function sinifAta(o){
+  const g=el('div'),mevcut=VIDEO.siniflar.map(s=>s.ogretmenler.find(y=>y.e===o.e)).find(x=>x&&x.ders);
+  VIDEO.siniflar.forEach(s=>{const r=el('div','video-ek'),l=el('label'),c=el('input');c.type='checkbox';c.value=s.id;c.checked=s.ogretmenler.some(y=>y.e===o.e);c.disabled=s.sahip===o.e;
+    l.append(c,document.createTextNode(s.ad));r.append(l,el('span','soluk',c.disabled?'Sınıf öğretmeni':''));g.append(r);});
+  const d=el('input');d.id='ata-ders';d.maxLength=30;d.placeholder='Örn. İngilizce';d.value=mevcut?mevcut.ders:'';const dl=el('label','etiket','Dersi (öğrenci seçim yaparken görür)');dl.htmlFor='ata-ders';
+  const h=el('p','hata'),b=el('button','btn','Kaydet');
+  const z=modal([el('h3',null,o.ad+' hangi sınıflara giriyor?'),el('p','soluk','İşaretlediğiniz sınıfların öğrencileri video gönderirken bu öğretmeni seçebilir. Sınıf öğretmenini aşağıdaki Sınıflar tablosundan değiştirebilirsiniz.'),g,dl,d,h,b]);
+  b.onclick=async()=>{b.disabled=true;b.textContent='Kaydediliyor…';
+    try{await api('video','panelOgretmenAta',o.e,d.value,[...g.querySelectorAll('input:checked:not(:disabled)')].map(c=>c.value));z.remove();await okulYukle(OKUL);}
+    catch(e){b.disabled=false;b.textContent='Kaydet';h.textContent=e.message;}};
 }
 function okulSiniflariCiz(ozet){
   const t=$('#ok-siniflar');t.innerHTML='';if(!OKUL)return;
@@ -1980,6 +2128,17 @@ const Mock=(()=>{
       return{bugun:T(),ogrenciler:o.map(x=>({id:x.id,ad:x.ad})),okumalar:ok.filter(r=>ids.has(r.ogrenciId)).sort((a,b)=>a.anahtar.localeCompare(b.anahtar)).map(r=>[r.tarih,r.ogrenciId,r.sayfa,r.kitap,r.bitti,r.anl,r.dk||0])};},
     tSetTeacherName:(p,a)=>{imza=String(a||'').trim();return{ok:true};},
     tSetMessages:(p,l)=>{mesajlar=l.slice();return{ok:true};},
+    video:(islem,sid,x,z)=>{
+      const ekler=Mock.ekler=Mock.ekler||{},ogtAd=e=>(ogretmenler.find(o=>o.eposta===e)||{ad:e}).ad;
+      const L=s=>[{e:s.ogretmen,ad:ogtAd(s.ogretmen),ders:''}].concat((ekler[s.ad]||[]).map(y=>({e:y.e,ad:ogtAd(y.e),ders:y.ders})));
+      const plt=Mock.plt=Mock.plt||{},pl=e=>plt[e]||{kitap:true,video:true};
+      if(islem==='panelBen')return{platform:pl(BEN)};
+      if(islem==='panelPlatform')return plt[sid]={kitap:x,video:z};
+      if(islem==='panelOgretmenAta'){siniflar.forEach(s=>{const y=(ekler[s.ad]||[]).filter(q=>q.e!==sid);if(z.includes(s.ad)&&s.ogretmen!==sid)y.push({e:sid,ders:x});ekler[s.ad]=y;});return null;}
+      if(islem==='panelAc')return{ben:BEN,yonetici:true,yoneticiler:[BEN],siniflar:siniflar.map(s=>({id:s.ad,ad:s.ad,sahip:s.ogretmen,ogretmenler:L(s)})),hepsi:ogretmenler.map(o=>({e:o.eposta,ad:o.ad,platform:pl(o.eposta)}))};
+      if(islem==='panelOgretmenKaydet'){ekler[sid]=x;return L(sinifBul(sid));}
+      const o=og.filter(y=>y.sinif===sid);
+      return{ogrenciler:o.map(y=>({id:y.id,ad:y.ad})),klasor:'https://drive.google.com/',videolar:x===sinifBul(sid).ogretmen?o.slice(0,3).map((y,i)=>({id:'v'+i,ad:y.ad+(i?'':' - Robotum')+' - 2026-12-24 10.00.mp4',zaman:new Date(Date.now()-i*2*864e5).toISOString(),mb:12.4+i,ogrenci:y.id})):[]};},
     aSchool:()=>okul(),
     aSchoolSummary:()=>{const b=gunEkle(T(),-6),o={};siniflar.forEach(s=>{const ids=og.filter(x=>x.sinif===s.ad).map(x=>x.id);const r=ok.filter(x=>ids.includes(x.ogrenciId)&&x.tarih>=b);
       o[s.ad]={okuyan:new Set(r.map(x=>x.ogrenciId)).size,sayfa:r.reduce((a,x)=>a+x.sayfa,0),bugun:new Set(r.filter(x=>x.tarih===T()).map(x=>x.ogrenciId)).size,
@@ -1993,6 +2152,7 @@ const Mock=(()=>{
 kurtCiz($('#maskot'),[['',14,'Küçük Prens'],['',22,'Şeker Portakalı'],['',30,'Pal Sokağı'],['',18,'Momo'],['',26,'Heidi'],['',34,'Pinokyo']],null,{kitaplar:false,yakin:true});
 if(!AYAR)$('#demo-serit').hidden=false;
 goster('s-sinif');
+if(/[?&]ogretmen/.test(location.search)&&!oturumOku())$('#ogretmen-git').click(); // Video Kutusu'ndaki "Öğretmen girişi" bağlantısı
 oturumuGeriYukle();
 // Sayfa yenilenince ya da tablet yeniden açılınca açık oturuma kaldığı yerden döner; veriler sunucudan yeniden okunur.
 async function oturumuGeriYukle(){
@@ -2011,7 +2171,7 @@ async function oturumuGeriYukle(){
       if(r&&r.ok){ogrenciAc(r,true);return;}
     }else if(tur==='ogt'){
       const r=AYAR?await Fb.ogretmenOturumu():await api('teacherLogin');
-      if(r&&r.ok){ogretmenGirdi(r);return;}
+      if(r&&r.ok){await ogretmenGirdi(r);return;}
     }
     oturumSil();
   }catch(e){oturumSil();}

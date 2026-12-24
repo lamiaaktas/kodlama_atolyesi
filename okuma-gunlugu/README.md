@@ -7,6 +7,7 @@
 - Bir gün 15 sayfa ve üzeri okuyan öğrenci ertesi gün öğretmeninden tebrik mesajı ve konfetiyle karşılanır.
 - Öğretmen paneli (okul Google hesabıyla giriş): günlük ve haftalık görünüm, öğrenci bazlı grafik, sınıf listeleri, kullanıcı adı/şifre kartları, şifre yenileme ve kullanıcı adı değiştirme; 3 gün ve daha uzun süredir okuma girmeyen öğrenciler uyarısı; öğretmenin kendi tebrik mesajları.
 - Oturum sayfa yenilenince korunur; "Beni hatırla" işaretlenirse tarayıcı kapanınca da sürer.
+- Ortak öğretmen paneli: üstte **Kitap Kurdu** ve **Video Kutusu** sekmeleri. Video Kutusu (öğrenci videoları, Google Drive) ayrı bir Apps Script projesidir; panel ona öğretmenin oturumuyla sorar. Yönetici, Okul sekmesinden her öğretmene hangi uygulamanın açılacağını seçer ve öğretmeni birden fazla sınıfa atar.
 - Yönetici paneli: öğretmen ekleme/çıkarma, sınıfları öğretmene devretme, okul geneli 7 günlük özet.
 
 ## Yapı (yeni sistem)
