@@ -1133,6 +1133,10 @@ body.y-oynuyor .y-pk,body.y-oynuyor .y-sil,body.y-oynuyor .y-dongu-bas,body.y-oy
 #dunya .ust{flex:none}
 #dunyaCerceve{flex:1;min-height:0;width:100%;border:0;display:block;background:#7fd3e6;border-radius:22px}
 .etk-dunya{width:min(260px,100%);display:block;height:auto}
+#tasarim3d{display:flex;flex-direction:column;height:100vh;height:100dvh;position:relative}
+#tasarim3d .ust{flex:none}
+#tdCerceve{flex:1;min-height:0;width:100%;border:0;display:block;background:#fbf5ea;border-radius:22px}
+.etk-3d{width:min(260px,100%);display:block;height:auto}
 .dn-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .dn-kart{display:grid;gap:8px;align-content:start}.dn-kart img,.dn-kart .bosres{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:#16a3b8;display:block}.dn-kart.soluk img{opacity:.45}.dn-kart b{overflow-wrap:anywhere}
 .dn-not{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:2px solid #eadfcd;margin-top:8px}.dn-not p{margin:0;overflow-wrap:anywhere}.dn-not.tamam p{opacity:.55;text-decoration:line-through}
@@ -1628,6 +1632,25 @@ body[data-tema="kasaba"]:not([data-ekran="panel"]):not([data-ekran="canliDers"])
   <iframe id="makeyCerceve" title="Makey Makey Laboratuvarı" allow="autoplay"></iframe>
 </section>
 
+<!-- 3D TASARIM ATÖLYESİ (dinozor ayak izi → STL): uygulama tasarim-3d/index.html dosyasından çerçeveye yüklenir. -->
+<section id="tasarim3d" hidden>
+  <header class="ust">
+    <div class="logo"><svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="6" width="84" height="84" rx="14" fill="#b45309"/><ellipse cx="48" cy="62" rx="15" ry="13" fill="#fde7c4"/><path d="M40 52 30 26l14 20zM48 50V20l5 28zM56 52l12-25-8 27z" fill="#fde7c4"/></svg><span>3D TASARIM ATÖLYESİ</span></div>
+    <div class="arac">
+      <button class="ab ev" id="tdEtk" aria-label="Etkinlikler" title="Etkinlikler"></button>
+      <button class="ab" id="tdCalismalarim" aria-label="Çalışmalarım" title="Çalışmalarım"></button>
+      <button class="cb beyaz hap" id="tdPanelDon" hidden></button>
+    </div>
+    <div class="sag">
+      <button class="ben" id="tdBen" aria-label="Profilim"><span id="tdkimAv"></span><span class="ben-yazi"><b id="tdkimAd"></b><small id="tdkimAlt"></small></span><span class="etiket" id="tdkimInceleme" hidden>İnceleme</span><span class="ben-kalem" id="tdbenKalem"></span></button>
+      <button class="ab tam" id="tdTamEkran" aria-label="Tam ekran" title="Tam ekran"></button>
+      <button class="ab" id="tdCikis" aria-label="Çıkış" title="Çıkış"></button>
+      <button class="kapat-sayfa" aria-label="Sayfayı kapat" title="Sayfayı kapat"></button>
+    </div>
+  </header>
+  <div class="kesim-yukle" id="tdYukle" hidden><span class="spin"></span><span>3D Tasarım Atölyesi hazırlanıyor…</span></div>
+  <iframe id="tdCerceve" title="3D Tasarım Atölyesi"></iframe>
+</section>
 <!-- DÜNYA ATÖLYESİ: uygulama dunya-atolyesi/index.html dosyasından çerçeveye yüklenir. -->
 <section id="dunya" hidden>
   <header class="ust">
@@ -3744,7 +3767,7 @@ function benCiz(){
   const inc=!!S.inceleme, sinif=inc?S.inceleme.sinif:S.sinif, ad=inc?S.inceleme.ogrenci:S.ogrenci;
   if(!sinif||!ad) return;
   const yil=inc&&S.inceleme.puan?' · '+'★'.repeat(S.inceleme.puan)+'☆'.repeat(3-S.inceleme.puan):'';
-  ['','r','y','l','k','c','m','mm','dn'].forEach(function(p){
+  ['','r','y','l','k','c','m','mm','dn','td'].forEach(function(p){
     const av=$(p+'kimAv'); av.innerHTML=''; av.appendChild(yuzEl(sinif,ad));
     $(p+'kimAd').textContent=gorunenAd(sinif,ad);
     $(p+'kimAlt').textContent=inc?(sinif+' · '+tarihYazi(S.inceleme.tarih)+' · '+S.inceleme.saat+yil):(sinif+' · '+tarihYazi(S.bugun));
@@ -5012,7 +5035,7 @@ async function gonderGercek(puan,d,paket){
   try{
     const pk=await paket();
     const r=await sunucu('calismaGonder',Object.assign({sinif:S.sinif,ogrenci:S.ogrenci,puan:puan},pk));
-    if(S.ekran==='robot') robotTaslak(); else if(S.ekran==='lego') legoTaslak(); else if(S.ekran!=='kesim'&&S.ekran!=='dunya') taslakKaydet(true); konfeti(); ton(523,150); setTimeout(function(){ ton(659,150); },150); setTimeout(function(){ ton(784,260); },300);
+    if(S.ekran==='robot') robotTaslak(); else if(S.ekran==='lego') legoTaslak(); else if(S.ekran!=='kesim'&&S.ekran!=='dunya'&&S.ekran!=='tasarim3d') taslakKaydet(true); konfeti(); ton(523,150); setTimeout(function(){ ton(659,150); },150); setTimeout(function(){ ton(784,260); },300);
     const o=el('div','ortu'), dd=el('div','dialog'); dd.setAttribute('role','dialog'); dd.setAttribute('aria-modal','true');
     const bk=el('div','buyuk'); bk.appendChild(yuzEl(S.sinif,S.ogrenci));
     dd.append(bk,el('h2',null,'Gönderildi!'),yildizEl(puan,'yildizlar orta'),el('p',null,'Öğretmenin çalışmanı aldı · '+r.saat));
@@ -5048,7 +5071,7 @@ function calismalarimAc(){
           const c=calismaCoz(k.ornek?DEMO.calismaAc('1234',k.id):await sunucu('calismamiAc',S.sinif,S.ogrenci,k.id));
           if(!c) throw new Error('Bu çalışma açılamadı.');
           if(!etkinlikAcikMi(c.tur,kilit)){ bildir(etkAd(c.tur)+' şu an kapalı.'); return; }
-          onayla({e:c.tur==='robot'?'🤖':c.tur==='lego'?'🧱':c.tur==='kesim'?'✂️':c.tur==='dunya'?'🌍':'📂'},'Bu çalışma açılsın mı? Ekrandaki çalışmanın yerine geçer.',function(){ eskiyiAc(c); });
+          onayla({e:c.tur==='robot'?'🤖':c.tur==='lego'?'🧱':c.tur==='kesim'?'✂️':c.tur==='dunya'?'🌍':c.tur==='3d'?'🦖':'📂'},'Bu çalışma açılsın mı? Ekrandaki çalışmanın yerine geçer.',function(){ eskiyiAc(c); });
         }catch(e){ bildir(hataMetni(e)); }
         finally{ b.disabled=false; const y=kare.querySelector('.cal-yukle'); if(y) y.remove(); }
       };
@@ -5067,6 +5090,7 @@ function eskiyiAc(c){
   if(c.tur==='lego'){ legoAc(c.veri).then(legoTaslak); }
   else if(c.tur==='kesim'){ kesimGir(c.veri); }
   else if(c.tur==='dunya'){ dunyaKapat(); dunyaGir(c.veri); }
+  else if(c.tur==='3d'){ tdGir(c.veri); }
   else if(c.tur==='robot'){ garajaEkle(c.veri); robotAc(c.veri); robotTaslak(); }
   else if(c.tur==='yuru'){ const v=yuruBirlestir(c.veri,yuruDuzelt(ls(yuruAnahtar()))); yuruAc(v); yuruKaydet(); }
   else { editorAc(c.veri); taslakKaydet(true); }
@@ -5078,7 +5102,7 @@ $('eCalismalarim').onclick=calismalarimAc;
 $('benBtn').onclick=profilAc;
 $('yeniBtn').onclick=function(){ onayla({e:'✨'},'Yeni boş proje açılsın mı? Ekrandaki çalışma silinir. Göndermediysen önce gönder.',function(){ projeYukle(yeniProje()); taslakKaydet(true); bildir('Yeni proje hazır'); }); };
 function tamEkranMi(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
-function tamEkranGuncelle(){ const a=tamEkranMi(); setIc('tamEkranBtn',a?'tamkapa':'tamac'); setIc('rTamEkran',a?'tamkapa':'tamac'); setIc('yTamEkran',a?'tamkapa':'tamac'); setIc('lTamEkran',a?'tamkapa':'tamac'); setIc('kTamEkran',a?'tamkapa':'tamac'); setIc('cTamEkran',a?'tamkapa':'tamac'); setIc('mTamEkran',a?'tamkapa':'tamac'); setIc('mmTamEkran',a?'tamkapa':'tamac'); $('tamEkranBtn').title=a?'Tam ekrandan çık':'Tam ekran'; $('tamEkranBtn').setAttribute('aria-label',$('tamEkranBtn').title);
+function tamEkranGuncelle(){ const a=tamEkranMi(); setIc('tamEkranBtn',a?'tamkapa':'tamac'); setIc('rTamEkran',a?'tamkapa':'tamac'); setIc('yTamEkran',a?'tamkapa':'tamac'); setIc('lTamEkran',a?'tamkapa':'tamac'); setIc('kTamEkran',a?'tamkapa':'tamac'); setIc('cTamEkran',a?'tamkapa':'tamac'); setIc('mTamEkran',a?'tamkapa':'tamac'); setIc('mmTamEkran',a?'tamkapa':'tamac'); setIc('dnTamEkran',a?'tamkapa':'tamac'); setIc('tdTamEkran',a?'tamkapa':'tamac'); $('tamEkranBtn').title=a?'Tam ekrandan çık':'Tam ekran'; $('tamEkranBtn').setAttribute('aria-label',$('tamEkranBtn').title);
   $('tamEkranGiris').innerHTML=ic(a?'tamkapa':'tamac')+(a?'Tam ekrandan çık':'Tam ekran'); setTimeout(sahneBoyut,150); }
 function tamEkran(){
   const d=document, e=d.documentElement;
@@ -5191,7 +5215,7 @@ $('arkaBtn').onclick=arkaSecici;
 $('izgaraBtn').onclick=function(){ S.izgara=!S.izgara; this.setAttribute('aria-pressed',String(S.izgara)); this.classList.toggle('on',S.izgara); };
 
 /* ================= giriş ================= */
-function goster(e){ S.ekran=e; document.body.dataset.ekran=e; ['giris','etkinlik','editor','robot','yuru','lego','kasif','kesim','makey','dunya','canliDers','panel'].forEach(function(x){ $(x).hidden=x!==e; }); document.body.classList.toggle('duzen-y',e==='yuru'); document.body.classList.toggle('duzen-l',e==='lego'); document.body.classList.remove('sunum'); document.body.classList.toggle('duzen',e==='editor'); document.body.classList.toggle('duzen-r',e==='robot'); window.scrollTo(0,0); if(e==='editor') requestAnimationFrame(sahneBoyut); }
+function goster(e){ S.ekran=e; document.body.dataset.ekran=e; ['giris','etkinlik','editor','robot','yuru','lego','kasif','kesim','makey','dunya','tasarim3d','canliDers','panel'].forEach(function(x){ $(x).hidden=x!==e; }); document.body.classList.toggle('duzen-y',e==='yuru'); document.body.classList.toggle('duzen-l',e==='lego'); document.body.classList.remove('sunum'); document.body.classList.toggle('duzen',e==='editor'); document.body.classList.toggle('duzen-r',e==='robot'); window.scrollTo(0,0); if(e==='editor') requestAnimationFrame(sahneBoyut); }
 function sahneBoyut(){ const k=document.querySelector('.sahne-kutu'), c=document.querySelector('.cerceve'); if(!k||!c) return;
   if(!document.body.classList.contains('duzen')||document.body.classList.contains('sunum')||getComputedStyle(k).overflow!=='hidden'){ c.style.width=''; return; }
   const w=k.clientWidth, h=k.clientHeight; c.style.width=Math.max(240,Math.min(w,(h-34)*4/3+28))+'px'; }
@@ -5673,7 +5697,7 @@ async function pdfGorsel(k){
     if(c.tur==='robot') return await svgResim(sahneSVG(c.veri,{anim:false,boyut:[960,720]}));
     if(c.tur==='yuru') return await svgResim(yuruOzetSVG(c.veri,[960,720]));
     if(c.tur==='lego') return await svgResim(legoOzetSVG(c.veri,[960,720]));
-    if(c.tur==='dunya') return await urlResim(c.veri.resim||k.kucuk);
+    if(c.tur==='dunya'||c.tur==='3d') return await urlResim(c.veri.resim||k.kucuk);
     if(c.tur==='kesim') return await svgResim(kesimOzetSVG(c.veri,[960,720]));
     await Promise.race([resimleriBekle(c.veri),new Promise(function(r){ setTimeout(r,4000); })]);
     const t=document.createElement('canvas'); t.width=W*2; t.height=H*2; sahneCiz(t.getContext('2d'),W*2,H*2,c.veri.scenes[0],[]);
@@ -5773,7 +5797,7 @@ async function yazdirResim(c){
   if(c.tur==='robot'){ const r=el('div','yz-res'); r.innerHTML=sahneSVG(c.veri,{anim:false}); return r; }
   if(c.tur==='yuru'){ const r=el('div','yz-res'); r.innerHTML=yuruOzetSVG(c.veri); return r; }
   if(c.tur==='lego'){ const r=el('div','yz-res'); r.innerHTML=legoOzetSVG(c.veri); return r; }
-  if(c.tur==='dunya'){ const r=el('div','yz-res'); if(c.veri.resim){ const im=el('img'); im.src=c.veri.resim; im.alt=''; r.appendChild(im); } return r; }
+  if(c.tur==='dunya'||c.tur==='3d'){ const r=el('div','yz-res'); if(c.veri.resim){ const im=el('img'); im.src=c.veri.resim; im.alt=''; r.appendChild(im); } return r; }
   if(c.tur==='kesim'){ const r=el('div','yz-res'); r.innerHTML=kesimOzetSVG(c.veri); return r; }
   await Promise.race([resimleriBekle(c.veri),new Promise(function(r){ setTimeout(r,4000); })]);
   const t=document.createElement('canvas'); t.width=W*2; t.height=H*2; sahneCiz(t.getContext('2d'),W*2,H*2,c.veri.scenes[0],[]);
@@ -5852,7 +5876,8 @@ const ETKINLIKLER=[
   {id:'canli',ad:'Canlı Ders',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="8" y="14" width="80" height="54" rx="9" fill="#4f46e5"/><rect x="16" y="22" width="64" height="38" rx="4" fill="#eef0ff"/><circle cx="74" cy="22" r="10" fill="#ef4444"/></svg>'; },renk:'#4f46e5',koyu:'#3730a3',zemin:'#eef0ff',resim:function(){ return canliKartResim(); },ac:function(){ canliGir(); }},
   {id:'kesim',ad:'Kesim Atölyesi',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="6" width="84" height="84" rx="14" fill="#2d8a6e"/><path d="M48 18l8.8 17.8 19.6 2.9-14.2 13.8 3.4 19.5L48 62.8l-17.6 9.2 3.4-19.5-14.2-13.8 19.6-2.9z" fill="#ffd23f"/></svg>'; },renk:'#2d8a6e',koyu:'#1f6650',zemin:'#e4f3ec',resim:function(){ return kesimKartResim(); },ac:function(){ kesimGir(); }},
   {id:'makey',ad:'Makey Makey',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96"><rect x="6" y="18" width="84" height="60" rx="14" fill="#e0432b"/><g fill="#f4f6fa"><circle cx="28" cy="36" r="6"/><circle cx="28" cy="60" r="6"/><circle cx="16" cy="48" r="6"/><circle cx="40" cy="48" r="6"/><circle cx="64" cy="46" r="8"/></g></svg>'; },renk:'#e0432b',koyu:'#a8301d',zemin:'#fdeee9',resim:function(){ return makeyKartResim(); },ac:function(){ makeyGir(); }},
-  {id:'dunya',ad:'Dünya Atölyesi',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="6" width="84" height="84" rx="14" fill="#16a3b8"/><path d="M48 30l30 15-30 15-30-15z" fill="#6cc04a"/><path d="M18 45l30 15v16L18 61z" fill="#9a6a45"/><path d="M78 45L48 60v16l30-15z" fill="#7d5233"/><path d="M48 24v20" stroke="#8a5a36" stroke-width="5"/><circle cx="48" cy="22" r="11" fill="#4fae43"/></svg>'; },renk:'#16a3b8',koyu:'#0b6f80',zemin:'#e1f5f7',resim:function(){ return dunyaKartResim(); },ac:function(){ dunyaGir(); }}
+  {id:'dunya',ad:'Dünya Atölyesi',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="6" width="84" height="84" rx="14" fill="#16a3b8"/><path d="M48 30l30 15-30 15-30-15z" fill="#6cc04a"/><path d="M18 45l30 15v16L18 61z" fill="#9a6a45"/><path d="M78 45L48 60v16l30-15z" fill="#7d5233"/><path d="M48 24v20" stroke="#8a5a36" stroke-width="5"/><circle cx="48" cy="22" r="11" fill="#4fae43"/></svg>'; },renk:'#16a3b8',koyu:'#0b6f80',zemin:'#e1f5f7',resim:function(){ return dunyaKartResim(); },ac:function(){ dunyaGir(); }},
+  {id:'tasarim3d',ad:'3D Tasarım Atölyesi',varsayilan:false,simge:function(){ return '<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="6" y="6" width="84" height="84" rx="14" fill="#b45309"/><ellipse cx="48" cy="62" rx="15" ry="13" fill="#fde7c4"/><path d="M40 52 30 26l14 20zM48 50V20l5 28zM56 52l12-25-8 27z" fill="#fde7c4"/></svg>'; },renk:'#b45309',koyu:'#7c3a06',zemin:'#fdf0e1',resim:function(){ return tdKartResim(); },ac:function(){ tdGir(); }}
 ];
 function kodKartResim(){
   return '<div class="etk-blok"><span class="blk tetik c-bas">'+ic('flag')+'</span><span class="blk c-har">'+ic('right')+'</span><span class="blk c-har">'+ic('up')+'</span><span class="blk son c-bit">'+ic('end')+'</span></div>';
@@ -8330,6 +8355,56 @@ $('mTamEkran').onclick=tamEkran;
 $('mCalismalarim').onclick=calismalarimAc;
 $('mPanelDon').onclick=function(){ kesimKapat(); S.inceleme=null; panelGoster(); };
 $('mBen').onclick=profilAc;
+/* ================= 3D TASARIM ATÖLYESİ =================
+   Öğrenciler dinozor ayak izi tasarlar (iz şablonu + kalem + yazı + taban); 3D önizlenir ve STL olarak indirilir.
+   Uygulama tasarim-3d/index.html dosyasında durur; ilk açılışta GitHub'dan çekilip çerçeveye yüklenir.
+   Tasarım bu bilgisayarda öğrenciye göre saklanır. Öğretmen gönderilen tasarımı panelden açıp STL'yi indirir. */
+const TD_URL='https://raw.githubusercontent.com/lamiaaktas/kodlama_atolyesi/main/tasarim-3d/index.html';
+let tdHtml=null;
+function tdKartResim(){
+  return '<svg class="etk-3d" viewBox="0 0 200 150" aria-hidden="true"><rect x="2" y="2" width="196" height="146" rx="14" fill="#b45309"/>'+
+    '<ellipse cx="100" cy="92" rx="66" ry="30" fill="#7c3a06"/><ellipse cx="100" cy="84" rx="66" ry="30" fill="#f1d3a1"/>'+
+    '<g fill="#8b5e34"><ellipse cx="100" cy="92" rx="15" ry="9"/><path d="M92 86 72 64l26 18zM100 84V56l6 28zM108 86l22-22-20 25z"/></g>'+
+    '<g fill="#fff" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="22"><text x="16" y="34">3D</text></g>'+
+    '<g fill="none" stroke="#fde7c4" stroke-width="3" stroke-linecap="round"><path d="M160 22v20M150 32h20"/></g></svg>';
+}
+/* Gönderilen tasarım: {tur:'3d',v:1,dino,boy,...,cizgi:[...],yazi,taban,cap,kal,mod,der,delik,resim} — uygulama açarken ayrıca temizler. */
+function tdDuzelt(p){
+  if(!p||p.tur!=='3d'||typeof p.dino!=='string') return null;
+  try{ if(JSON.stringify(p).length>400000) return null; }catch(e){ return null; }
+  const v=JSON.parse(JSON.stringify(p)); v.resim=/^data:image\/jpeg;base64,[\w+\/=]+$/.test(p.resim||'')?p.resim:''; return v;
+}
+window.tasarim3dKopru={
+  gonder:function(pk){
+    if(S.inceleme||!S.ogrenci||S.ekran!=='tasarim3d'||!pk) return;
+    const p={proje:String(pk.proje||''),resim:/^data:image\/png;base64,/.test(pk.resim)?pk.resim:'',kucuk:/^data:image\/jpeg;base64,/.test(pk.kucuk)?pk.kucuk:''};
+    let ok=null; try{ ok=tdDuzelt(JSON.parse(p.proje)); }catch(e){} if(!ok) return;
+    const g=el('div','r-gonder-res'); if(p.resim){ const im=el('img'); im.src=p.resim; im.alt=''; g.appendChild(im); }
+    gonderAc(async function(){ return p; },g,'Dinozor izini ne kadar beğendin? Yıldızları seç.');
+  }
+};
+async function tdGir(tasarim){
+  goster('tasarim3d'); benCiz();
+  const inc=!!S.inceleme;
+  $('tdEtk').hidden=inc; $('tdCalismalarim').hidden=inc; $('tdCikis').hidden=inc; $('tdbenKalem').hidden=inc; $('tdBen').disabled=inc; $('tdkimInceleme').hidden=!inc;
+  $('tdPanelDon').hidden=!inc; $('tdPanelDon').textContent=S.linkten?'Öğretmen paneli':'← Panele dön';
+  const f=$('tdCerceve'), y=$('tdYukle'); f.srcdoc=''; y.hidden=false;
+  y.innerHTML='<span class="spin"></span><span>3D Tasarım Atölyesi hazırlanıyor…</span>';
+  try{ if(!tdHtml){ const r=await fetch(TD_URL+'?t='+Math.floor(Date.now()/300000)); if(!r.ok) throw new Error(r.status); tdHtml=await r.text(); } }
+  catch(e){ y.innerHTML=''; y.append(el('span',null,'3D Tasarım Atölyesi yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.')); return; }
+  if(S.ekran!=='tasarim3d') return;
+  const ayar=inc?{anahtar:null,inceleme:true,tasarim:tasarim||null,ad:gorunenAd(S.inceleme.sinif,S.inceleme.ogrenci)}:{anahtar:'kat3:3d:'+S.sinif+':'+S.ogrenci,inceleme:false,tasarim:tasarim||null,ad:gorunenAd(S.sinif,S.ogrenci)};
+  f.srcdoc=tdHtml.replace('<head>','<head><script>window.KA='+JSON.stringify(ayar).replace(/</g,'\\u003c')+'<\/script>');
+  y.hidden=true;
+}
+function tdKapat(){ $('tdCerceve').srcdoc=''; }
+$('tdEtk').onclick=function(){ tdKapat(); etkinlikAc(); };
+$('tdCikis').onclick=function(){ onayla({e:'👋'},'Çıkış yapılsın mı? Tasarımın bu bilgisayarda saklı kalır.',function(){ tdKapat(); cikisYap(); }); };
+$('tdTamEkran').onclick=tamEkran;
+$('tdCalismalarim').onclick=calismalarimAc;
+$('tdPanelDon').onclick=function(){ tdKapat(); S.inceleme=null; panelGoster(); };
+$('tdBen').onclick=profilAc;
+setIc('tdEtk','apps'); setIc('tdCalismalarim','folder'); setIc('tdCikis','exit'); setIc('tdbenKalem','pencil');
 /* ================= MAKEY MAKEY LABORATUVARI =================
    Elektrik devresi öğretici bölümleri + Makey Makey benzetimi (3-4. sınıf).
    Uygulama makey-makey/index.html dosyasında durur; ilk açılışta GitHub'dan çekilip çerçeveye yüklenir.
@@ -8525,10 +8600,11 @@ function calismaCoz(js){
     if(p.tur==='lego'){ const v=legoDuzelt(p); return v?{tur:'lego',veri:v}:null; }
     if(p.tur==='kesim'){ const v=kesimDuzelt(p); return v?{tur:'kesim',veri:v}:null; }
     if(p.tur==='dunya'){ const v=dunyaDuzelt(p); return v?{tur:'dunya',veri:v}:null; }
+    if(p.tur==='3d'){ const v=tdDuzelt(p); return v?{tur:'3d',veri:v}:null; }
     const k=projeDuzelt(p); return k?{tur:'kod',veri:k}:null;
   }catch(e){ return null; }
 }
-function calismaAcTur(c){ if(c.tur==='robot') robotAc(c.veri); else if(c.tur==='yuru') yuruAc(c.veri); else if(c.tur==='lego') legoAc(c.veri); else if(c.tur==='kesim') kesimGir(c.veri); else if(c.tur==='dunya') dunyaGir(c.veri); else editorAc(c.veri); }
+function calismaAcTur(c){ if(c.tur==='robot') robotAc(c.veri); else if(c.tur==='yuru') yuruAc(c.veri); else if(c.tur==='lego') legoAc(c.veri); else if(c.tur==='kesim') kesimGir(c.veri); else if(c.tur==='dunya') dunyaGir(c.veri); else if(c.tur==='3d') tdGir(c.veri); else editorAc(c.veri); }
 
 /* ================= açılış ================= */
 function simgeler(){

@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D Tasarım Atölyesi</title>
+<style>
+:root{--kah:#8b5e34;--kah-d:#5e3c1c;--kum:#f1dcae;--kum-d:#d9b97a;--yesil:#3f9a5a;--yesil-d:#2b7343;--mor:#6d4aff;--zemin:#fbf5ea;--yazi:#3b2a1a;--kenar:#ead9bd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--yazi);background:var(--zemin);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.uyg{display:grid;grid-template-columns:minmax(270px,330px) 1fr;height:100%;gap:12px;padding:12px}
+/* sol panel */
+.panel{background:#fff;border-radius:20px;box-shadow:0 2px 0 var(--kenar);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.sekmeler{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;background:#f6ecdb;border-radius:20px 20px 0 0}
+.sekmeler button{border:0;background:transparent;border-radius:12px;padding:8px 2px;font-weight:800;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;color:#7a5a3a}
+.sekmeler button span{font-size:22px;line-height:1}
+.sekmeler button.on{background:#fff;color:var(--kah-d);box-shadow:0 2px 0 var(--kenar)}
+.icerik{flex:1;min-height:0;overflow:auto;padding:14px}
+.icerik h3{margin:2px 0 10px;font-size:17px}
+.bolum[hidden]{display:none}
+.dinolar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dino{border:3px solid transparent;background:#fbf3e4;border-radius:16px;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:14px}
+.dino img{width:64px;height:64px}
+.dino small{font-weight:700;color:#8a7055;font-size:11.5px}
+.dino.on{border-color:var(--kah);background:#fff}
+.bilgi{margin-top:12px;background:#fff7e6;border:2px dashed #e6c48a;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
+.bilgi b{color:var(--kah-d)}
+.ayar{margin:0 0 14px}
+.ayar label{display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:4px}
+.ayar label output{color:var(--kah);font-weight:900}
+input[type=range]{width:100%;accent-color:var(--kah);height:28px}
+.secim{display:flex;flex-wrap:wrap;gap:6px}
+.secim button{border:2px solid var(--kenar);background:#fff;border-radius:12px;padding:7px 10px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.secim button.on{border-color:var(--kah);background:#fff3df;color:var(--kah-d)}
+.secim button:disabled{opacity:.4;cursor:default}
+.acma{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px;margin:0 0 14px;gap:10px}
+.anahtar{width:52px;height:30px;border-radius:99px;border:0;background:#d9cdb8;position:relative;flex:none;transition:background .15s}
+.anahtar::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:left .15s}
+.anahtar.on{background:var(--yesil)}
+.anahtar.on::after{left:25px}
+.not{font-size:13px;color:#8a7055;line-height:1.4;margin:4px 0 12px}
+input[type=text]{width:100%;border:2px solid var(--kenar);border-radius:12px;padding:10px 12px;font-weight:800;font-size:16px}
+input[type=text]:focus{outline:none;border-color:var(--kah)}
+/* sahne */
+.sahne{display:flex;flex-direction:column;min-height:0;gap:10px}
+.ustbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ustbar .bosluk{flex:1}
+.btn{border:0;border-radius:14px;padding:10px 16px;font-weight:900;font-size:15px;display:inline-flex;align-items:center;gap:8px;box-shadow:0 3px 0 #0002;background:#fff;color:var(--yazi)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0002}
+.btn.kah{background:var(--kah);color:#fff;box-shadow:0 3px 0 var(--kah-d)}
+.btn.yesil{background:var(--yesil);color:#fff;box-shadow:0 3px 0 var(--yesil-d)}
+.btn.mor{background:var(--mor);color:#fff;box-shadow:0 3px 0 #4a2fc4}
+.btn[hidden]{display:none}
+.btn:disabled{opacity:.5}
+.btn svg{width:20px;height:20px}
+.gorunum{display:none;background:#fff;border-radius:14px;padding:4px;box-shadow:0 2px 0 var(--kenar)}
+.gorunum button{border:0;background:transparent;border-radius:10px;padding:7px 12px;font-weight:900}
+.gorunum button.on{background:var(--kah);color:#fff}
+.alanlar{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kutu{position:relative;background:#fff;border-radius:20px;box-shadow:0 2px 0 var(--kenar);overflow:hidden;min-height:0;display:flex;flex-direction:column}
+.kutu-bas{display:flex;align-items:center;gap:8px;padding:8px 10px;font-weight:900;font-size:14px;color:#7a5a3a}
+.kutu-bas .bosluk{flex:1}
+.araclar{display:flex;gap:4px;flex-wrap:wrap}
+.arac{border:2px solid var(--kenar);background:#fff;border-radius:11px;padding:5px 9px;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:5px}
+.arac.on{border-color:var(--mor);background:#efeaff;color:#4a2fc4}
+.arac svg{width:17px;height:17px}
+#tuval{flex:1;min-height:0;width:100%;display:block;touch-action:none}
+#uc{flex:1;min-height:0;width:100%;display:block;touch-action:none}
+.olcu{position:absolute;left:10px;bottom:8px;background:#fffd;border-radius:10px;padding:4px 9px;font-weight:800;font-size:12.5px;color:#7a5a3a;pointer-events:none}
+.ucyok{position:absolute;inset:44px 0 0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-weight:800;color:#8a7055}
+.ucyok[hidden]{display:none}
+.firca{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800}
+.firca input{width:80px;height:22px}
+.serit{background:#efeaff;color:#3d2a99;border-radius:14px;padding:9px 12px;font-weight:800;font-size:14px;line-height:1.35}
+.serit[hidden]{display:none}
+.bildirim{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);background:#3b2a1a;color:#fff;padding:11px 18px;border-radius:14px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.bildirim.goster{opacity:1;transform:translateX(-50%)}
+@media (max-width:1100px){
+  .alanlar{grid-template-columns:1fr}
+  .gorunum{display:inline-flex}
+  .alanlar[data-g="2d"] #kutu3{display:none}
+  .alanlar[data-g="3d"] #kutu2{display:none}
+}
+@media (max-width:760px){
+  .uyg{grid-template-columns:1fr;grid-template-rows:minmax(300px,1fr) auto;overflow:auto;height:auto;min-height:100%}
+  body{overflow:auto}
+  .panel{order:2;max-height:none}
+  .sahne{order:1;min-height:420px}
+}
+</style>
+</head>
+<body>
+<div class="uyg">
+  <aside class="panel">
+    <nav class="sekmeler" role="tablist">
+      <button class="on" data-s="dino" role="tab"><span>🦖</span>Dinozor</button>
+      <button data-s="sekil" role="tab"><span>✋</span>Şekil</button>
+      <button data-s="taban" role="tab"><span>🪨</span>Taban</button>
+      <button data-s="yazi" role="tab"><span>🔤</span>Yazı</button>
+    </nav>
+    <div class="icerik">
+      <section class="bolum" data-b="dino">
+        <h3>Hangi dinozorun izini yapacaksın?</h3>
+        <div class="dinolar" id="dinolar"></div>
+        <div class="bilgi" id="bilgi"></div>
+      </section>
+      <section class="bolum" data-b="sekil" hidden>
+        <h3>İzi şekillendir</h3>
+        <div class="ayar"><label>İz boyu <output id="oBoy"></output></label><input type="range" id="boy" min="25" max="110" step="1"></div>
+        <div class="ayar"><label>Parmak uzunluğu <output id="oUzun"></output></label><input type="range" id="uzun" min="0.6" max="1.5" step="0.05"></div>
+        <div class="ayar"><label>Parmak kalınlığı <output id="oKalin"></output></label><input type="range" id="kalin" min="0.6" max="1.6" step="0.05"></div>
+        <div class="ayar"><label>Parmak açıklığı <output id="oAcik"></output></label><input type="range" id="acik" min="0.4" max="1.8" step="0.05"></div>
+        <div class="ayar"><label>Döndür <output id="oAci"></output></label><input type="range" id="aci" min="-180" max="180" step="5"></div>
+        <div class="acma">Pençeler <button class="anahtar" id="pence" aria-label="Pençeler"></button></div>
+        <div class="acma">Öbür ayak (aynalı) <button class="anahtar" id="ayna" aria-label="Öbür ayak"></button></div>
+        <p class="not">İzin yerini değiştirmek için <b>Taşı</b> aracıyla sürükle. <b>Kalem</b> ile ekleme yapabilir, <b>Silgi</b> ile silebilirsin.</p>
+      </section>
+      <section class="bolum" data-b="taban" hidden>
+        <h3>Taban</h3>
+        <div class="ayar"><label>Şekil</label><div class="secim" id="tabanSec"></div></div>
+        <div class="ayar"><label>İz türü</label><div class="secim" id="modSec"></div></div>
+        <div class="ayar" id="aCap"><label>Taban boyu <output id="oCap"></output></label><input type="range" id="cap" min="50" max="120" step="1"></div>
+        <div class="ayar"><label>Taban kalınlığı <output id="oKal"></output></label><input type="range" id="kal" min="2" max="6" step="0.5"></div>
+        <div class="ayar"><label>İz derinliği <output id="oDer"></output></label><input type="range" id="der" min="1" max="5" step="0.5"></div>
+        <div class="acma" id="aDelik">Kolye / anahtarlık deliği <button class="anahtar" id="delik" aria-label="Delik"></button></div>
+      </section>
+      <section class="bolum" data-b="yazi" hidden>
+        <h3>Tabana yazı ekle</h3>
+        <div class="ayar"><input type="text" id="yazi" maxlength="14" placeholder="Adını yaz" autocomplete="off"></div>
+        <div class="ayar"><label>Yazı boyu <output id="oYb"></output></label><input type="range" id="yb" min="5" max="16" step="0.5"></div>
+        <p class="not" id="yaziNot">Yazıyı <b>Taşı</b> aracıyla tutup istediğin yere sürükleyebilirsin. Yazı izle aynı şekilde basılır: fosilde içe, kabartmada dışa.</p>
+      </section>
+    </div>
+  </aside>
+  <main class="sahne">
+    <div class="ustbar">
+      <div class="gorunum" id="gorunum"><button data-g="2d" class="on">Üstten</button><button data-g="3d">3D</button></div>
+      <button class="btn" id="geri" title="Geri al"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Geri al</button>
+      <span class="bosluk"></span>
+      <button class="btn kah" id="stl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>STL indir</button>
+      <button class="btn yesil" id="gonder" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>Gönder</button>
+    </div>
+    <div class="serit" id="serit" hidden></div>
+    <div class="alanlar" id="alanlar" data-g="2d">
+      <div class="kutu" id="kutu2">
+        <div class="kutu-bas">Üstten görünüş<span class="bosluk"></span>
+          <div class="araclar">
+            <button class="arac on" data-a="tasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>Taşı</button>
+            <button class="arac" data-a="kalem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>Kalem</button>
+            <button class="arac" data-a="silgi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12M5 15l8-8 6 6-6 6H9z"/></svg>Silgi</button>
+          </div>
+        </div>
+        <canvas id="tuval"></canvas>
+        <div class="olcu" id="olcu2"></div>
+        <div class="olcu" id="fircaKutu" style="left:auto;right:10px;pointer-events:auto" hidden><span class="firca">Kalınlık <input type="range" id="firca" min="1" max="8" step="0.5"></span></div>
+      </div>
+      <div class="kutu" id="kutu3">
+        <div class="kutu-bas">3D görünüş<span class="bosluk"></span><span style="font-weight:700;font-size:12.5px">Döndürmek için sürükle</span></div>
+        <canvas id="uc"></canvas>
+        <div class="ucyok" id="ucyok" hidden></div>
+        <div class="olcu" id="olcu3"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="bildirim" id="bildirim"></div>
+<script>
+'use strict';
+/* ===================== 3D TASARIM ATÖLYESİ =====================
+   Dinozor ayak izi tasarımı → 3D model → STL. Tüm ölçüler milimetredir.
+   Tasarım bir "düz çizim" olarak tutulur (taban şekli + iz + kalem çizgileri + yazı);
+   3D model bu çizimin piksellere dökülüp kenar çizgilerinin çıkarılması (marching squares)
+   ve bu çizgilerden yükseltilmesiyle oluşur. Bu yüzden üst üste binen parmaklar, kalem
+   çizgileri ve yazı her zaman tek parça, kapalı bir katı olarak çıkar. */
+const KA=(window.KA&&typeof window.KA==='object')?window.KA:null;
+const ANAHTAR=KA?(typeof KA.anahtar==='string'?KA.anahtar:null):'tasarim3d';
+const INCELEME=!!(KA&&KA.inceleme);
+const kopru=(function(){ try{ return window.parent!==window&&window.parent.tasarim3dKopru||null; }catch(e){ return null; } })();
+const OGRENCI=!!(KA&&!INCELEME&&kopru);
+const $=function(i){ return document.getElementById(i); };
+
+/* ---------- dinozorlar ----------
+   Şablonlar 1 birim boyunda çizilir (parmaklar yukarıda, topuk aşağıda), sonra "boy" mm'ye büyütülür.
+   parmak: [x, y, açı(°), uzunluk]  —  uzunluk "Parmak uzunluğu", genişlik "Parmak kalınlığı",
+   açı "Parmak açıklığı" ile çarpılır. */
+const DINO={
+  trex:{ad:'T-Rex',alt:'3 kalın, sivri parmak',boy:65,uc:'sivri',pence:true,wb:.2,wt:.1,
+    yastik:[[0,.27,.19,.2],[0,.13,.2,.17]],parmak:[[-.07,.1,-24,.42],[0,.08,0,.5],[.07,.1,24,.42]],
+    bilgi:'<b>T-Rex</b> iki ayağı üstünde yürüyen dev bir et yiyiciydi. Arka ayağında yere basan <b>3 kalın parmak</b> ve sivri pençeler vardı. Gerçek bir T-Rex izi yaklaşık <b>80 cm</b> uzunluğundadır!',gercek:800},
+  raptor:{ad:'Velociraptor',alt:'2 parmaklı iz',boy:55,uc:'sivri',pence:true,wb:.15,wt:.08,
+    yastik:[[.02,.3,.12,.15]],parmak:[[-.03,.16,-6,.6],[.04,.16,15,.52]],
+    bilgi:'<b>Velociraptor</b> hindi büyüklüğünde, çok hızlı bir avcıydı. Kocaman orak gibi pençesini yerden yukarıda tuttuğu için izinde yalnızca <b>2 parmak</b> görünür. Gerçek izi yaklaşık <b>10 cm</b>.',gercek:100},
+  iguanodon:{ad:'İguanodon',alt:'3 küt parmak',boy:65,uc:'yuvarlak',pence:false,wb:.22,wt:.19,
+    yastik:[[0,.25,.25,.2]],parmak:[[-.08,.1,-32,.36],[0,.1,0,.42],[.08,.1,32,.36]],
+    bilgi:'<b>İguanodon</b> ot yiyen, sürüyle gezen bir dinozordu. Arka ayağında <b>3 kalın ve küt parmak</b> vardı; izi yonca yaprağına benzer. Gerçek izi yaklaşık <b>60 cm</b>.',gercek:600},
+  triceratops:{ad:'Triceratops',alt:'4 kısa parmak',boy:60,uc:'yuvarlak',pence:false,wb:.17,wt:.15,
+    yastik:[[0,.22,.3,.24]],parmak:[[-.12,.08,-38,.3],[-.04,.08,-13,.36],[.04,.08,13,.36],[.12,.08,38,.3]],
+    bilgi:'<b>Triceratops</b> üç boynuzlu, ot yiyen bir dinozordu. Dört ayağı üstünde yürürdü; arka ayağında <b>4 kısa, kalın parmak</b> vardı. Gerçek izi yaklaşık <b>50 cm</b>.',gercek:500},
+  stego:{ad:'Stegosaurus',alt:'3 tombul parmak',boy:60,uc:'yuvarlak',pence:false,wb:.2,wt:.18,
+    yastik:[[0,.22,.27,.27]],parmak:[[-.08,.03,-30,.3],[0,.03,0,.34],[.08,.03,30,.3]],
+    bilgi:'<b>Stegosaurus</b> sırtında büyük plakalar olan, ot yiyen bir dinozordu. Arka ayağında <b>3 kısa, tombul parmak</b> vardı. Gerçek izi yaklaşık <b>40 cm</b>.',gercek:400},
+  bronto:{ad:'Brontosaurus',alt:'kocaman yuvarlak iz',boy:70,uc:'sivri',pence:true,wb:.12,wt:.07,
+    yastik:[[0,.06,.34,.44]],parmak:[[-.16,-.22,-35,.13],[-.05,-.32,-15,.13],[.07,-.35,5,.12]],
+    bilgi:'<b>Brontosaurus</b> uzun boyunlu dev bir ot yiyiciydi. Ayakları fil ayağı gibi <b>kocaman ve yuvarlaktı</b>; önünde küçük tırnak izleri olurdu. Gerçek izi <b>1 metreye</b> yakındır!',gercek:1000},
+  kendi:{ad:'Kendi dinozorum',alt:'kendin çiz',boy:60,uc:'yuvarlak',pence:false,wb:.2,wt:.15,yastik:[],parmak:[],
+    bilgi:'<b>Kendi dinozorunu</b> sen icat et! <b>Kalem</b> aracıyla izi kendin çiz. Kaç parmağı olsun? Pençeleri var mı?',gercek:0}
+};
+const DINO_SIRA=['trex','raptor','iguanodon','triceratops','stego','bronto','kendi'];
+const TABAN=[['daire','⚪','Daire'],['oval','🥚','Oval'],['kare','⬜','Kare'],['altigen','⬢','Altıgen'],['yok','✂️','Tabansız']];
+const MOD=[['fosil','🪨','Fosil (içe)'],['kabartma','⛰️','Kabartma (dışa)']];
+
+function varsayilan(dino){ const d=DINO[dino]||DINO.trex;
+  return {tur:'3d',v:1,dino:dino in DINO?dino:'trex',boy:d.boy,uzun:1,kalin:1,acik:1,aci:0,pence:d.pence,ayna:false,fx:0,fy:-4,
+    cizgi:[],yazi:'',yb:9,yx:0,yy:34,taban:'daire',cap:90,kal:3,mod:'fosil',der:2.5,delik:false}; }
+function sinirla(x,a,b,v){ x=+x; return isFinite(x)?Math.min(b,Math.max(a,x)):v; }
+/* dışarıdan gelen (kayıtlı / gönderilmiş) tasarımı güvenli hâle getirir */
+function duzelt(p){
+  const v=varsayilan(p&&typeof p.dino==='string'&&p.dino in DINO?p.dino:'trex'); if(!p||typeof p!=='object') return v;
+  v.boy=sinirla(p.boy,25,110,v.boy); v.uzun=sinirla(p.uzun,.6,1.5,1); v.kalin=sinirla(p.kalin,.6,1.6,1); v.acik=sinirla(p.acik,.4,1.8,1);
+  v.aci=sinirla(p.aci,-180,180,0); v.pence=p.pence===undefined?v.pence:!!p.pence; v.ayna=!!p.ayna;
+  v.fx=sinirla(p.fx,-70,70,0); v.fy=sinirla(p.fy,-70,70,-4);
+  let top=0; v.cizgi=(Array.isArray(p.cizgi)?p.cizgi:[]).slice(0,400).map(function(c){
+    if(!c||!Array.isArray(c.p)) return null; const pts=[];
+    for(const q of c.p.slice(0,3000)){ if(top>40000) break; if(Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])){ pts.push([sinirla(q[0],-80,80,0),sinirla(q[1],-80,80,0)]); top++; } }
+    return pts.length?{s:c.s?1:0,r:sinirla(c.r,.5,8,2),p:pts}:null; }).filter(Boolean);
+  v.yazi=String(p.yazi||'').replace(/[\u0000-\u001f<>]/g,'').slice(0,14); v.yb=sinirla(p.yb,5,16,9); v.yx=sinirla(p.yx,-70,70,0); v.yy=sinirla(p.yy,-70,70,34);
+  v.taban=TABAN.some(function(t){ return t[0]===p.taban; })?p.taban:'daire'; v.cap=sinirla(p.cap,50,120,90); v.kal=sinirla(p.kal,2,6,3);
+  v.mod=p.mod==='kabartma'?'kabartma':'fosil'; v.der=sinirla(p.der,1,5,2.5); v.delik=!!p.delik;
+  return v;
+}
+
+/* ---------- durum ---------- */
+let D=varsayilan('trex');
+try{ if(KA&&KA.tasarim) D=duzelt(KA.tasarim); else if(ANAHTAR){ const k=localStorage.getItem(ANAHTAR); if(k) D=duzelt(JSON.parse(k)); } }catch(e){}
+const GERI=[]; let arac='tasi';
+function anlik(){ return JSON.stringify(D); }
+let sonAnlik=anlik();
+function degisti(kalici){ /* kalici: geri alınabilir bir adım bitti */
+  if(kalici){ const a=anlik(); if(a!==sonAnlik){ GERI.push(sonAnlik); if(GERI.length>60) GERI.shift(); sonAnlik=a; } kaydet(); }
+  ciz2(); uc3Planla(); arayuz();
+}
+let kayitZ=null;
+function kaydet(){ if(!ANAHTAR||INCELEME) return; clearTimeout(kayitZ); kayitZ=setTimeout(function(){ try{ localStorage.setItem(ANAHTAR,JSON.stringify(D)); }catch(e){} },300); }
+$('geri').onclick=function(){ const a=GERI.pop(); if(!a){ bildir('Geri alınacak bir şey yok.'); return; } D=duzelt(JSON.parse(a)); sonAnlik=a; kaydet(); formuDoldur(); degisti(false); };
+
+/* ---------- taban şekli ---------- */
+function tabanYari(){ /* tabanın yarı genişliği ve yarı yüksekliği (mm) */
+  const r=D.cap/2; if(D.taban==='oval') return [r*.74,r]; if(D.taban==='altigen') return [r*Math.cos(Math.PI/6),r]; return [r,r]; }
+function tabanYol(c,iceri){
+  const r=D.cap/2; c.beginPath();
+  if(D.taban==='daire'){ c.arc(0,0,Math.max(1,r-iceri),0,Math.PI*2); }
+  else if(D.taban==='oval'){ c.ellipse(0,0,Math.max(1,r*.74-iceri),Math.max(1,r-iceri),0,0,Math.PI*2); }
+  else if(D.taban==='kare'){ const s=r-iceri, k=Math.max(1,9-iceri); c.moveTo(-s+k,-s); c.arcTo(s,-s,s,s,k); c.arcTo(s,s,-s,s,k); c.arcTo(-s,s,-s,-s,k); c.arcTo(-s,-s,s,-s,k); c.closePath(); }
+  else if(D.taban==='altigen'){ const R=r-iceri/Math.cos(Math.PI/6); for(let i=0;i<6;i++){ const a=-Math.PI/2+i*Math.PI/3; if(i) c.lineTo(R*Math.cos(a),R*Math.sin(a)); else c.moveTo(R*Math.cos(a),R*Math.sin(a)); } c.closePath(); }
+}
+function delikYer(){ const h=tabanYari()[1]; return [0,-h+(D.taban==='altigen'?9:6.5)]; }
+const DELIK_R=2.6;
+
+/* ---------- ayak izi çizimi (mm uzayında) ---------- */
+function parmak(c,bx,by,aci,len,wb,wt,uc,pence){
+  const r=aci*Math.PI/180, dx=Math.sin(r), dy=-Math.cos(r), nx=Math.cos(r), ny=Math.sin(r), tx=bx+dx*len, ty=by+dy*len;
+  c.beginPath(); c.moveTo(bx+nx*wb/2,by+ny*wb/2); c.lineTo(tx+nx*wt/2,ty+ny*wt/2);
+  /* sivri uç: pençe açıksa uç uzar ve sivrilir (ince, basılamayacak çıkıntılar oluşmasın diye ayrı üçgen yok) */
+  if(uc==='sivri'){ const k=wt*(pence?1.9:1.0)+(pence?len*.1:0); c.lineTo(tx+dx*k,ty+dy*k); c.lineTo(tx-nx*wt/2,ty-ny*wt/2); }
+  else c.arc(tx,ty,wt/2,r,r-Math.PI,true);
+  c.lineTo(bx-nx*wb/2,by-ny*wb/2); c.arc(bx,by,wb/2,r+Math.PI,r,true); c.closePath(); c.fill();
+  if(pence&&uc!=='sivri'){ /* küt parmağa kalın, kısa bir tırnak */
+    const w=wt*.36, ux=tx+dx*wt*.2, uy=ty+dy*wt*.2, uz=wt*1.05;
+    c.beginPath(); c.moveTo(ux+nx*w,uy+ny*w); c.lineTo(tx+dx*uz,ty+dy*uz); c.lineTo(ux-nx*w,uy-ny*w); c.closePath(); c.fill(); }
+}
+function izCiz(c,d){
+  const t=DINO[d.dino]; if(!t) return;
+  c.save(); c.translate(d.fx,d.fy); c.rotate(d.aci*Math.PI/180); if(d.ayna) c.scale(-1,1); c.scale(d.boy,d.boy);
+  const kk=Math.sqrt(d.kalin);
+  t.yastik.forEach(function(y){ c.beginPath(); c.ellipse(y[0],y[1],y[2]*(d.dino==='bronto'?1:kk),y[3],0,0,Math.PI*2); c.fill(); });
+  t.parmak.forEach(function(p){ const len=p[3]*d.uzun*(d.dino==='bronto'?1:1);
+    parmak(c,p[0],p[1],p[2]*d.acik,len,t.wb*d.kalin,t.wt*d.kalin,t.uc,d.pence); });
+  c.restore();
+}
+function cizgiCiz(c,cz){
+  c.lineCap='round'; c.lineJoin='round';
+  cz.forEach(function(s){
+    c.globalCompositeOperation=s.s?'destination-out':'source-over'; c.lineWidth=s.r*2; c.beginPath();
+    if(s.p.length===1){ c.arc(s.p[0][0],s.p[0][1],s.r,0,Math.PI*2); c.fill(); return; }
+    c.moveTo(s.p[0][0],s.p[0][1]); for(let i=1;i<s.p.length;i++) c.lineTo(s.p[i][0],s.p[i][1]); c.stroke(); });
+  c.globalCompositeOperation='source-over';
+}
+const YAZI_FONT='"Arial Rounded MT Bold","Arial Black","Segoe UI Black","Helvetica Neue",Arial,sans-serif';
+function yaziCiz(c,d){ if(!d.yazi.trim()||d.taban==='yok') return; c.save(); c.font='900 '+d.yb+'px '+YAZI_FONT; c.textAlign='center'; c.textBaseline='middle'; c.fillText(d.yazi,d.yx,d.yy); c.restore(); }
+function yaziGen(){ const c=document.createElement('canvas').getContext('2d'); c.font='900 '+D.yb+'px '+YAZI_FONT; return c.measureText(D.yazi).width; }
+
+/* Maskeler: P = taban, F = iz (+çizgi +yazı). Ölçek: px/mm. Görünür alan: merkez etrafında `alan` mm kare. */
+function maskeler(olcek,alan){
+  const n=Math.ceil(alan*olcek), mk=function(){ const k=document.createElement('canvas'); k.width=n; k.height=n; const c=k.getContext('2d'); c.setTransform(olcek,0,0,olcek,n/2,n/2); c.fillStyle='#fff'; c.strokeStyle='#fff'; return [k,c]; };
+  const [pk,pc]=mk(), [fk,fc]=mk();
+  if(D.taban!=='yok'){ tabanYol(pc,0); pc.fill(); if(D.delik){ const h=delikYer(); pc.globalCompositeOperation='destination-out'; pc.beginPath(); pc.arc(h[0],h[1],DELIK_R,0,Math.PI*2); pc.fill(); pc.globalCompositeOperation='source-over'; } }
+  /* iz katmanı */
+  izCiz(fc,D); cizgiCiz(fc,D.cizgi); yaziCiz(fc,D);
+  if(D.taban!=='yok'){ /* izi tabanın 2.5 mm içinde tut, delik çevresini boşalt */
+    fc.globalCompositeOperation='destination-in'; tabanYol(fc,2.5); fc.fill();
+    if(D.delik){ const h=delikYer(); fc.globalCompositeOperation='destination-out'; fc.beginPath(); fc.arc(h[0],h[1],DELIK_R+2,0,Math.PI*2); fc.fill(); }
+    fc.globalCompositeOperation='source-over'; }
+  return {n:n,P:pk,F:fk};
+}
+
+/* ---------- üstten görünüş (2D) ---------- */
+const tuval=$('tuval'), tc=tuval.getContext('2d'); const ALAN=140;
+let gor={o:1,w:0,h:0,dpr:1};
+function boyutla2(){ const r=tuval.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1);
+  tuval.width=Math.max(10,Math.round(r.width*dpr)); tuval.height=Math.max(10,Math.round(r.height*dpr)); gor={w:r.width,h:r.height,dpr:dpr,o:Math.min(r.width,r.height)/ALAN}; ciz2(); }
+function ekrandanMm(e){ const r=tuval.getBoundingClientRect(); return [(e.clientX-r.left-gor.w/2)/gor.o,(e.clientY-r.top-gor.h/2)/gor.o]; }
+function renkli(kaynak,renk){ const k=document.createElement('canvas'); k.width=kaynak.width; k.height=kaynak.height; const c=k.getContext('2d'); c.drawImage(kaynak,0,0); c.globalCompositeOperation='source-in'; c.fillStyle=renk; c.fillRect(0,0,k.width,k.height); return k; }
+function ciz2(){
+  if(!gor.w) return; const c=tc, W=tuval.width, H=tuval.height, o=gor.o*gor.dpr;
+  c.setTransform(1,0,0,1,0,0); c.fillStyle='#fbf7ef'; c.fillRect(0,0,W,H);
+  c.setTransform(o,0,0,o,W/2,H/2);
+  /* 10 mm ızgara */
+  c.lineWidth=1/o; c.strokeStyle='#eee3cf'; const yW=W/2/o, yH=H/2/o;
+  for(let x=-Math.floor(yW/10)*10;x<=yW;x+=10){ c.beginPath(); c.moveTo(x,-yH); c.lineTo(x,yH); c.stroke(); }
+  for(let y=-Math.floor(yH/10)*10;y<=yH;y+=10){ c.beginPath(); c.moveTo(-yW,y); c.lineTo(yW,y); c.stroke(); }
+  const m=maskeler(o,ALAN*1.0), s=1/o, ofs=-m.n/2/o;
+  c.save(); c.setTransform(1,0,0,1,W/2-m.n/2,H/2-m.n/2);
+  if(D.taban!=='yok'){
+    c.shadowColor='#0002'; c.shadowBlur=10; c.shadowOffsetY=4; c.drawImage(renkli(m.P,'#ecd3a0'),0,0); c.shadowColor='transparent';
+    if(D.mod==='fosil'){ c.drawImage(renkli(m.F,'#8b5e34'),0,0); }
+    else { c.shadowColor='#0003'; c.shadowBlur=6; c.shadowOffsetY=3; c.drawImage(renkli(m.F,'#4fae68'),0,0); c.shadowColor='transparent'; }
+  } else { c.shadowColor='#0002'; c.shadowBlur=8; c.shadowOffsetY=3; c.drawImage(renkli(m.F,'#c4924f'),0,0); c.shadowColor='transparent'; }
+  c.restore();
+  /* yazı seçiliyse çerçeve göster */
+  if(arac==='tasi'&&D.yazi.trim()&&D.taban!=='yok'&&tutulan==='yazi'){ const g=yaziGen(); c.setLineDash([2,1.5]); c.lineWidth=.5; c.strokeStyle='#6d4aff'; c.strokeRect(D.yx-g/2-1.5,D.yy-D.yb*.6,g+3,D.yb*1.2); c.setLineDash([]); }
+  if(firca&&arac!=='tasi'){ c.beginPath(); c.arc(firca[0],firca[1],fircaR(),0,Math.PI*2); c.lineWidth=.5; c.strokeStyle=arac==='silgi'?'#e0432b':'#6d4aff'; c.stroke(); }
+  olcuYaz();
+}
+function olcuYaz(){ const b=boyutlar(); $('olcu2').textContent=b?b[0].toFixed(0)+' × '+b[1].toFixed(0)+' mm':''; $('olcu3').textContent=b?b[0].toFixed(0)+' × '+b[1].toFixed(0)+' × '+b[2].toFixed(1)+' mm':''; }
+function boyutlar(){ if(D.taban!=='yok'){ const y=tabanYari(); return [y[0]*2,y[1]*2,D.kal+D.der]; }
+  return son3&&son3.kutu?[son3.kutu[0],son3.kutu[1],D.kal+D.der]:null; }
+
+/* ---------- araçlar ve sürükleme ---------- */
+let tutulan=null, firca=null, suruk=null;
+function fircaR(){ return D._f||2.5; }
+document.querySelectorAll('.arac').forEach(function(b){ b.onclick=function(){ arac=b.dataset.a; document.querySelectorAll('.arac').forEach(function(x){ x.classList.toggle('on',x===b); }); $('fircaKutu').hidden=arac==='tasi'; tuval.style.cursor=arac==='tasi'?'grab':'crosshair'; ciz2(); }; });
+$('firca').value=2.5; $('firca').oninput=function(){ D._f=+this.value; ciz2(); };
+tuval.addEventListener('pointerdown',function(e){
+  if(e.button>0) return; const p=ekrandanMm(e); tuval.setPointerCapture(e.pointerId);
+  if(arac==='tasi'){
+    const g=D.yazi.trim()&&D.taban!=='yok'?yaziGen():0;
+    tutulan=(g&&Math.abs(p[0]-D.yx)<g/2+3&&Math.abs(p[1]-D.yy)<D.yb*.8)?'yazi':'iz';
+    suruk={b:p,x:tutulan==='yazi'?D.yx:D.fx,y:tutulan==='yazi'?D.yy:D.fy}; tuval.style.cursor='grabbing';
+  } else { suruk={cizgi:{s:arac==='silgi'?1:0,r:fircaR(),p:[[+p[0].toFixed(2),+p[1].toFixed(2)]]}}; D.cizgi.push(suruk.cizgi); }
+  degisti(false);
+});
+tuval.addEventListener('pointermove',function(e){
+  const p=ekrandanMm(e); firca=p;
+  if(!suruk){ if(arac!=='tasi') ciz2(); return; }
+  if(suruk.cizgi){ const s=suruk.cizgi.p, l=s[s.length-1]; if(Math.hypot(p[0]-l[0],p[1]-l[1])>.6) s.push([+p[0].toFixed(2),+p[1].toFixed(2)]); ciz2(); uc3Planla(); return; }
+  const nx=sinirla(suruk.x+p[0]-suruk.b[0],-70,70,0), ny=sinirla(suruk.y+p[1]-suruk.b[1],-70,70,0);
+  if(tutulan==='yazi'){ D.yx=nx; D.yy=ny; } else { D.fx=nx; D.fy=ny; } ciz2(); uc3Planla();
+});
+function birak(){ if(!suruk) return; suruk=null; tuval.style.cursor=arac==='tasi'?'grab':'crosshair'; degisti(true); }
+tuval.addEventListener('pointerup',birak); tuval.addEventListener('pointercancel',birak);
+tuval.addEventListener('pointerleave',function(){ firca=null; if(!suruk) ciz2(); });
+tuval.style.cursor='grab';
+
+/* ---------- sol panel ---------- */
+document.querySelectorAll('.sekmeler button').forEach(function(b){ b.onclick=function(){ document.querySelectorAll('.sekmeler button').forEach(function(x){ x.classList.toggle('on',x===b); });
+  document.querySelectorAll('.bolum').forEach(function(s){ s.hidden=s.dataset.b!==b.dataset.s; }); }; });
+function izResim(dino){ const k=document.createElement('canvas'); k.width=k.height=128; const c=k.getContext('2d'); c.fillStyle='#8b5e34';
+  const d=varsayilan(dino); d.fx=0; d.fy=4/100; d.boy=1; c.setTransform(100,0,0,100,64,60); izCiz(c,d);
+  if(dino==='kendi'){ c.setTransform(1,0,0,1,0,0); c.font='900 64px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('?',64,66); }
+  return k.toDataURL(); }
+const dk=$('dinolar');
+DINO_SIRA.forEach(function(id){ const t=DINO[id], b=document.createElement('button'); b.className='dino'; b.dataset.d=id;
+  b.innerHTML='<img alt="" src="'+izResim(id)+'"><span>'+t.ad+'</span><small>'+t.alt+'</small>';
+  b.onclick=function(){ if(D.dino===id) return; const t2=DINO[id]; D.dino=id; D.boy=D.taban==='yok'?t2.boy:Math.min(t2.boy,Math.round(Math.min.apply(null,tabanYari())*2*.72)); D.uzun=1; D.kalin=1; D.acik=1; D.pence=t2.pence;
+    if(id==='kendi'){ document.querySelector('.arac[data-a="kalem"]').click(); bildir('Kalem ile kendi izini çiz!'); }
+    formuDoldur(); degisti(true); };
+  dk.appendChild(b); });
+function secimKur(kap,liste,alan){ liste.forEach(function(t){ const b=document.createElement('button'); b.dataset.v=t[0]; b.innerHTML='<span>'+t[1]+'</span>'+t[2]; b.onclick=function(){ D[alan]=t[0]; formuDoldur(); degisti(true); }; kap.appendChild(b); }); }
+secimKur($('tabanSec'),TABAN,'taban'); secimKur($('modSec'),MOD,'mod');
+const KAYDIR={boy:['oBoy',function(v){ return v+' mm'; }],uzun:['oUzun',yuzde],kalin:['oKalin',yuzde],acik:['oAcik',yuzde],aci:['oAci',function(v){ return v+'°'; }],
+  cap:['oCap',function(v){ return v+' mm'; }],kal:['oKal',function(v){ return v+' mm'; }],der:['oDer',function(v){ return v+' mm'; }],yb:['oYb',function(v){ return v+' mm'; }]};
+function yuzde(v){ return Math.round(v*100)+'%'; }
+Object.keys(KAYDIR).forEach(function(k){ const g=$(k); g.oninput=function(){ D[k]=+g.value; $(KAYDIR[k][0]).textContent=KAYDIR[k][1](D[k]); degisti(false); }; g.onchange=function(){ degisti(true); }; });
+['pence','ayna','delik'].forEach(function(k){ $(k).onclick=function(){ D[k]=!D[k]; formuDoldur(); degisti(true); }; });
+$('yazi').oninput=function(){ D.yazi=this.value.replace(/[\u0000-\u001f<>]/g,'').slice(0,14); degisti(false); };
+$('yazi').onchange=function(){ degisti(true); };
+function formuDoldur(){
+  Object.keys(KAYDIR).forEach(function(k){ $(k).value=D[k]; $(KAYDIR[k][0]).textContent=KAYDIR[k][1](D[k]); });
+  ['pence','ayna','delik'].forEach(function(k){ $(k).classList.toggle('on',!!D[k]); $(k).setAttribute('aria-pressed',D[k]?'true':'false'); });
+  if(document.activeElement!==$('yazi')) $('yazi').value=D.yazi;
+  arayuz();
+}
+function arayuz(){
+  dk.querySelectorAll('.dino').forEach(function(b){ b.classList.toggle('on',b.dataset.d===D.dino); });
+  const t=DINO[D.dino]; let bil=t.bilgi;
+  if(t.gercek){ const kat=Math.max(1,Math.round(t.gercek/D.boy)); bil+='<br><br>Senin izin <b>'+Math.round(D.boy)+' mm</b>. '+(kat>1?'Gerçeğinden yaklaşık <b>'+kat+' kat küçük</b>!':'Neredeyse gerçek boyutunda!'); }
+  $('bilgi').innerHTML=bil;
+  $('tabanSec').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',b.dataset.v===D.taban); });
+  $('modSec').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',b.dataset.v===D.mod); b.disabled=D.taban==='yok'; });
+  $('aCap').hidden=D.taban==='yok'; $('aDelik').hidden=D.taban==='yok';
+  $('yazi').disabled=D.taban==='yok'; $('yb').disabled=D.taban==='yok';
+  $('yaziNot').innerHTML=D.taban==='yok'?'Tabansız tasarımda yazı kullanılamaz; harfler izden ayrı kalırdı. Yazı için <b>Taban</b> sekmesinden bir şekil seç.':'Yazıyı <b>Taşı</b> aracıyla tutup istediğin yere sürükleyebilirsin. Yazı izle aynı şekilde basılır: fosilde içe, kabartmada dışa.';
+}
+
+/* ---------- kenar çıkarma: marching squares ---------- */
+function konturlar(alfa,n,esik){
+  const N=n+2, g=function(x,y){ return (x<0||y<0||x>=n||y>=n)?0:alfa[y*n+x]; };
+  const say=N*N*2, n1=new Int32Array(say).fill(-1), n2=new Int32Array(say).fill(-1), px=new Float32Array(say), py=new Float32Array(say), var_=new Uint8Array(say);
+  const hId=function(x,y){ return ((y+1)*N+(x+1))*2; }, vId=function(x,y){ return ((y+1)*N+(x+1))*2+1; };
+  const bag=function(a,b){ if(n1[a]<0) n1[a]=b; else n2[a]=b; if(n1[b]<0) n1[b]=a; else n2[b]=a; };
+  for(let y=-1;y<n;y++){ for(let x=-1;x<n;x++){
+    const a=g(x,y), b=g(x+1,y), c=g(x+1,y+1), d=g(x,y+1);
+    const k=(a>=esik?8:0)|(b>=esik?4:0)|(c>=esik?2:0)|(d>=esik?1:0); if(k===0||k===15) continue;
+    const T=hId(x,y), B=hId(x,y+1), L=vId(x,y), R=vId(x+1,y);
+    const nokta=function(id){ if(var_[id]) return; var_[id]=1;
+      if(id===T){ px[id]=x+(esik-a)/(b-a); py[id]=y; } else if(id===B){ px[id]=x+(esik-d)/(c-d); py[id]=y+1; }
+      else if(id===L){ px[id]=x; py[id]=y+(esik-a)/(d-a); } else { px[id]=x+1; py[id]=y+(esik-b)/(c-b); } };
+    const s=function(p,q){ nokta(p); nokta(q); bag(p,q); };
+    const orta=(a+b+c+d)/4>=esik;
+    switch(k){
+      case 1: s(L,B); break; case 2: s(B,R); break; case 3: s(L,R); break; case 4: s(T,R); break;
+      case 5: if(orta){ s(T,L); s(B,R); } else { s(T,R); s(L,B); } break;
+      case 6: s(T,B); break; case 7: s(T,L); break; case 8: s(T,L); break; case 9: s(T,B); break;
+      case 10: if(orta){ s(T,R); s(L,B); } else { s(T,L); s(B,R); } break;
+      case 11: s(T,R); break; case 12: s(L,R); break; case 13: s(B,R); break; case 14: s(L,B); break;
+    }
+  } }
+  const gezildi=new Uint8Array(say), sonuc=[];
+  for(let e=0;e<say;e++){ if(!var_[e]||gezildi[e]||n1[e]<0) continue;
+    const poli=[]; let onceki=-1, cur=e, guv=0;
+    while(guv++<4000000){ gezildi[cur]=1; poli.push(px[cur],py[cur]); const sonra=(n1[cur]!==onceki)?n1[cur]:n2[cur]; onceki=cur; cur=sonra; if(cur<0||cur===e) break; if(gezildi[cur]) break; }
+    if(poli.length>=6) sonuc.push(poli); }
+  return sonuc;
+}
+function sadelestir(p,eps){ /* kapalı çokgen için Ramer–Douglas–Peucker (düz dizi x,y,x,y…) */
+  const n=p.length/2; if(n<8) return p;
+  const tut=new Uint8Array(n); let uzak=0, en=0; for(let i=1;i<n;i++){ const d=(p[2*i]-p[0])**2+(p[2*i+1]-p[1])**2; if(d>en){ en=d; uzak=i; } }
+  tut[0]=1; tut[uzak]=1; const yig=[[0,uzak],[uzak,n]];
+  while(yig.length){ const [a,b]=yig.pop(); const ax=p[2*a],ay=p[2*a+1], bi=b%n, bx=p[2*bi],by=p[2*bi+1]; const dx=bx-ax, dy=by-ay, L=Math.hypot(dx,dy)||1e-9;
+    let mx=-1, mi=-1; for(let i=a+1;i<b;i++){ const d=Math.abs((p[2*i]-ax)*dy-(p[2*i+1]-ay)*dx)/L; if(d>mx){ mx=d; mi=i; } }
+    if(mx>eps){ tut[mi]=1; yig.push([a,mi],[mi,b]); } }
+  const o=[]; for(let i=0;i<n;i++) if(tut[i]) o.push(p[2*i],p[2*i+1]); return o;
+}
+function alan(p){ let s=0; const n=p.length/2; for(let i=0,j=n-1;i<n;j=i++) s+=(p[2*j]+p[2*i])*(p[2*j+1]-p[2*i+1]); return s/2; }
+function icinde(x,y,p){ let ic=false; const n=p.length/2; for(let i=0,j=n-1;i<n;j=i++){ const xi=p[2*i],yi=p[2*i+1],xj=p[2*j],yj=p[2*j+1]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi)) ic=!ic; } return ic; }
+/* alfa dizisinden THREE.Shape listesi (mm). y ekseni çevrilir: üstten bakınca tasarım aynen görünsün. */
+function sekiller(alfa,n,olcek){
+  const ham=konturlar(alfa,n,128), k=[];
+  ham.forEach(function(p){ const q=new Array(p.length); for(let i=0;i<p.length;i+=2){ q[i]=(p[i]-n/2)/olcek; q[i+1]=-(p[i+1]-n/2)/olcek; }
+    const s=sadelestir(q,.06), a=alan(s); if(Math.abs(a)<.6||s.length<6) return; k.push({p:s,a:Math.abs(a),ata:null,derin:0,delik:[]}); });
+  k.sort(function(a,b){ return b.a-a.a; });
+  for(let i=0;i<k.length;i++){ for(let j=i-1;j>=0;j--){ if(k[j].a>k[i].a&&icinde(k[i].p[0],k[i].p[1],k[j].p)){ k[i].ata=k[j]; k[i].derin=k[j].derin+1; break; } } }
+  const out=[]; k.forEach(function(c){ if(c.derin%2===0){ c.sekil=new THREE.Shape(v2(c.p)); out.push(c.sekil); } });
+  k.forEach(function(c){ if(c.derin%2===1&&c.ata&&c.ata.sekil) c.ata.sekil.holes.push(new THREE.Path(v2(c.p))); });
+  return out;
+}
+function v2(p){ const o=[]; for(let i=0;i<p.length;i+=2) o.push(new THREE.Vector2(p[i],p[i+1])); return o; }
+
+/* ---------- 3D model ---------- */
+const MODEL_OLCEK=6; /* px/mm: kenar hassasiyeti ~0.17 mm */
+function katmanlar(){ /* [{sekiller, z0, z1, renk}] */
+  const yW=D.taban==='yok'?Math.max(40,D.boy*1.6+Math.hypot(D.fx,D.fy)*2+20):D.cap*1.05+6;
+  const alanMm=Math.min(170,yW), m=maskeler(MODEL_OLCEK,alanMm), n=m.n;
+  const al=function(k){ const d=k.getContext('2d').getImageData(0,0,n,n).data, a=new Uint8Array(n*n); for(let i=0;i<n*n;i++) a[i]=d[i*4+3]; return a; };
+  const F=al(m.F), L=[];
+  if(D.taban==='yok'){ L.push({s:sekiller(F,n,MODEL_OLCEK),z0:0,z1:D.kal+D.der,r:'ust'}); return L; }
+  const P=al(m.P); L.push({s:sekiller(P,n,MODEL_OLCEK),z0:0,z1:D.kal,r:D.mod==='fosil'?'alt':'taban'});
+  if(D.mod==='fosil'){ const U=new Uint8Array(n*n); for(let i=0;i<n*n;i++) U[i]=Math.min(P[i],255-F[i]); L.push({s:sekiller(U,n,MODEL_OLCEK),z0:D.kal-.2,z1:D.kal+D.der,r:'taban'}); }
+  else L.push({s:sekiller(F,n,MODEL_OLCEK),z0:D.kal-.2,z1:D.kal+D.der,r:'ust'});
+  return L;
+}
+function geometriler(){
+  return katmanlar().filter(function(l){ return l.s.length; }).map(function(l){
+    const g=new THREE.ExtrudeGeometry(l.s,{depth:l.z1-l.z0,bevelEnabled:false,curveSegments:1,steps:1}); g.translate(0,0,l.z0); return {g:g,r:l.r}; });
+}
+let uc3=null, son3=null, planZ=null;
+function uc3Planla(){ clearTimeout(planZ); planZ=setTimeout(uc3Kur,suruk?160:60); }
+function uc3Baslat(){
+  if(!window.THREE){ $('ucyok').hidden=false; $('ucyok').textContent='3D görünüm yüklenemedi. İnternet bağlantısını kontrol et.'; return; }
+  const cv=$('uc'), r=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true}); r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  const sc=new THREE.Scene(); sc.background=new THREE.Color('#f3ead9');
+  const cam=new THREE.PerspectiveCamera(35,1,1,2000); cam.up.set(0,0,1); cam.position.set(0,-150,150);
+  sc.add(new THREE.HemisphereLight(0xfff8ee,0x8a6a44,.5)); const g1=new THREE.DirectionalLight(0xffffff,.55); g1.position.set(-60,-80,160); sc.add(g1); const g2=new THREE.DirectionalLight(0xffffff,.22); g2.position.set(90,60,40); sc.add(g2);
+  const izg=new THREE.GridHelper(200,20,0xd8c6a5,0xe6d8bd); izg.rotation.x=Math.PI/2; izg.position.z=-.05; sc.add(izg);
+  const ctl=THREE.OrbitControls?new THREE.OrbitControls(cam,cv):null; if(ctl){ ctl.enableDamping=true; ctl.target.set(0,0,2); ctl.minDistance=40; ctl.maxDistance=600; ctl.maxPolarAngle=Math.PI*.49; }
+  const grup=new THREE.Group(); sc.add(grup);
+  const mat={alt:new THREE.MeshStandardMaterial({color:'#b98a52',roughness:.9,metalness:0}),taban:new THREE.MeshStandardMaterial({color:'#e2c792',roughness:.85,metalness:0}),ust:new THREE.MeshStandardMaterial({color:'#4fae68',roughness:.7,metalness:0})};
+  uc3={r:r,sc:sc,cam:cam,ctl:ctl,grup:grup,mat:mat,kaydi:false};
+  const boyut=function(){ const b=cv.getBoundingClientRect(); if(!b.width||!b.height) return; r.setSize(b.width,b.height,false); cam.aspect=b.width/b.height; cam.updateProjectionMatrix(); };
+  new ResizeObserver(boyut).observe(cv); boyut();
+  (function dongu(){ requestAnimationFrame(dongu); if(ctl) ctl.update(); if(!document.hidden) r.render(sc,cam); })();
+  uc3Kur();
+}
+function uc3Kur(){
+  if(!uc3) return; const t0=performance.now();
+  uc3.grup.children.slice().forEach(function(m){ m.geometry.dispose(); uc3.grup.remove(m); });
+  const gs=geometriler(); const kutu=new THREE.Box3();
+  gs.forEach(function(x){ const m=new THREE.Mesh(x.g,uc3.mat[x.r]); uc3.grup.add(m); x.g.computeBoundingBox(); kutu.union(x.g.boundingBox); });
+  son3={gs:gs,kutu:kutu.isEmpty()?null:[kutu.max.x-kutu.min.x,kutu.max.y-kutu.min.y,kutu.max.z-kutu.min.z]};
+  uc3.mat.ust.color.set(D.taban==='yok'?'#c4924f':'#4fae68');
+  if(!uc3.kaydi&&son3.kutu){ const s=Math.max(son3.kutu[0],son3.kutu[1]); uc3.cam.position.set(0,-s*1.55,s*1.75); if(uc3.ctl) uc3.ctl.update(); uc3.kaydi=true; }
+  olcuYaz(); window.__uc3ms=performance.now()-t0;
+}
+
+/* ---------- STL ---------- */
+function stlYap(){
+  if(!window.THREE) return null; const gs=geometriler(); let tri=0; gs.forEach(function(x){ tri+=x.g.attributes.position.count/3; });
+  const buf=new ArrayBuffer(84+tri*50), dv=new DataView(buf); const bas='3D Tasarim Atolyesi - dinozor ayak izi';
+  for(let i=0;i<80;i++) dv.setUint8(i,i<bas.length?bas.charCodeAt(i):32); dv.setUint32(80,tri,true);
+  let o=84; const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(), n=new THREE.Vector3(), e1=new THREE.Vector3(), e2=new THREE.Vector3();
+  gs.forEach(function(x){ const p=x.g.attributes.position, idx=x.g.index; const say=idx?idx.count:p.count;
+    for(let i=0;i<say;i+=3){ const i0=idx?idx.getX(i):i, i1=idx?idx.getX(i+1):i+1, i2=idx?idx.getX(i+2):i+2;
+      a.fromBufferAttribute(p,i0); b.fromBufferAttribute(p,i1); c.fromBufferAttribute(p,i2); n.crossVectors(e1.subVectors(b,a),e2.subVectors(c,a)).normalize();
+      [n,a,b,c].forEach(function(v){ dv.setFloat32(o,v.x,true); dv.setFloat32(o+4,v.y,true); dv.setFloat32(o+8,v.z,true); o+=12; }); dv.setUint16(o,0,true); o+=2; } x.g.dispose(); });
+  return buf;
+}
+function dosyaAdi(){ const tr={'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','Ç':'C','Ğ':'G','İ':'I','Ö':'O','Ş':'S','Ü':'U'};
+  const t=function(s){ return String(s||'').replace(/[çğıöşüÇĞİÖŞÜ]/g,function(h){ return tr[h]; }).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,''); };
+  return [t(KA&&KA.ad),t(DINO[D.dino].ad),'iz'].filter(Boolean).join('-')+'.stl'; }
+$('stl').onclick=function(){
+  const b=stlYap(); if(!b){ bildir('3D modeli hazırlanamadı.'); return; }
+  const u=URL.createObjectURL(new Blob([b],{type:'model/stl'})), a=document.createElement('a'); a.href=u; a.download=dosyaAdi(); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },4000); bildir('STL dosyası indirildi: '+dosyaAdi()); };
+
+/* ---------- gönder ---------- */
+function resim3(w,h,tip,q){ if(!uc3) return ''; const s=uc3.r.getSize(new THREE.Vector2()), pr=uc3.r.getPixelRatio();
+  uc3.r.setPixelRatio(1); uc3.r.setSize(w,h,false); uc3.cam.aspect=w/h; uc3.cam.updateProjectionMatrix(); uc3.r.render(uc3.sc,uc3.cam);
+  let d=''; try{ d=uc3.r.domElement.toDataURL(tip,q); }catch(e){}
+  uc3.r.setPixelRatio(pr); uc3.r.setSize(s.x,s.y,false); uc3.cam.aspect=s.x/s.y; uc3.cam.updateProjectionMatrix(); return d; }
+$('gonder').onclick=function(){
+  if(!OGRENCI) return; if(!son3||!son3.gs.length){ bildir('Önce bir iz tasarla!'); return; }
+  const kayit=JSON.parse(JSON.stringify(D)); delete kayit._f; kayit.resim=resim3(320,240,'image/jpeg',.8);
+  kopru.gonder({proje:JSON.stringify(kayit),resim:resim3(960,720,'image/png'),kucuk:resim3(240,180,'image/jpeg',.85)}); };
+
+/* ---------- görünüm seçici (dar ekran) ---------- */
+document.querySelectorAll('#gorunum button').forEach(function(b){ b.onclick=function(){ $('alanlar').dataset.g=b.dataset.g; document.querySelectorAll('#gorunum button').forEach(function(x){ x.classList.toggle('on',x===b); }); setTimeout(boyutla2,0); }; });
+
+let bz=null; function bildir(t){ const b=$('bildirim'); b.textContent=t; b.classList.add('goster'); clearTimeout(bz); bz=setTimeout(function(){ b.classList.remove('goster'); },2600); }
+
+/* ---------- başlangıç ---------- */
+if(OGRENCI) $('gonder').hidden=false;
+if(INCELEME){ const s=$('serit'); s.hidden=false; s.innerHTML='👩‍🏫 <b>'+(KA.ad?String(KA.ad).replace(/[<>&]/g,''):'Öğrenci')+'</b> adlı öğrencinin tasarımı. <b>STL indir</b> ile dosyayı alıp yazıcıda basabilirsiniz (destek gerekmez; düz taban tablaya gelir). Burada yaptığınız değişiklikler kaydedilmez.'; }
+new ResizeObserver(boyutla2).observe(tuval);
+formuDoldur(); boyutla2();
+function betik(u){ return new Promise(function(ok,no){ const s=document.createElement('script'); s.src=u; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+(window.THREE?Promise.resolve():betik('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'))
+  .then(function(){ return THREE.OrbitControls?null:betik('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js').catch(function(){}); })
+  .then(uc3Baslat).catch(function(){ $('ucyok').hidden=false; $('ucyok').textContent='3D görünüm yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenile.'; });
+</script>
+</body>
+</html>
