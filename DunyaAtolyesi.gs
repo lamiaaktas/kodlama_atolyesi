@@ -17,7 +17,8 @@ const DN_SORU = 'Dünya Soruları';
 const DN_BASLIK = ['Güncelleme', 'Sınıf', 'Öğrenci', 'Dünya', 'Kimlik', 'Sürüm', 'Gizli', 'Silindi', 'Resim', 'Kayıt 1', 'Kayıt 2'];
 const DN_EN_COK = 6;       // bir öğrencinin en çok dünyası
 const DN_PARCA = 45000;
-const DN_ADA_EN = 2;        // ortak dünyada bir öğrencinin en çok kaç adası olabilir    // bir hücreye sığan kayıt uzunluğu
+const DN_ADA_EN = 2;
+const DN_UZ_EN = 2;         // bir öğrenci adasını en çok kaç açık deniz yerine büyütebilir        // ortak dünyada bir öğrencinin en çok kaç adası olabilir    // bir hücreye sığan kayıt uzunluğu
 const DN_HAZIR_SORULAR = [
   ['Parolanı kiminle paylaşabilirsin?', 'Ailemle', 'En yakın arkadaşımla', 'Oyundaki herkesle'],
   ['Tanımadığın biri internette adresini sorarsa ne yaparsın?', 'Yazmam, bir büyüğüme söylerim', 'Hemen yazarım', 'Yanlış adres veririm'],
@@ -289,6 +290,31 @@ function dnYerler_() {
   return m;
 }
 
+/* Ada yerleri: plan.y[n] n numaralı adanın yer numarası (yoksa n); plan.u {yer: ada} adaya katılmış (büyütülmüş) açık deniz yerleri. */
+function dnSlot_(p, n) { return p.y && p.y[n] != null ? Number(p.y[n]) : n; }
+function dnHarita_(p) {
+  const h = {};
+  for (let n = 0; n < p.a.length; n++) h[dnSlot_(p, n)] = n;
+  Object.keys(p.u || {}).forEach(function (k) { h[k] = Number(p.u[k]); });
+  return h;
+}
+function dnYerListe_() {
+  const m = dnYerler_(), l = [];
+  Object.keys(m).forEach(function (k) { l[m[k]] = [Number(k) % 7, Math.floor(Number(k) / 7)]; });
+  return l;
+}
+/* Yeni adayı ilk boş yere koyar. Boş yer yoksa false. */
+function dnAdaEkle_(p, ad) {
+  const h = dnHarita_(p);
+  let s = -1;
+  for (let q = 0; q < 49; q++) if (h[q] === undefined) { s = q; break; }
+  if (s < 0) return false;
+  p.y = p.y || {};
+  p.y[p.a.length] = s;
+  p.a.push(ad);
+  return true;
+}
+
 function dnKilit_(fn, sure) {
   const k = LockService.getScriptLock();
   if (!k.tryLock(sure || 10000)) throw new Error('Sunucu şu an yoğun.');
@@ -418,7 +444,7 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
   if (no < 0 && !ogretmen) {
     plan = dnKilit_(function () {
       const p = dnPlan_(f);
-      if (p.a.indexOf(kim) < 0) { if (p.a.length >= 49) throw new Error('Bu dünyada boş ada kalmadı.'); p.a.push(kim); p.v++; dnOzellikYaz_('DNP_' + f, p); }
+      if (p.a.indexOf(kim) < 0) { if (!dnAdaEkle_(p, kim)) throw new Error('Bu dünyada boş ada kalmadı.'); p.v++; dnOzellikYaz_('DNP_' + f, p); }
       return p;
     });
     no = plan.a.indexOf(kim);
@@ -441,23 +467,34 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
   // Öğretmen sınıf adası ekler: sahibi boş ('') olan adayı herkes kurar (0 numara sınıf meydanı).
   if (ogretmen && v.yeniSinifAda) plan = dnKilit_(function () {
     const p = dnPlan_(f);
-    if (p.a.length >= 49) adaHata = 'Takımadada boş ada yeri kalmadı.';
-    else { p.a.push(''); p.v++; dnOzellikYaz_('DNP_' + f, p); }
+    if (!dnAdaEkle_(p, '')) adaHata = 'Takımadada boş ada yeri kalmadı.';
+    else { p.v++; dnOzellikYaz_('DNP_' + f, p); }
+    return p;
+  });
+  // Adayı büyütme: komşu açık deniz yeri adaya katılır (öğrenci en çok DN_UZ_EN yer).
+  if (Array.isArray(v.uzat)) plan = dnKilit_(function () {
+    const p = dnPlan_(f), h = dnHarita_(p), s = Number(v.uzat[0]), n = Number(v.uzat[1]), l = dnYerListe_();
+    if (!(s >= 0 && s < 49) || h[s] !== undefined || !(n >= 0 && n < p.a.length)) { adaHata = 'Burası artık boş değil.'; return p; }
+    if (ogretmen ? p.a[n] !== '' : p.a[n] !== kim) { adaHata = 'Yalnızca kendi adanı büyütebilirsin.'; return p; }
+    if (!ogretmen && Object.keys(p.u || {}).filter(function (k) { return p.a[p.u[k]] === kim; }).length >= DN_UZ_EN) { adaHata = 'Adanı en çok ' + DN_UZ_EN + ' kez büyütebilirsin.'; return p; }
+    const komsu = Object.keys(h).some(function (k) { if (h[k] !== n) return false; const a = l[Number(k)], b = l[s]; return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1; });
+    if (!komsu) { adaHata = 'Bu deniz adanın yanında değil.'; return p; }
+    p.u = p.u || {}; p.u[s] = n; p.v++; dnOzellikYaz_('DNP_' + f, p);
     return p;
   });
   if (!ogretmen && v.yeniAda) plan = dnKilit_(function () {
     const p = dnPlan_(f), say = p.a.filter(function (x) { return x === kim; }).length;
     if (say >= DN_ADA_EN) adaHata = 'Zaten ' + DN_ADA_EN + ' adan var.';
-    else if (p.a.length >= 49) adaHata = 'Takımadada boş ada yeri kalmadı.';
-    else { p.a.push(kim); p.v++; dnOzellikYaz_('DNP_' + f, p); }
+    else if (!dnAdaEkle_(p, kim)) adaHata = 'Takımadada boş ada yeri kalmadı.';
+    else { p.v++; dnOzellikYaz_('DNP_' + f, p); }
     return p;
   });
 
   let ops = ayni && (o.d === 'kur' || ogretmen) ? dnOrtakTemiz_(v.ops) : [];
   if (ops.length && !ogretmen) {
-    const yer = dnYerler_();
+    const yer = dnYerler_(), har = dnHarita_(plan);
     ops = ops.filter(function (p) {
-      const a = yer[Math.floor(p[0] % DN_EN / DN_ADA) + 7 * Math.floor(Math.floor(p[0] / DN_EN) % DN_EN / DN_ADA)];
+      const a = har[yer[Math.floor(p[0] % DN_EN / DN_ADA) + 7 * Math.floor(Math.floor(p[0] / DN_EN) % DN_EN / DN_ADA)]];
       return (a >= 0 && plan.a[a] === '') || (a > 0 && plan.a[a] === kim) || (a > 0 && (plan.i[plan.a.indexOf(plan.a[a])] || []).indexOf(no) >= 0);
     });
   }
