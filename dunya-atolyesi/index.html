@@ -189,13 +189,14 @@ const D={
  yplat:{n:'Kayan zemin',c:3,mv:1},dplat:{n:'Asansör',c:3,mv:1},
  cocuk:{n:'Çocuk',c:4,npc:1},ciftci:{n:'Çiftçi',c:4,npc:1},kaptan:{n:'Kaptan',c:4,npc:1},ogretmen:{n:'Öğretmen',c:4,npc:1},robot:{n:'Robot',c:4,npc:1},kedi:{n:'Kedi',c:4,npc:1},ejderha:{n:'Ejderha',c:4,npc:1},uzayli:{n:'Uzaylı',c:4,npc:1},penguen:{n:'Penguen',c:4,npc:1},
  araba:{n:'Araba',c:5,ar:'kara',hiz:9,ot:-.3,hw:.42,ht:.95},traktor:{n:'Traktör',c:5,ar:'kara',hiz:5.5,ot:.12,hw:.42,ht:1.3},tekne:{n:'Tekne',c:5,ar:'su',hiz:7,ot:.3,hw:.42,ht:.8},balon:{n:'Balon',c:5,ar:'hava',hiz:4.2,h:4,ot:.12,hw:.38,ht:1.1},
+ kaplumbaga:{n:'Kaplumbağa',c:6,dm:'yuru',hz:1.1,ez:1,boy:.75},yengec:{n:'Yengeç',c:6,dm:'yuru',hz:1.8,ez:1,boy:.6,yan:1},atesejder:{n:'Ateş ejderhası',c:6,dm:'uc',hz:1.6,ez:0,boy:1.3},
  kristal:{n:'Kristal',c:4,an:1,it:1},anahtar:{n:'Anahtar',c:4,an:1,it:1},elma:{n:'Elma',c:4,an:1,it:1},kitap:{n:'Kitap',c:4,an:1,it:1}
 };
-for(const k in D){const d=D[k];d.b=!!d.tex;if(d.b)d.s=1;d.f??=0;d.h??=1;if(d.npc){d.s=1;d.ed=1;d.an=1}if(d.mv)d.s=1;if(d.ar)d.an=1}
+for(const k in D){const d=D[k];d.b=!!d.tex;if(d.b)d.s=1;d.f??=0;d.h??=1;if(d.npc){d.s=1;d.ed=1;d.an=1}if(d.mv)d.s=1;if(d.ar)d.an=1;if(d.dm)d.an=1}
 /* Evin kaydı orta çatı karesinde durur (k=2 kat yukarıda); böylece içinin her karesi, ortası da, boş kalır.
    Eski kayıtlarda "ev" ve "buyuk_ev" zemindeki orta kareye yazılıydı, LEG ile çevrilir. */
 for(const k in D)D[k].k=D[k].ic?2:0;const LEG={ev:'evim',buyuk_ev:'konak'};
-const CATS=['Bloklar','Doğa','Yapılar','Oyun parçaları','Karakterler (NPC)','Taşıtlar'], ITEMS=Object.keys(D).filter(k=>D[k].it);
+const CATS=['Bloklar','Doğa','Yapılar','Oyun parçaları','Karakterler (NPC)','Taşıtlar','Düşmanlar'], ITEMS=Object.keys(D).filter(k=>D[k].it);
 const ACC={kristal:'kristali',anahtar:'anahtarı',elma:'elmayı',kitap:'kitabı'};
 let BANK=[
  ['Parolanı kiminle paylaşabilirsin?',['Ailemle','En yakın arkadaşımla','Oyundaki herkesle'],0],
@@ -316,6 +317,10 @@ const M={
  traktor:[['b','#2f8a3a',0,.42,-.2,.6,.22,.75],['b','#3fae4a',0,.58,.32,.55,.42,.8],['b','#2b2b2b',0,.58,.725,.42,.3,.03],['s','#fff6c2',-.18,.62,.73,.12,.1,.05],['s','#fff6c2',.18,.62,.73,.12,.1,.05],['c','#555',.16,1.02,.5,.07,.5,.07],['b','#34495a',0,.66,-.38,.42,.12,.36],['b','#34495a',0,.86,-.55,.42,.32,.08],...[[-1,-.15],[1,-.15],[-1,-.6],[1,-.6]].map(([a,z])=>['b','#2f2f2f',a*.31,1.05,z,.06,.78,.06]),['b','#ffc933',0,1.46,-.38,.76,.07,.6],...[-1,1].flatMap(a=>[['c','#22313f',a*.42,.42,-.38,.84,.22,.84,0,0,Math.PI/2],['c','#ffc933',a*.535,.42,-.38,.36,.02,.36,0,0,Math.PI/2],['c','#22313f',a*.33,.22,.5,.44,.16,.44,0,0,Math.PI/2],['c','#ffc933',a*.415,.22,.5,.2,.02,.2,0,0,Math.PI/2]])],
  tekne:[['b','#ffffff',0,.33,-.1,.86,.3,1.3],['b','#ffffff',0,.33,.55,.61,.3,.61,0,Math.PI/4],['b','#2f8fe8',0,.27,-.1,.88,.07,1.32],['b','#2f8fe8',0,.27,.55,.63,.07,.63,0,Math.PI/4],['b','#c98e50',0,.49,-.1,.76,.03,1.2],['b','#9fdcf3',0,.65,.22,.7,.28,.05,-.35],['b','#e8453c',0,.58,-.35,.5,.16,.3],['b','#34495a',0,.5,-.82,.24,.36,.18],['c','#ccc',0,.27,-.95,.05,.3,.05]],
  balon:[['b','#a8672f',0,.28,0,.7,.5,.7],['b','#7a4a28',0,.55,0,.76,.06,.76],...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>['c','#7a4a28',a*.31,1.08,b*.31,.03,1.05,.03]),['c','#555',0,1.0,0,.2,.14,.2],['k','#ffb52e',0,1.18,0,.14,.22,.14],['k','#ff5a3c',0,1.75,0,1.0,.55,1.0,Math.PI],['s','#ff5a3c',0,2.6,0,1.9,1.9,1.9],['s','#ffc933',0,2.6,0,1.93,1.93,.55],['s','#ffc933',0,2.6,0,.55,1.93,1.93],['s','#ffffff',0,3.52,0,.5,.16,.5]],
+ /* düşmanlar: önü +z */
+ kaplumbaga:[['s','#f3e3b0',0,.25,0,.86,.22,.96],['s','#3f9a4a',0,.42,0,.9,.6,1.0],...[[0,0],[.22,.2],[-.22,.2],[.22,-.2],[-.22,-.2]].map(([x,z])=>['s','#6cc06a',x,.62+(x||z?-.04:.06),z,.26,.12,.26]),['s','#9bd36a',0,.42,.58,.36,.32,.36],...eye(-.09,.5,.72,.07),...eye(.09,.5,.72,.07),['b','#2a3b2a',0,.56,.73,.2,.03,.02,0,0,0],...[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>['c','#9bd36a',a*.34,.12,b*.32,.18,.24,.18])],
+ yengec:[['s','#e8453c',0,.35,0,.86,.34,.62],['s','#ff7a5c',0,.42,.05,.6,.18,.4],...[-1,1].flatMap(a=>[['s','#e8453c',a*.56,.38,.28,.3,.22,.26],['k','#e8453c',a*.64,.44,.44,.12,.24,.12,Math.PI/2],['c','#e8453c',a*.14,.6,.22,.05,.26,.05],...eye(a*.14,.76,.24,.08)]),...[-1,1].flatMap(a=>[-.15,0,.15].map(z=>['c','#c8352d',a*.48,.18,z,.06,.36,.06,0,0,a*.7]))],
+ atesejder:[['s','#c0392b',0,.55,-.05,.7,.7,.85],['s','#ffb08a',0,.5,.14,.44,.5,.5],['s','#c0392b',0,.98,.25,.56,.48,.6],['s','#e05a40',0,.9,.55,.36,.24,.3],['k','#2b2b2b',-.16,1.28,.2,.1,.26,.1,-.3],['k','#2b2b2b',.16,1.28,.2,.1,.26,.1,-.3],['s','#ffe07a',-.15,1.05,.48,.13,.1,.08],['s','#ffe07a',.15,1.05,.48,.13,.1,.08],['s','#12253a',-.15,1.05,.52,.06],['s','#12253a',.15,1.05,.52,.06],['b','#12253a',-.15,1.15,.5,.16,.04,.03,0,0,.4],['b','#12253a',.15,1.15,.5,.16,.04,.03,0,0,-.4],['p','#8e2a20',-.6,.85,-.15,.75,.7,.06,0,0,.8],['p','#8e2a20',.6,.85,-.15,.75,.7,.06,0,0,-.8],['k','#c0392b',0,.4,-.6,.28,.6,.28,-1.8],['k','#ffb52e',0,.85,.78,.16,.3,.16,Math.PI/2]],
  unlem:[['c','#ff5a3c',0,.2,0,.12,.34],['s','#ff5a3c',0,-.08,0,.13]],
  govde:[['s','#fff',0,.62,0,.5,.56,.42]]
 };
@@ -408,6 +413,7 @@ function drawType(t,time){const L=byType[t];if(!L)return;const d=D[t],m=getInst(
   if(t=='altin'||d.it){ry=time*2.2+o.x;y+=.1+Math.sin(time*2.4+o.x+o.z)*.08}
   else if(d.npc){y+=Math.abs(Math.sin(time*2.6+o.x))*.06;if(P&&s){const dx=P.p.x-x,dz=P.p.z-z;if(dx*dx+dz*dz<16)ry=Math.atan2(dx,dz)}if((!P||!P.done.has(o.i))&&(o.c.d?.kind||'talk')!='talk')marks.push([x,y+2+Math.sin(time*4)*.08,z])}
   else if(d.mv&&P){const q=platOff(o,P.t);x+=q[0];y+=q[1];z+=q[2]}
+  else if(d.dm&&P){const q=dmYer(o,P.t);x=q[0];y=q[1];z=q[2];ry=q[3]}
   else if(d.ar){const a=P&&P.ara[o.i];if(a){x=a.x+.5;y=a.y;z=a.z+.5;ry=a.ry}else if(t=='tekne'&&o.y==0)y=.3;if(t=='balon'&&a)y+=Math.sin(time*1.6)*.04}
   if(t=='degirmen')bl.push([x,y+2.5,z,ry]);
   m4.compose(pv.set(x,y,z),qq.setFromAxisAngle(UP,ry),sv.setScalar(s||.0001));m.setMatrixAt(j,m4)});
@@ -686,12 +692,12 @@ function adaGec(){const n=adaXZ(P.p.x,P.p.z);if(n<0||n==ORT.ak)return;P.adalar??
 function startPlay(home){try{window.focus()}catch{}fromHome=home;save();ghostM.visible=false;let sp=null,MX=N/2-.5,MZ=N/2-.5;if(ORT){if(mode=='edit')ORT.ak=adaXZ(EC.x,EC.z);if(ORT.ak<0){toast('Önce bir adanın üstüne git');return false}[MX,MZ]=merkez(ORT.ak)}for(const[i,c]of cells)if(c.t=='basla'&&(!ORT||adaNo(i)==ORT.ak)){sp=XYZ(i);sp.r=c.r||0}
  if(!sp){let best=1e9;for(const[i,c]of cells){if(!D[c.t].b||D[c.t].lava)continue;const[x,y,z]=XYZ(i);if(at(x,y+1,z)<0&&at(x,y+2,z)<0){const d=Math.hypot(x-MX,z-MZ)-y*.05;if(d<best){best=d;sp=[x,y+1,z]}}}if(sp){sp.r=0;if(!ORT)toast('Başlangıç yok, ortadan başlıyorsun')}}
  if(!sp){toast('Önce dünyana birkaç blok koy');return false}
- P={p:new T.Vector3(sp[0]+.5,sp[1]+.02,sp[2]+.5),v:new T.Vector3(),sp:sp.slice(),t:0,ry:sp.r*Math.PI/2,gnd:0,jb:0,taken:new Set,open:new Set,done:new Set,met:new Set,gold:0,items:{},used:{},pause:false,end:false,cool:{},falls:0,near:-1,tot:totYap(),plats:[],inv:.4,ev:-1,ara:{},sur:-1,yakAr:-1,hz:0};HW=.3;HT=1.45;binYaz();
+ P={p:new T.Vector3(sp[0]+.5,sp[1]+.02,sp[2]+.5),v:new T.Vector3(),sp:sp.slice(),t:0,ry:sp.r*Math.PI/2,gnd:0,jb:0,taken:new Set,open:new Set,done:new Set,met:new Set,gold:0,items:{},used:{},pause:false,end:false,cool:{},falls:0,near:-1,tot:totYap(),plats:[],inv:.4,ev:-1,ara:{},sur:-1,yakAr:-1,hz:0,can:3,dmR:{},dmVar:Object.keys(byType).some(t=>D[t].dm)};HW=.3;HT=1.45;binYaz();
  PC.yaw=P.ry+Math.PI;PC.pit=.45;PC.d=PC.c=7;look.set(P.p.x,P.p.y+1.15,P.p.z);show('play');doRebuild();P.plats=[...(byType.yplat||[]),...(byType.dplat||[])].map(o=>({o,x:0,y:0,z:0,px:0,py:0,pz:0}));movePlats();P.plats.forEach(q=>{q.px=q.x;q.py=q.y;q.pz=q.z});hud();oynYaz();if(ORT){ORT.iz.length=0;ortakTur()}return true}
 function movePlats(){for(const q of P.plats){q.px=q.x;q.py=q.y;q.pz=q.z;const f=platOff(q.o,P.t);q.x=q.o.x+f[0];q.y=q.o.y+f[1];q.z=q.o.z+f[2]}}
 function hud(){const a=[],p=(ic,t,d)=>a.push(`<span class="p ${d?'done':''}">${ic?`<img src="${ICON[ic]}" alt="">`:''}<span>${t}</span></span>`);
  a.push(`<button class="sq" id="pback" aria-label="Oyundan çık"><svg class="i"><path d="M5 5l12 12M17 5L5 17"/></svg></button>`);
- a.push(`<span class="p" id="clk"></span>`);if(P.tot.gold)p('altin',P.gold+'/'+P.tot.gold,P.gold>=P.tot.gold);if(P.tot.door)p('kapi',P.open.size+'/'+P.tot.door,P.open.size>=P.tot.door);if(P.tot.quest)p('robot',P.done.size+'/'+P.tot.quest,P.done.size>=P.tot.quest);
+ a.push(`<span class="p" id="clk"></span>`);if(P.dmVar)a.push(`<span class="p" id="canlar">${'❤️'.repeat(Math.max(0,P.can))}${'🤍'.repeat(Math.max(0,3-P.can))}</span>`);if(P.tot.gold)p('altin',P.gold+'/'+P.tot.gold,P.gold>=P.tot.gold);if(P.tot.door)p('kapi',P.open.size+'/'+P.tot.door,P.open.size>=P.tot.door);if(P.tot.quest)p('robot',P.done.size+'/'+P.tot.quest,P.done.size>=P.tot.quest);
  for(const k in P.items)if(P.items[k]-(P.used[k]||0)>0)p(k,'x'+(P.items[k]-(P.used[k]||0)));
  a.push(`<button class="sq" id="snd" aria-label="Ses"><svg class="i"><path d="M4 9v5h3l5 4V5L7 9z"/>${mute?'<path d="M15 9l4 5M19 9l-4 5"/>':'<path d="M15 8c2 2 2 5 0 7"/>'}</svg></button>`);
  $('stat').innerHTML=a.join('');$('pback').onclick=quit;$('snd').onclick=()=>{mute=!mute;LS.set('dw-mute',mute);hud()};clock()}
@@ -706,7 +712,7 @@ function axis(k,dv){const p=P.p;p.setComponent(k,p.getComponent(k)+dv);let hit=n
   if(p.x+HW<=x0+e||p.x-HW>=x1-e||p.y+HT<=y0+e||p.y>=y1-e||p.z+HW<=z0+e||p.z-HW>=z1-e)return;hit={c,a,q};
   if(k==1){if(dv<=0)p.y=y1;else p.y=y0-HT-e}else{const lo=k?z0:x0,hi=k?z1:x1;p.setComponent(k,dv>0?lo-HW-e:hi+HW+e)}
   if(c.t=='kapi')door(a)});return hit}
-function hurt(m){if(P.inv>0)return;P.falls++;P.inv=.6;SND.bad();toast(m);P.p.set(P.sp[0]+.5,P.sp[1]+.05,P.sp[2]+.5);P.v.set(0,0,0);P.plat=null}
+function hurt(m){if(P.inv>0)return;if(P.sur>=0)inis(true);P.can=3;P.falls++;P.inv=.6;SND.bad();toast(m);P.p.set(P.sp[0]+.5,P.sp[1]+.05,P.sp[2]+.5);P.v.set(0,0,0);P.plat=null}
 function tick(dt){P.t+=dt;P.inv-=dt;movePlats();
  if(P.plat){const q=P.plat;P.p.y=q.y+1;axis(0,q.x-q.px);axis(2,q.z-q.pz)}
  if(P.sur>=0){if(surus(dt))return}else{
@@ -731,7 +737,25 @@ function tick(dt){P.t+=dt;P.inv-=dt;movePlats();
   else if(t=='diken'&&p.y<y+.4&&Math.abs(p.x-x-.5)<.6&&Math.abs(p.z-z-.5)<.6){hurt('Dikenlere dikkat!');return}
   else if(t=='kontrol'&&P.cp!=a){P.cp=a;P.sp=[x,y,z];SND.good();toast('Kayıt noktası. Düşersen buradan başlarsın.')}
   else if(t=='bitis'&&!P.end){win();return}}
+ if(P.dmVar&&dusmanlar())return;
  near();yakinArac();if(W.limit&&P.t>=W.limit&&!P.end)lose()}
+/* ---------- Düşmanlar ----------
+   Yürüyenler (kaplumbağa, yengeç) önlerindeki boş yolda gidip gelir, uçan (ateş ejderhası) havada gidip gelir.
+   Dokunan oyuncunun bir canı gider; üstüne zıplanabilenler (ez) yenilir. 3 can bitince başlangıca/kayıt noktasına dönülür. */
+function dmMenzil(o){let r=P.dmR[o.i];if(r)return r;const d=D[o.c.t],a=(o.c.r||0)*Math.PI/2,dx=Math.round(Math.sin(a)),dz=Math.round(Math.cos(a)),[ux,uz]=d.yan?[dz,-dx]:[dx,dz];
+ const katı=(x,y,z)=>{const c=cellAt(x,y,z);return c&&D[c.t].s&&!D[c.t].dm};
+ const olur=k=>{const x=o.x+ux*k,z=o.z+uz*k,y=o.y;if(x<0||z<0||x>=N||z>=N)return false;if(d.dm=='uc')return!katı(x,y+1,z)&&!katı(x,y+2,z);return!katı(x,y,z)&&!katı(x,y+1,z)&&katı(x,y-1,z)};
+ let lo=0,hi=0;while(lo>-4&&olur(lo-1))lo--;while(hi<4&&olur(hi+1))hi++;return P.dmR[o.i]={lo,hi,ux,uz}}
+function dmYer(o,t){const d=D[o.c.t],m=dmMenzil(o),L=m.hi-m.lo;let k=0,yon=1;if(L>0){const f=(t*d.hz/L+(o.i%5)*.13)%2;k=m.lo+L*(f<1?f:2-f);yon=f<1?1:-1}
+ const ry=d.yan?(o.c.r||0)*Math.PI/2:Math.atan2(m.ux*yon,m.uz*yon); /* yengeç yan yan yürür, yüzü hep aynı yöne bakar */
+ return[o.x+.5+m.ux*k,o.y+(d.dm=='uc'?1.1+Math.sin(t*2.2+o.i)*.25:0),o.z+.5+m.uz*k,ry]}
+function dusmanlar(){if(P.end)return false;for(const t in byType){const d=D[t];if(!d.dm)continue;for(const o of byType[t]){if(P.taken.has(o.i))continue;if(ORT&&adaNo(o.i)!=ORT.ak)continue;
+  const q=dmYer(o,P.t),dx=P.p.x-q[0],dz=P.p.z-q[2],yat=Math.hypot(dx,dz);if(yat>.75)continue;
+  const ust=q[1]+d.boy;if(P.p.y>ust+.25||P.p.y+HT<q[1]+.05)continue;
+  if(d.ez&&P.v.y<0&&P.p.y>ust-.35){P.taken.add(o.i);P.v.y=9;P.gnd=0;SND.boing();toast(d.n+' yenildi!');continue}
+  if(P.inv>0)continue;P.can--;SND.bad();
+  if(P.can<=0){hurt(d.n+' son canını aldı! Baştan dene.');hud();return true}
+  P.inv=1.2;const k=yat||1;P.v.x=dx/k*7;P.v.z=dz/k*7;P.v.y=6;P.gnd=0;if(P.sur>=0){P.hz=-P.hz*.5}toast(d.n+' bir canını aldı!');hud()}}return false}
 /* ---------- Taşıtlar: Bin / İn ve sürüş ----------
    Taşıtın yeri oyun boyunca P.ara'da tutulur (dünya kaydı değişmez). Sürerken oyuncunun kutusu taşıtın kutusu olur.
    kara: araba/traktör (suya giremez, 1 blokluk basamağı atlar) · su: tekne (yalnızca denizde) · hava: balon (Zıpla basılıyken yükselir). */
