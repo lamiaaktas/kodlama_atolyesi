@@ -446,8 +446,9 @@ const adaNo=i=>{const[x,,z]=XYZ(i);return adaXZ(x,z)},benNo=()=>OGT?-9:ORT.plan.
 const kurar=n=>n<0?false:OGT?true:odur!='kur'?false:n==0||n==benNo()||!!ORT.plan.i[n]?.includes(benNo());
 const kurulur=(i,t)=>foot(i,t).every(q=>q>=0&&kurar(adaNo(q)));
 function neden(n){toast(n<0?'Burası açık deniz. Bir adada kur.':odur!='kur'&&!OGT?'Şimdi gezi zamanı, kurma kapalı.':'Burası '+sahip(n)+' adası. Kurmak için izin iste.')}
-/* Var olan parçayı değiştirebilir mi? Ada sahibi adasındaki her şeyi, misafir yalnızca kendi koyduğunu değiştirir. */
-function izin(i){if(!ORT||OGT)return true;const n=adaNo(i),w=cells.get(i)?.w;if(!kurar(n)){SND.bad();neden(n);return false}if(n==benNo()||w==BEN||(n==0&&!w))return true;SND.bad();toast(w&&w!=ORT.plan.a[n]?'Bunu '+kisiAd(w)+' koydu. Yalnızca o değiştirebilir.':'Bu parça '+sahip(n)+' adasının. Yalnızca kendi koyduklarını değiştirebilirsin.');return false}
+/* Var olan parçayı değiştirebilir mi? Ada sahibi adasındaki her şeyi, misafir yalnızca kendi koyduğunu değiştirir.
+   Sınıf meydanı (0) herkesindir: kurma açıkken her öğrenci oradaki her parçayı değiştirebilir. */
+function izin(i){if(!ORT||OGT)return true;const n=adaNo(i),w=cells.get(i)?.w;if(!kurar(n)){SND.bad();neden(n);return false}if(n==benNo()||w==BEN||n==0)return true;SND.bad();toast(w&&w!=ORT.plan.a[n]?'Bunu '+kisiAd(w)+' koydu. Yalnızca o değiştirebilir.':'Bu parça '+sahip(n)+' adasının. Yalnızca kendi koyduklarını değiştirebilirsin.');return false}
 function zemin(n){const[cx,cz]=merkez(n);for(let x=cx-12;x<cx+12;x++)for(let z=cz-12;z<cz+12;z++){const a=Math.atan2(z+.5-cz,x+.5-cx),d=Math.hypot(x+.5-cx,z+.5-cz),e=(n?9.3:10.6)+Math.sin(a*3+n)*.7+Math.sin(a*5+n*2)*.4;if(d<e)rawSet(ID(x,0,z),{t:!n&&d<4?'tas':d>e-1.8?'kum':'cim'})}}
 function ortakZemin(){setN(ON);temizle();for(let n=0;n<ORT.plan.a.length;n++)zemin(n)}
 function planAl(p){if(!p)return;const o=ORT.plan;ORT.plan=p;if(o)for(let n=o.a.length;n<p.a.length;n++)zemin(n);for(let n=0;n<p.a.length;n++)if(!ORT.ad[n]){const t=ORT.ad[n]=etiket(n?sahip(n):'Sınıf meydanı',n==benNo()?'#ff5a3c':n?'#0b5f78':'#8a5a00'),[x,z]=merkez(n);t.scale.set(9.6,2.4,1);t.position.set(x,8.5,z);S.add(t)}yerYaz(true)}
