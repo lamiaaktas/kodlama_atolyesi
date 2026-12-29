@@ -557,14 +557,14 @@ let hover=null;
 function ghost(){if(mode!='edit'||!hover||TOUCH){ghostM.visible=false;return}const h=pick(...hover);ghostM.visible=false;if(!h)return;
  if(tool=='koy'||tool=='diz'){if(!h.put||!inB(...h.put))return;if(ghostK!=sel){ghostM.geometry=D[sel].b?blockGeo([[-.5,0,-.5,sel]],false):GEO[sel];ghostK=sel}const i=capa(...h.put,sel);ghostM.material.emissive.set(canPut(i,sel)&&okSea(h.put,sel)&&(!ORT||kurulur(i,sel))?'#2bb673':'#ff2a10');ghostM.scale.setScalar(1);ghostM.position.set(h.put[0]+.5,h.put[1],h.put[2]+.5);ghostM.rotation.y=D[sel].b?0:rot*Math.PI/2;ghostM.visible=true}
  else if(h.cell){const k='box';if(ghostK!=k){ghostM.geometry=new T.BoxGeometry(1.04,1.04,1.04);ghostK=k}ghostM.material.emissive.set(tool=='sil'?'#ff2a10':'#ffc933');ghostM.position.set(h.cell[0]+.5,h.cell[1]+.5,h.cell[2]+.5);ghostM.rotation.y=0;ghostM.visible=true}}
-const okSea=(p,t)=>p[1]>0||D[t].b;
+const okSea=(p,t)=>p[1]>0||D[t].b||D[t].ar=='su'; /* denize (y=0) yalnızca blok ve tekne konur */
 const rc=new T.Raycaster(),nd=new T.Vector2();
 function ray(px,py){nd.set(px/innerWidth*2-1,1-py/innerHeight*2);cam.updateMatrixWorld();rc.setFromCamera(nd,cam);return rc.ray}
 function pick(px,py){const{origin:o,direction:d}=ray(px,py);const p=[o.x,o.y,o.z],v=[d.x,d.y,d.z],c=p.map(Math.floor),st=v.map(Math.sign),tm=[],td=[];for(let k=0;k<3;k++){td[k]=v[k]?Math.abs(1/v[k]):1e9;tm[k]=v[k]?((st[k]>0?c[k]+1-p[k]:p[k]-c[k])*td[k]):1e9}
  let last=null;for(let n=0;n<400;n++){if(c[1]<0)return last&&inB(...last)?{put:last}:null;const ha=at(...c),hc=ha>=0&&cells.get(ha);if(ha>=0&&(cati||!D[hc.t].ic||c[1]<XYZ(ha)[1]))return{cell:c.slice(),put:last,a:ha};last=c.slice();const k=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2);c[k]+=st[k];tm[k]+=td[k]}return null}
 function tap(px,py){const h=pick(px,py);if(!h){sec(-1);return}
  if(tool=='tasi'){if(h.a>=0&&izin(h.a))sec(h.a);else sec(-1);return}
- if(tool=='koy'){if(!h.put||!inB(...h.put)){toast('Dünyanın sınırına geldin');return}if(!okSea(h.put,sel)){toast('Denize önce bir blok koy');return}const i=capa(...h.put,sel);if(ORT&&!kurulur(i,sel)){SND.bad();neden(adaNo(i));return}if(put(i,sel,D[sel].b?0:rot,def(sel))){SND.put();commit();if(D[sel].ic)toast('İçini döşemek için soldaki Çatı düğmesine bas');if(D[sel].ed)config(i)}else{SND.bad();if(canPut(i,sel)){}else toast('Buraya sığmıyor');commit()}}
+ if(tool=='koy'){if(!h.put||!inB(...h.put)){toast('Dünyanın sınırına geldin');return}if(!okSea(h.put,sel)){toast(D[sel].ar?'Bu taşıt suda durmaz. Önce bir blok koy ya da tekne seç.':'Denize önce bir blok koy');return}const i=capa(...h.put,sel);if(ORT&&!kurulur(i,sel)){SND.bad();neden(adaNo(i));return}if(put(i,sel,D[sel].b?0:rot,def(sel))){SND.put();commit();if(D[sel].ic)toast('İçini döşemek için soldaki Çatı düğmesine bas');if(D[sel].ed)config(i)}else{SND.bad();if(canPut(i,sel)){}else toast('Buraya sığmıyor');commit()}}
  else if(tool=='sil'&&h.a>=0){if(!izin(h.a))return;edit(h.a,null);SND.del();commit()}
  else if(tool=='ayar'&&h.a>=0){if(!izin(h.a))return;const c=cells.get(h.a);if(D[c.t].ed)config(h.a);else if(!D[c.t].b){edit(h.a,{...c,r:((c.r||0)+1)&3});SND.put();commit()}else toast('Bloklar ayarlanmaz. Bir nesneye dokun.')}}
 /* Taşı: seçilen parçayı oklarla oynatır; yönler ekrana göredir */
