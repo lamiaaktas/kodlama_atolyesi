@@ -16,7 +16,8 @@ const DN_SAYFA = 'Dünyalar';
 const DN_SORU = 'Dünya Soruları';
 const DN_BASLIK = ['Güncelleme', 'Sınıf', 'Öğrenci', 'Dünya', 'Kimlik', 'Sürüm', 'Gizli', 'Silindi', 'Resim', 'Kayıt 1', 'Kayıt 2'];
 const DN_EN_COK = 6;       // bir öğrencinin en çok dünyası
-const DN_PARCA = 45000;    // bir hücreye sığan kayıt uzunluğu
+const DN_PARCA = 45000;
+const DN_ADA_EN = 2;        // ortak dünyada bir öğrencinin en çok kaç adası olabilir    // bir hücreye sığan kayıt uzunluğu
 const DN_HAZIR_SORULAR = [
   ['Parolanı kiminle paylaşabilirsin?', 'Ailemle', 'En yakın arkadaşımla', 'Oyundaki herkesle'],
   ['Tanımadığın biri internette adresini sorarsa ne yaparsın?', 'Yazmam, bir büyüğüme söylerim', 'Hemen yazarım', 'Yanlış adres veririm'],
@@ -435,13 +436,29 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
     return p;
   });
   if (!ogretmen && v.iste) { const g = plan.a.indexOf(String(v.iste)); if (g > 0 && g !== no) c.put(P + 'r' + g + '_' + no, '1', 7200); }
+  // Her öğrenci bir ada daha alabilir (en çok DN_ADA_EN). Yeni ada, plan.a'ya aynı adın bir kez daha eklenmesidir.
+  let adaHata = '';
+  // Öğretmen sınıf adası ekler: sahibi boş ('') olan adayı herkes kurar (0 numara sınıf meydanı).
+  if (ogretmen && v.yeniSinifAda) plan = dnKilit_(function () {
+    const p = dnPlan_(f);
+    if (p.a.length >= 49) adaHata = 'Takımadada boş ada yeri kalmadı.';
+    else { p.a.push(''); p.v++; dnOzellikYaz_('DNP_' + f, p); }
+    return p;
+  });
+  if (!ogretmen && v.yeniAda) plan = dnKilit_(function () {
+    const p = dnPlan_(f), say = p.a.filter(function (x) { return x === kim; }).length;
+    if (say >= DN_ADA_EN) adaHata = 'Zaten ' + DN_ADA_EN + ' adan var.';
+    else if (p.a.length >= 49) adaHata = 'Takımadada boş ada yeri kalmadı.';
+    else { p.a.push(kim); p.v++; dnOzellikYaz_('DNP_' + f, p); }
+    return p;
+  });
 
   let ops = ayni && (o.d === 'kur' || ogretmen) ? dnOrtakTemiz_(v.ops) : [];
   if (ops.length && !ogretmen) {
     const yer = dnYerler_();
     ops = ops.filter(function (p) {
       const a = yer[Math.floor(p[0] % DN_EN / DN_ADA) + 7 * Math.floor(Math.floor(p[0] / DN_EN) % DN_EN / DN_ADA)];
-      return a === 0 || a === no || (plan.i[a] || []).indexOf(no) >= 0;
+      return (a >= 0 && plan.a[a] === '') || (a > 0 && plan.a[a] === kim) || (a > 0 && (plan.i[plan.a.indexOf(plan.a[a])] || []).indexOf(no) >= 0);
     });
   }
   if (ops.length) {
@@ -463,7 +480,8 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
   if (v.bitti) return { durum: o.d, bicim: DN_BICIM };
 
   const sonuc = { durum: o.d, oda: f, bicim: DN_BICIM };
-  const adlar = plan.a.slice(1).concat('Öğretmen').filter(function (a) { return a !== kim; });
+  if (adaHata) sonuc.adaHata = adaHata;
+  const adlar = plan.a.slice(1).concat('Öğretmen').filter(function (a, i, l) { return a && a !== kim && l.indexOf(a) === i; });
   const sor = adlar.map(function (a) { return P + 'k' + a; });
   if (!ogretmen) { plan.a.forEach(function (a, i) { if (i && i !== no) sor.push(P + 'r' + no + '_' + i); }); sor.push(P + 'c' + no); }
   const bul = c.getAll(sor);
