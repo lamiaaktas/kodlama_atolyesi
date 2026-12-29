@@ -8548,7 +8548,7 @@ function dunyaSoruSatir(r){
 }
 function dunyaSoruCiz(l){ $('dunSorular').innerHTML=''; l.forEach(dunyaSoruSatir); }
 async function dunyaSoruYukle(){ $('dunSoruKaydet').disabled=true; try{ dunyaSoruCiz(await sunucu('dunyaSorulari',S.sifre)); $('dunSoruKaydet').disabled=false; }catch(e){ $('dunSorular').innerHTML=''; } }
-$('tDun').onclick=function(){ sekme('dun'); }; $('dunSinif').onchange=dunyalarCiz; $('dunYenile').onclick=dunyalarCiz;
+$('tDun').onclick=function(){ sekme('dun'); }; $('dunSinif').onchange=dunyalarCiz; $('dunYenile').onclick=function(){ dunyalarCiz(); dunyaNotYukle(); };
 $('dunSoruEkle').onclick=function(){ dunyaSoruSatir([]).firstChild.focus(); };
 $('dunSoruKaydet').onclick=async function(){
   const l=Array.prototype.map.call($('dunSorular').children,function(d){ return Array.prototype.map.call(d.querySelectorAll('input'),function(x){ return x.value.trim(); }); }).filter(function(r){ return r.join(''); });
