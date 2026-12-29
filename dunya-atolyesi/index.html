@@ -503,15 +503,16 @@ function yolla(ids){for(const i of ids){ORT.bek.delete(i);ORT.bek.set(i,1)}durum
 const paket=b=>[...b.keys()].map(i=>{const c=cells.get(i);return c?[i,c.t,c.r||0,c.d||0]:[i,0]});
 function ortakYukle(v){ortakZemin();for(const h of v.hucre)zorla(...esk(h,h[4]));hist=[];fut=[];ORT.oda=v.oda;ORT.sira=v.sira;rebuild();ub()}
 async function ortakGir(){if(ORT)return;ozSifirla();const O=ORT={bek:new Map,sira:-1,oda:'',tag:{},ad:{},kar:{},ek:[],iz:[],izN:0,plan:null,ak:0,yer:-5};toast('Ortak dünya açılıyor…');
- try{const v=await esle({oda:'',sira:-1});if(ORT!=O)return;odur=v.durum;if(!v.hucre){ORT=null;toast('Ortak dünya şu an kapalı.');home(true);return}
+ try{const v=await esle({oda:'',sira:-1,ozv:-1});if(ORT!=O)return;odur=v.durum;if(!v.hucre){ORT=null;toast('Ortak dünya şu an kapalı.');home(true);return}
   if(v.bicim!=2){ORT=null;toast('Adalar için öğretmenin sunucu kodunu güncellemeli.');if(OGT)$('home').hidden=false,$('wl').innerHTML='<p>Adalar için Apps Script projesindeki DunyaAtolyesi dosyasını güncelleyip yeni sürüm dağıtın.</p>';return}
-  planAl(v.plan);
+  planAl(v.plan);if(v.oz){ozYukle(v.oz);O.ozv=v.ozv}
   W={id:'ortak',name:(OGT?DA.ortak+' ':'')+'Adalarımız',by:'',sky:'gunduz',limit:0,best:0,pic:'',sample:1};ortakYukle(v);setSky('gunduz');kisiler(v.kisiler);
   const[mx,mz]=merkez(Math.max(0,benNo()));Object.assign(EC,{x:mx,y:-2,z:mz,yaw:.7,pit:.75,d:OGT?70:34});tool='koy';openEd();O.z=setTimeout(ortakTur,2500)}
  catch(e){ORT=null;toast(hata(e)||'Ortak dünya açılamadı');if(OGT){$('wl').innerHTML='<p>'+esc(hata(e))+'</p>'}}}
-async function ortakTur(){const O=ORT;if(!O||O.mesgul)return;clearTimeout(O.z);O.mesgul=1;const iste=O.iste,izn=O.izn,yAda=O.yeniAda||0,sAda=O.yeniSinifAda||0,uzt=O.uzat||null,eskiSay=adaSay(),eskiUz=O.plan?O.plan.a.length:0;O.iste=O.izn=O.yeniAda=O.yeniSinifAda=O.uzat=null;const giden=O.bek;O.bek=new Map;if(giden.size)durum('yaz');let ara=mode=='play'?2000+Math.random()*800:3200+Math.random()*1600;
+async function ortakTur(){const O=ORT;if(!O||O.mesgul)return;clearTimeout(O.z);O.mesgul=1;const iste=O.iste,izn=O.izn,yAda=O.yeniAda||0,sAda=O.yeniSinifAda||0,uzt=O.uzat||null,ozG=O.ozGonder||null,ozS=O.ozSilK||null,eskiSay=adaSay(),eskiUz=O.plan?O.plan.a.length:0;O.iste=O.izn=O.yeniAda=O.yeniSinifAda=O.uzat=O.ozGonder=O.ozSilK=null;const giden=O.bek;O.bek=new Map;if(giden.size)durum('yaz');let ara=mode=='play'?2000+Math.random()*800:3200+Math.random()*1600;
  const parca=paket(giden);
- try{const v=await esle({oda:O.oda,sira:O.sira,ops:parca.slice(0,300),yer:mode=='play'&&P?[yu(P.p.x),yu(P.p.y)+.011,yu(P.p.z)]:[EC.x,1,EC.z],iz:mode=='play'&&P&&O.iz.length?{c:PCOL.indexOf(me.col),h:me.hat,n:O.izN,p:O.iz}:null,pv:O.plan.v,iste,izin:izn,yeniAda:yAda,yeniSinifAda:sAda,uzat:uzt});if(ORT!=O)return;if(v.oda&&v.oda!=O.oda){for(const k in O.ad){S.remove(O.ad[k]);delete O.ad[k]}O.plan=null;O.bek.clear()}planAl(v.plan);for(const p of parca.slice(300))O.bek.set(p[0],1);
+ try{const v=await esle({oda:O.oda,sira:O.sira,ops:parca.slice(0,300),yer:mode=='play'&&P?[yu(P.p.x),yu(P.p.y)+.011,yu(P.p.z)]:[EC.x,1,EC.z],iz:mode=='play'&&P&&O.iz.length?{c:PCOL.indexOf(me.col),h:me.hat,n:O.izN,p:O.iz}:null,pv:O.plan.v,iste,izin:izn,yeniAda:yAda,yeniSinifAda:sAda,uzat:uzt,ozv:O.ozv??-1,ozKaydet:ozG,ozSil:ozS});if(ORT!=O)return;if(v.oda&&v.oda!=O.oda){for(const k in O.ad){S.remove(O.ad[k]);delete O.ad[k]}O.plan=null;O.bek.clear()}planAl(v.plan);for(const p of parca.slice(300))O.bek.set(p[0],1);
+  if(v.ozHata)toast(v.ozHata);if(v.oz){ozYukle(v.oz);O.ozv=v.ozv;for(const[i,c]of[...cells])if(!D[c.t])rawSet(i,null);rebuild();if(mode=='edit')pal()}
   if(uzt){if(v.adaHata)toast(v.adaHata);else if((O.har||{})[uzt[0]]!==undefined){toast('Adan büyüdü! Artık burada da kurabilirsin.');yerYaz(true)}}
   if(sAda){if(v.adaHata)toast(v.adaHata);else if(O.plan.a.length>eskiUz){const yn=O.plan.a.lastIndexOf('');toast(adaAdi(yn)+' hazır! Oraya gidiyorum.');git(yn);yerYaz(true)}}
   if(yAda){if(v.adaHata)toast(v.adaHata);else if(adaSay()>eskiSay){const yn=O.plan.a.lastIndexOf(BEN);toast('Yeni adan hazır! Oraya gidiyorum.');git(yn);yerYaz(true)}}
@@ -523,7 +524,7 @@ async function ortakTur(){const O=ORT;if(!O||O.mesgul)return;clearTimeout(O.z);O
   if(v.cevap){O.istedi?.delete(O.plan.a.indexOf(v.cevap[0]));yerYaz(true)}
   if(v.cevap)toast(v.cevap[1]?kisiAd(v.cevap[0])+' izin verdi. Artık adasında kurabilirsin!':kisiAd(v.cevap[0])+' adasını yalnızca gezebilirsin.');
   O.ist=v.istekler||[];istekSor()}
- catch(e){for(const[i]of giden)if(!O.bek.has(i))O.bek.set(i,1);O.iste??=iste;O.izn??=izn;if(yAda)O.yeniAda=1;if(sAda)O.yeniSinifAda=1;if(uzt)O.uzat=uzt;if(ORT!=O)return;durum('hata');oynYaz(hata(e).slice(0,80)||'yeniden deneniyor');ara=6000+Math.random()*3000}
+ catch(e){for(const[i]of giden)if(!O.bek.has(i))O.bek.set(i,1);O.iste??=iste;O.izn??=izn;if(yAda)O.yeniAda=1;if(sAda)O.yeniSinifAda=1;if(uzt)O.uzat=uzt;if(ozG)O.ozGonder=ozG;if(ozS)O.ozSilK=ozS;if(ORT!=O)return;durum('hata');oynYaz(hata(e).slice(0,80)||'yeniden deneniyor');ara=6000+Math.random()*3000}
  O.mesgul=0;O.z=setTimeout(ortakTur,ara)}
 function ortakBirak(){const O=ORT;if(!O)return;clearTimeout(O.z);for(const l of[O.tag,O.ad])for(const k in l)S.remove(l[k]);for(const k in O.kar)S.remove(O.kar[k].g);$('ed').classList.remove('ortak','gezi');ORT=null;if(O.oda)esle({oda:O.oda,sira:O.sira,ops:odur=='oyna'&&!OGT?[]:paket(O.bek),bitti:true,izin:O.izn}).catch(()=>{})}
 /* ---- Oynayan arkadaşların karakterleri ----
@@ -578,10 +579,10 @@ function icons(){const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#a99'
  for(const k in D){const d=D[k],geo=d.b?blockGeo([[-.5,0,-.5,k]],false):GEO[k],m=new T.Mesh(geo,d.glass?mGl:d.lava?mLv:d.b?mOp:mOb);s.add(m);let bl;if(k=='degirmen'){bl=new T.Mesh(GEO.kanat,mOb);bl.position.set(0,2.5,1.42);bl.rotation.z=.5;s.add(bl)}if(d.ic){bl=new T.Mesh(GEO[k+'_cati'],mOb);s.add(bl)}
   geo.computeBoundingSphere();const b=geo.boundingSphere,r=b.radius*(d.b?1.15:1.02);const q=r/Math.sin(.244);c.position.set(b.center.x+q*.5,b.center.y+q*.42,b.center.z+q*.756);c.lookAt(b.center);R.render(s,c);g.clearRect(0,0,128,128);g.drawImage(R.domElement,0,0,128,128);ICON[k]=k2.toDataURL();s.remove(m);if(bl)s.remove(bl)}
  size()}
-function pal(){if(ORT&&cat==7)cat=0;$('tabs').innerHTML=CATS.map((c,i)=>ORT&&i==7?'':`<button data-i="${i}" class="${i==cat?'on':''}">${c}</button>`).join('');
- $('items').innerHTML=(cat==7?`<button class="oz-yeni" data-yeni="1"><span style="font-size:30px;line-height:1.3">+</span>Yeni tasarım</button>`:'')+Object.keys(D).filter(k=>D[k].c==cat).map(k=>`<button data-k="${k}" class="${k==sel?'on':''}"><img src="${ICON[k]}" alt="">${esc(D[k].n)}${D[k].oz?`<span class="oz-duz" data-duz="${D[k].oz}" title="Tasarımı ve kodu düzenle">✏️</span>`:''}</button>`).join('')}
+function pal(){$('tabs').innerHTML=CATS.map((c,i)=>`<button data-i="${i}" class="${i==cat?'on':''}">${c}</button>`).join('');
+ $('items').innerHTML=(cat==7?`<button class="oz-yeni" data-yeni="1"><span style="font-size:30px;line-height:1.3">+</span>Yeni tasarım</button>`:'')+Object.keys(D).filter(k=>D[k].c==cat).map(k=>`<button data-k="${k}" class="${k==sel?'on':''}"><img src="${ICON[k]}" alt="">${esc(D[k].n)}${D[k].oz&&ozBenim(D[k].oz)?`<span class="oz-duz" data-duz="${D[k].oz}" title="Tasarımı ve kodu düzenle">✏️</span>`:''}</button>`).join('')}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){cat=+b.dataset.i;sel=Object.keys(D).find(k=>D[k].c==cat);if(tool!='koy'&&tool!='diz'&&!(tool=='boya'&&cat==0))setTool('koy');pal();$('items').scrollLeft=0;ghost()}};
-$('items').onclick=e=>{const dz=e.target.closest('[data-duz]');if(dz){ozAc(+dz.dataset.duz);return}const b=e.target.closest('button');if(!b)return;if(b.dataset.yeni){ozAc(0);return}sel=b.dataset.k;$('items').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b));if(tool=='sil'||tool=='ayar'||(tool=='boya'&&!D[sel].b))setTool('koy');ghost()};
+$('items').onclick=e=>{const dz=e.target.closest('[data-duz]');if(dz){ozAc(ozAnahtar(dz.dataset.duz));return}const b=e.target.closest('button');if(!b)return;if(b.dataset.yeni){ozAc(0);return}sel=b.dataset.k;$('items').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x==b));if(tool=='sil'||tool=='ayar'||(tool=='boya'&&!D[sel].b))setTool('koy');ghost()};
 const ghostM=new T.Mesh(new T.BufferGeometry(),new T.MeshLambertMaterial({color:'#fff',transparent:true,opacity:.6,emissive:'#2bb673',emissiveIntensity:.35,depthWrite:false}));ghostM.visible=false;S.add(ghostM);let ghostK='';
 const frame=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(N,.02,N)),new T.LineBasicMaterial({color:'#fff',transparent:true,opacity:.8}));frame.position.set(N/2,.66,N/2);S.add(frame);
 let hover=null;
@@ -926,23 +927,29 @@ const OZ_BLOK={
 };
 function ozKodTemiz(l,d=0){return(Array.isArray(l)?l:[]).slice(0,40).map(b=>{const t=OZ_BLOK[b?.k];if(!t||d>3)return null;const o={k:b.k};if(t.n!==undefined)o.n=Math.max(1,Math.min(t.en,Math.round(+b.n||t.n)));if(t.m!==undefined)o.m=str(b.m||t.m,60);if(t.kap)o.ic=ozKodTemiz(b.ic,d+1);return o}).filter(Boolean)}
 function ozTemiz(o){if(!o||typeof o!='object')return null;const g=new Set,v=[];for(const q of Array.isArray(o.v)?o.v:[]){if(!Array.isArray(q))continue;const[x,y,z,c]=q.map(n=>n|0);if(x<0||y<0||z<0||x>=OZ_G||y>=OZ_G||z>=OZ_G||c<0||c>=OZ_RENK.length)continue;const k=x+y*8+z*64;if(g.has(k))continue;g.add(k);v.push([x,y,z,c]);if(v.length>=OZ_KUP)break}
- if(!v.length)return null;return{ad:str(o.ad,24)||'Tasarımım',b:[1,2,3].includes(+o.b)?+o.b:1,v,kod:{bas:ozKodTemiz(o.kod?.bas),deg:ozKodTemiz(o.kod?.deg)}}}
+ if(!v.length)return null;const r={ad:str(o.ad,24)||'Tasarımım',b:[1,2,3].includes(+o.b)?+o.b:1,v,kod:{bas:ozKodTemiz(o.kod?.bas),deg:ozKodTemiz(o.kod?.deg)}};if(o.w)r.w=str(o.w,40);return r}
+/* Kendi dünyalarda tasarım numarası 1-8 (tür 'oz1'); ortak dünyada sunucunun sakladığı 'ozabcdef' gibi metin anahtar. */
+const ozTur=id=>typeof id=='number'?'oz'+id:id,ozAnahtar=id=>{const n=+id;return n>=1&&n<=OZ_EN&&String(n)===String(id)?n:/^oz[a-z]{3,10}$/.test(id)?id:null};
+const ozBenim=id=>!ORT||OGT||OZ[id]?.w===BEN,OZ_ORTAK_EN=3,OZ_ORTAK_TOP=40;
 const ozVar=(l,k)=>l.some(b=>b.k==k||(b.ic&&ozVar(b.ic,k)));
 function ozGeo(o){const u=o.b/OZ_G;return model(o.v.map(([x,y,z,c])=>['b',OZ_RENK[c],(x-3.5)*u,(y+.5)*u,(z-3.5)*u,u*1.001,u*1.001,u*1.001]))}
 function ozIkon(k){const s=new T.Scene();s.add(new T.HemisphereLight('#fff','#a99',1.9));const l=new T.DirectionalLight('#fff',2.2);l.position.set(2,4,3);s.add(l);const c=new T.PerspectiveCamera(28,1,.1,60);
  const geo=GEO[k];geo.computeBoundingSphere();const m=new T.Mesh(geo,mOb);s.add(m);const b=geo.boundingSphere,q=b.radius*1.05/Math.sin(.244);c.position.set(b.center.x+q*.5,b.center.y+q*.42,b.center.z+q*.756);c.lookAt(b.center);
  R.setPixelRatio(1);R.setSize(128,128,false);R.setClearColor(0,0);R.render(s,c);const k2=cv(128,128,g=>g.drawImage(R.domElement,0,0,128,128));ICON[k]=k2.toDataURL();size()}
-function ozKayit(id,o){const k='oz'+id,su=ozVar(o.kod.bas,'su'),hv=ozVar(o.kod.bas,'hava');D[k]={n:o.ad,c:7,oz:id,an:1,f:0,h:Math.min(4,Math.ceil(o.b)),k:0,b:false,suda:su,ozCan:ozVar(o.kod.deg,'can_al')};
+function ozKayit(id,o){const k=ozTur(id),su=ozVar(o.kod.bas,'su'),hv=ozVar(o.kod.bas,'hava');D[k]={n:o.ad,c:7,oz:id,an:1,f:0,h:Math.min(4,Math.ceil(o.b)),k:0,b:false,suda:su,ozCan:ozVar(o.kod.deg,'can_al')};
  if(GEO[k])GEO[k].dispose();GEO[k]=ozGeo(o);if(inst[k])inst[k].geometry=GEO[k];ozIkon(k);OZ[id]=o}
 function ozSifirla(){for(const k in D)if(D[k].oz){delete D[k];GEO[k]?.dispose();delete GEO[k];delete ICON[k]}OZ={}}
-function ozYukle(oz){ozSifirla();for(const id in oz||{}){const n=+id;if(!(n>=1&&n<=OZ_EN))continue;const o=ozTemiz(oz[id]);if(o)ozKayit(n,o)}}
+function ozYukle(oz){ozSifirla();for(const id in oz||{}){const n=ozAnahtar(id);if(n===null)continue;const o=ozTemiz(oz[id]);if(o)ozKayit(n,o)}}
 
 /* ---------- Tasarım ekranı ---------- */
 function ozOrnekBalina(){const v=[];for(let x=0;x<8;x++)for(let y=0;y<8;y++)for(let z=0;z<8;z++){const d=((x-3.5)/2.4)**2+((y-2.6)/1.9)**2+((z-3.8)/3.6)**2;if(d<1)v.push([x,y,z,y<2?8:4])}
  for(const[x,z]of[[1,0],[2,0],[5,0],[6,0],[3,0],[4,0],[3,1],[4,1]])v.push([x,2,z,5]);v.push([2,3,7,10],[5,3,7,10]);
  return{ad:'Balina',b:3,v,kod:{bas:[{k:'su'},{k:'hiz',n:2},{k:'surekli',ic:[{k:'ileri',n:5},{k:'don_sag'}]}],deg:[{k:'can_al',n:1},{k:'soyle',m:'Burası benim denizim!'}]}}}
 let ozE=null;
-function ozAc(id){if(ORT)return;const yeni=!id;if(yeni){id=0;for(let n=1;n<=OZ_EN;n++)if(!OZ[n]){id=n;break}if(!id){toast('En çok '+OZ_EN+' tasarım yapabilirsin. Birini silip yer aç.');return}}
+function ozAc(id){const yeni=!id;
+ if(ORT){if(odur!='kur'&&!OGT){toast('Şimdi gezi zamanı, tasarım kapalı.');return}if(yeni){if(!OGT&&Object.values(OZ).filter(o=>o.w===BEN).length>=OZ_ORTAK_EN){toast('Adalarda en çok '+OZ_ORTAK_EN+' tasarım yapabilirsin.');return}if(Object.keys(OZ).length>=OZ_ORTAK_TOP){toast('Sınıfın tasarım yeri doldu.');return}id='oz'+Array.from({length:6},()=>'abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random()*26)]).join('')}
+  else if(!ozBenim(id)){toast('Bu tasarımı '+kisiAd(OZ[id].w)+' yaptı. Yalnızca o değiştirebilir; sen dünyana koyabilirsin.');return}}
+ else if(yeni){id=0;for(let n=1;n<=OZ_EN;n++)if(!OZ[n]){id=n;break}if(!id){toast('En çok '+OZ_EN+' tasarım yapabilirsin. Birini silip yer aç.');return}}
  const o=structuredClone(OZ[id]||{ad:'Tasarımım',b:1,v:[[3,0,3,4],[4,0,3,4],[3,0,4,4],[4,0,4,4]],kod:{bas:[{k:'kara'},{k:'surekli',ic:[{k:'ileri',n:3},{k:'geri'}]}],deg:[{k:'soyle',m:'Merhaba!'}]}});
  ozE={id,o,renk:4,arac:'ekle',hedef:null,bol:'tasarla'};
  const f=dlg(`<h2>${yeni?'Yeni eşya tasarla':'Tasarımını düzenle'}</h2>
@@ -951,7 +958,7 @@ function ozAc(id){if(ORT)return;const yeni=!id;if(yeni){id=0;for(let n=1;n<=OZ_E
   <div class="oz-kap"><canvas id="ozc"></canvas><div class="oz-ipucu">Dokun: küp ekle · Sürükle: döndür</div></div>
   <div class="row" id="ozRenk">${OZ_RENK.map((c,i)=>`<button type="button" class="sw ${i==4?'on':''}" data-a="r:${i}" style="background:${c}" aria-label="Renk ${i+1}"></button>`).join('')}</div>
   <div class="row"><button type="button" data-a="a:ekle" class="on" id="ozEkle">Ekle</button><button type="button" data-a="a:sil" id="ozSil">Sil</button><button type="button" data-a="a:boya" id="ozBoya">Boya</button><span style="flex:1"></span>Boyu <button type="button" data-a="s:1" class="${o.b==1?'on':''}">1</button><button type="button" data-a="s:2" class="${o.b==2?'on':''}">2</button><button type="button" data-a="s:3" class="${o.b==3?'on':''}">3</button></div>
-  <div class="row"><button type="button" data-a="ornek">🐋 Örnek: balina</button><button type="button" data-a="temizle">Hepsini sil</button>${OZ[id]?'<button type="button" data-a="kaldir">Tasarımı sil</button>':''}</div></div>
+  <div class="row"><button type="button" data-a="ornek">🐋 Örnek: balina</button><button type="button" data-a="temizle">Hepsini sil</button>${OZ[id]&&ozBenim(id)?'<button type="button" data-a="kaldir">Tasarımı sil</button>':''}</div></div>
  <div id="ozKod" hidden><p class="oz-not">Bloklara dokununca seçili bölüme eklenir. <b>Tekrarla</b> bloğunun başlığına dokunursan içine eklersin.</p>
   <div class="oz-pal" id="ozPal"></div><div id="ozBas"></div><div id="ozDeg"></div></div>
  <div class="row end"><button type="button" data-a="x">Vazgeç</button><button class="hot">Kaydet</button></div>`,
@@ -964,11 +971,11 @@ function ozAc(id){if(ORT)return;const yeni=!id;if(yeni){id=0;for(let n=1;n<=OZ_E
    if(k=='s'){ozE.o.b=+v;b.parentNode.querySelectorAll('[data-a^="s:"]').forEach(x=>x.classList.toggle('on',x==b));return}
    if(a=='ornek'){const n=ozOrnekBalina();ozE.o.v=n.v;ozE.o.b=n.b;ozE.o.kod=n.kod;if(!$('ozAd').value.trim()||$('ozAd').value=='Tasarımım')$('ozAd').value=n.ad;ozSahne();document.querySelectorAll('[data-a^="s:"]').forEach(x=>x.classList.toggle('on',x.dataset.a=='s:3'));toast('Balina hazır! Kodla sekmesine de bak.');return}
    if(a=='temizle'){ozE.o.v=[];ozSahne();return}
-   if(a=='kaldir'){const k2='oz'+id;let say=0;for(const[,c]of cells)if(c.t==k2)say++;if(say){toast('Bu tasarım dünyanda '+say+' yerde var. Önce onları sil.');return}delete OZ[id];delete D[k2];delete ICON[k2];if(sel==k2)sel='cim';touched=true;saveSoon();shut();pal();return}
+   if(a=='kaldir'){const k2=ozTur(id);let say=0;for(const[,c]of cells)if(c.t==k2)say++;if(say){toast('Bu tasarım dünyada '+say+' yerde var. Önce onları sil.');return}delete OZ[id];delete D[k2];delete ICON[k2];if(sel==k2)sel='cim';if(ORT){ORT.ozSilK=id;ortakTur()}else{touched=true;saveSoon()}shut();pal();return}
    if(k=='p')return ozBlokEkle(v);
    if(k=='h'){ozE.hedef=v;ozKodCiz();return}
    if(k=='x'||k=='u'||k=='d'){const[l,i]=ozYol(v);if(k=='x')l.splice(i,1);else{const j=i+(k=='u'?-1:1);if(j>=0&&j<l.length)[l[i],l[j]]=[l[j],l[i]]}ozKodCiz();return}},
-  ok:()=>{ozE.o.ad=$('ozAd').value.trim()||'Tasarımım';ozKodOku();const t=ozTemiz(ozE.o);if(!t){toast('Önce birkaç küp ekle');return}ozKayit(id,t);touched=true;saveSoon();cat=7;sel='oz'+id;rebuild();shut();pal();setTool('koy');toast(t.ad+' hazır! Dünyana koy, sonra Oyna’ya bas.')}});
+  ok:()=>{ozE.o.ad=$('ozAd').value.trim()||'Tasarımım';ozKodOku();if(ORT)ozE.o.w=OZ[id]?.w||BEN;const t=ozTemiz(ozE.o);if(!t){toast('Önce birkaç küp ekle');return}ozKayit(id,t);if(ORT){ORT.ozGonder={k:id,o:t};ortakTur()}else{touched=true;saveSoon()}cat=7;sel=ozTur(id);rebuild();shut();pal();setTool('koy');toast(t.ad+' hazır! Dünyana koy, sonra Oyna’ya bas.')}});
  f.classList.add('oz-form');ozSahne();
 }
 function ozArac(v){ozE.arac=v;['ekle','sil','boya'].forEach(x=>$('oz'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x==v))}

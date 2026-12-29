@@ -18,7 +18,9 @@ const DN_BASLIK = ['Güncelleme', 'Sınıf', 'Öğrenci', 'Dünya', 'Kimlik', 'S
 const DN_EN_COK = 6;       // bir öğrencinin en çok dünyası
 const DN_PARCA = 45000;
 const DN_ADA_EN = 2;
-const DN_UZ_EN = 2;         // bir öğrenci adasını en çok kaç açık deniz yerine büyütebilir        // ortak dünyada bir öğrencinin en çok kaç adası olabilir    // bir hücreye sığan kayıt uzunluğu
+const DN_UZ_EN = 2;
+const DN_OZ_EN = 3;         // ortak dünyada bir öğrencinin en çok kaç tasarımı olabilir
+const DN_OZ_TOP = 40;       // bir ortak dünyadaki toplam tasarım         // bir öğrenci adasını en çok kaç açık deniz yerine büyütebilir        // ortak dünyada bir öğrencinin en çok kaç adası olabilir    // bir hücreye sığan kayıt uzunluğu
 const DN_HAZIR_SORULAR = [
   ['Parolanı kiminle paylaşabilirsin?', 'Ailemle', 'En yakın arkadaşımla', 'Oyundaki herkesle'],
   ['Tanımadığın biri internette adresini sorarsa ne yaparsın?', 'Yazmam, bir büyüğüme söylerim', 'Hemen yazarım', 'Yanlış adres veririm'],
@@ -490,6 +492,28 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
     return p;
   });
 
+  // Tasarımlar (öğrencilerin küplerle yaptığı eşyalar): ortak dosyada d.oz içinde saklanır; plan.ozv değişince ekranlar yeniden alır.
+  let ozHata = '';
+  if (ayni && (o.d === 'kur' || ogretmen) && (v.ozKaydet || v.ozSil)) plan = dnKilit_(function () {
+    const d = dnOrtakOku_(f); d.oz = d.oz || {};
+    if (v.ozSil) {
+      const k = String(v.ozSil);
+      if (d.oz[k] && (ogretmen || d.oz[k].w === kim)) delete d.oz[k];
+    }
+    if (v.ozKaydet && v.ozKaydet.o) {
+      const k = String(v.ozKaydet.k || ''), x = v.ozKaydet.o, js = JSON.stringify(x);
+      if (!/^oz[a-z]{3,10}$/.test(k) || js.length > 16000 || !Array.isArray(x.v)) ozHata = 'Tasarım kaydedilemedi.';
+      else if (d.oz[k] && d.oz[k].w !== kim && !ogretmen) ozHata = 'Bu tasarımı yalnızca yapan kişi değiştirebilir.';
+      else if (!d.oz[k] && !ogretmen && Object.keys(d.oz).filter(function (q) { return d.oz[q].w === kim; }).length >= DN_OZ_EN) ozHata = 'Adalarda en çok ' + DN_OZ_EN + ' tasarım yapabilirsin.';
+      else if (!d.oz[k] && Object.keys(d.oz).length >= DN_OZ_TOP) ozHata = 'Sınıfın tasarım yeri doldu.';
+      else d.oz[k] = { ad: String(x.ad || '').slice(0, 24), b: Number(x.b) || 1, v: x.v.slice(0, 400), kod: x.kod || {}, w: d.oz[k] ? d.oz[k].w : kim };
+    }
+    DriveApp.getFileById(f).setContent(JSON.stringify(d));
+    try { c.put(P + 'oz', JSON.stringify(d.oz), 21600); } catch (e) { c.remove(P + 'oz'); }
+    const p = dnPlan_(f); p.ozv = (p.ozv || 0) + 1; p.v++; dnOzellikYaz_('DNP_' + f, p);
+    return p;
+  });
+
   let ops = ayni && (o.d === 'kur' || ogretmen) ? dnOrtakTemiz_(v.ops) : [];
   if (ops.length && !ogretmen) {
     const yer = dnYerler_(), har = dnHarita_(plan);
@@ -518,6 +542,12 @@ function dnOrtakEsle_(sinif, kim, v, ogretmen) {
 
   const sonuc = { durum: o.d, oda: f, bicim: DN_BICIM };
   if (adaHata) sonuc.adaHata = adaHata;
+  if (ozHata) sonuc.ozHata = ozHata;
+  if (v.ozv !== undefined && Number(v.ozv) !== (plan.ozv || 0)) {
+    let z = c.get(P + 'oz');
+    if (!z) { z = JSON.stringify(dnOrtakOku_(f).oz || {}); try { c.put(P + 'oz', z, 21600); } catch (e) {} }
+    sonuc.oz = JSON.parse(z); sonuc.ozv = plan.ozv || 0;
+  }
   const adlar = plan.a.slice(1).concat('Öğretmen').filter(function (a, i, l) { return a && a !== kim && l.indexOf(a) === i; });
   const sor = adlar.map(function (a) { return P + 'k' + a; });
   if (!ogretmen) { plan.a.forEach(function (a, i) { if (i && i !== no) sor.push(P + 'r' + no + '_' + i); }); sor.push(P + 'c' + no); }
