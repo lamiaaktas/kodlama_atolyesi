@@ -117,7 +117,7 @@ svg.i{width:1em;height:1em;display:block;fill:none;stroke:currentColor;stroke-wi
 .bos-not{color:#9a7a45;text-align:center;font-size:13px;padding:6px}
 
 .sahne-kutu{display:grid;place-items:center;min-width:0}
-.cerceve{background:var(--mor);border-radius:30px;padding:14px;box-shadow:0 6px 0 var(--mor-k);width:100%;max-width:680px}
+.cerceve{position:relative;background:var(--mor);border-radius:30px;padding:14px;box-shadow:0 6px 0 var(--mor-k);width:100%;max-width:680px}
 #stage{display:block;width:100%;aspect-ratio:4/3;border-radius:18px;background:#fff;touch-action:none}
 .sunum-kapat{display:none}
 body.sunum .sahne-kutu{position:fixed;inset:0;z-index:60;background:rgba(43,45,66,.85);padding:16px}
@@ -181,6 +181,16 @@ body.ayir-suruk{cursor:row-resize!important;user-select:none}
 .c-ses{--c:var(--c-ses);--d:var(--c-ses-d)} .c-kon{--c:var(--c-kon);--d:var(--c-kon-d)} .c-bit{--c:var(--c-bit);--d:var(--c-bit-d)}
 .deger{min-width:40px;height:24px;padding:0 8px;border-radius:999px;background:#fff;color:var(--ink);font-family:var(--f-d);font-weight:800;font-size:16px;line-height:24px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .deger.renk{min-width:30px;width:30px;padding:0;border:3px solid #fff}
+.deger.tus{min-width:34px;font-size:18px}
+.renk-pad{display:grid;gap:10px;justify-items:stretch} .renk-pad b{font-family:var(--f-d)}
+.renk-on{height:30px;border-radius:12px;border:2px solid #e3e6ef}
+.renk-izgara{display:grid;grid-template-columns:repeat(6,1fr);gap:6px} .renk-kare{height:28px;border-radius:9px;border:2px solid #e3e6ef}
+.renk-ozel{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px} .renk-ozel input{width:48px;height:30px;border:0;background:none;padding:0}
+.renk-damla{justify-content:center;gap:6px} .renk-damla .i{width:18px;height:18px}
+#stage.damlalik{cursor:crosshair;outline:4px dashed #7b2cbf;outline-offset:-4px}
+.tus-pad{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);gap:6px;z-index:5;touch-action:none}
+.tus-pad[hidden]{display:none} .tus-pad button{border-radius:14px;background:rgba(255,255,255,.86);box-shadow:0 3px 0 rgba(0,0,0,.18);font-size:24px;font-weight:900;color:#2b2d42;user-select:none;-webkit-user-select:none}
+.tus-pad .tus-yukari{grid-column:2} .tus-pad .tus-sol{grid-column:1;grid-row:2} .tus-pad .tus-asagi{grid-column:2;grid-row:2} .tus-pad .tus-sag{grid-column:3;grid-row:2}
 .blk.govde{flex-direction:row;align-items:stretch;width:auto;padding:8px;gap:8px}
 .blk.govde .hd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:54px}
 .blk.govde > .liste{--zemin:#fff;background:#fff;min-height:80px;min-width:90px;padding:6px 26px 6px 6px;border-radius:10px;border:3px dashed transparent;gap:12px 0}
@@ -3551,6 +3561,9 @@ const IC = {
   tap:'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5a1.5 1.5 0 0 1 3 0V12"/><path d="M15 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-2.6-3.6a1.5 1.5 0 0 1 2.4-1.8L9 15"/>',
   bump:'<circle cx="7.5" cy="12" r="4.5"/><circle cx="16.5" cy="12" r="4.5"/><path d="M12 4v3M12 17v3M9.5 5l1 2M14.5 5l-1 2"/>',
   mailin:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3.5 7l8.5 6.5L20.5 7"/>',
+  tus:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M12 9v6M9.5 11.5 12 9l2.5 2.5"/>',
+  damla:'<path d="M14.5 4.5l5 5M16.5 2.5l5 5-2.5 2.5-5-5z"/><path d="M14 8l-8.5 8.5L4 21l4.5-1.5L17 11"/>',
+  renk:'<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.9 1.4-2-.5-1.3.4-2.5 1.8-2.5H17a4 4 0 0 0 4-4C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/>',
   mailout:'<rect x="3" y="7" width="14" height="11" rx="2"/><path d="M3.5 8l6.5 5 6.5-5"/><path d="M17 5h4m0 0-2-2m2 2-2 2"/>',
   right:'<path d="M3 12h15"/><path d="M12 6l6 6-6 6"/><path d="M3 9v6" stroke-dasharray="1 2"/>',
   left:'<path d="M21 12H6"/><path d="M12 6l-6 6 6 6"/>',
@@ -3880,6 +3893,8 @@ const B={
   tap:{k:'bas',ic:'tap',ad:'Dokununca',trig:1},
   bump:{k:'bas',ic:'bump',ad:'Çarpışınca',trig:1},
   msgIn:{k:'bas',ic:'mailin',ad:'Mesaj gelince',trig:1,c:0},
+  key:{k:'bas',ic:'tus',ad:'Tuşa basınca',trig:1,y:'sag'},
+  renkDeg:{k:'bas',ic:'damla',ad:'Rengine değince',trig:1,rk:'#e63946'},
   right:{k:'har',ic:'right',ad:'Sağa git',n:1},
   left:{k:'har',ic:'left',ad:'Sola git',n:1},
   up:{k:'har',ic:'up',ad:'Yukarı git',n:1},
@@ -3894,6 +3909,7 @@ const B={
   resize:{k:'gor',ic:'resize',ad:'Normal boy'},
   hide:{k:'gor',ic:'hide',ad:'Gizlen'},
   show:{k:'gor',ic:'show',ad:'Görün'},
+  hue:{k:'gor',ic:'renk',ad:'Rengi arttır',n:25,min:1,max:99},
   pop:{k:'ses',ic:'pop',ad:'Pıt sesi'},
   note:{k:'ses',ic:'note',ad:'Nota',n:1,min:1,max:8},
   drum:{k:'ses',ic:'drum',ad:'Davul'},
@@ -3968,18 +3984,33 @@ function sprGorselEl(s){ if(s.lib) return kutImg(s.lib); if(s.img){ const im=el(
 const cv=$('stage'), ctx=cv.getContext('2d');
 let RT=[];
 function rtSifirla(){ RT=sc().sprites.map(function(s){ return rtYeni(s); }); }
-function rtYeni(s){ return {x:s.x,y:s.y,rot:s.rot||0,boy:1,gor:true,soz:'',hz:2,zip:0,yon:s.ayna?-1:1}; }
+function rtYeni(s){ return {x:s.x,y:s.y,rot:s.rot||0,boy:1,gor:true,soz:'',hz:2,zip:0,yon:s.ayna?-1:1,renk:s.renk||0}; }
 function yaricap(s){ return Math.max(s.w,s.h)/2; }
-function karakterCiz(c,s){
-  const im=spriteResim(s);
-  if(im&&hazir(im)) c.drawImage(im,-s.w/2,-s.h/2,s.w,s.h);
-  else { c.font=Math.round(s.h*0.8)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(spriteYazi(s),0,2); }
+/* "Rengi arttır": renk 0-199 arası (200 = tam tur). Resmin renk tonu döndürülmüş kopyası önbellekte tutulur
+   (ctx.filter her tarayıcıda yok, iPad'de de çalışsın diye pikselle yapılır). */
+const RENKLI=new Map();
+function renkliKopya(im,deg){
+  const k=(im.src||'').slice(-80)+'|'+deg; let c=RENKLI.get(k); if(c) return c;
+  const w=Math.min(256,im.naturalWidth||256), h=Math.max(1,Math.round(w*(im.naturalHeight||256)/(im.naturalWidth||256)));
+  c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.drawImage(im,0,0,w,h);
+  try{ const d=x.getImageData(0,0,w,h), p=d.data, a=deg*Math.PI/180, co=Math.cos(a), si=Math.sin(a);
+    /* RGB uzayında renk tonu döndürme (CSS hue-rotate ile aynı matris) */
+    const m=[.213+co*.787-si*.213,.715-co*.715-si*.715,.072-co*.072+si*.928,.213-co*.213+si*.143,.715+co*.285+si*.140,.072-co*.072-si*.283,.213-co*.213-si*.787,.715-co*.715+si*.715,.072+co*.928+si*.072];
+    for(let i=0;i<p.length;i+=4){ if(!p[i+3]) continue; const r=p[i],g=p[i+1],b=p[i+2]; p[i]=m[0]*r+m[1]*g+m[2]*b; p[i+1]=m[3]*r+m[4]*g+m[5]*b; p[i+2]=m[6]*r+m[7]*g+m[8]*b; }
+    x.putImageData(d,0,0); }catch(e){}
+  if(RENKLI.size>300) RENKLI.delete(RENKLI.keys().next().value); RENKLI.set(k,c); return c;
 }
-function sahneCiz(c,w,h,scene,rt,secili){
+function karakterCiz(c,s,renk){
+  let im=spriteResim(s); const deg=Math.round(((renk||0)%200+200)%200*1.8);
+  if(im&&hazir(im)){ if(deg) im=renkliKopya(im,deg); c.drawImage(im,-s.w/2,-s.h/2,s.w,s.h); }
+  else { if(deg&&'filter' in c) c.filter='hue-rotate('+deg+'deg)'; c.font=Math.round(s.h*0.8)+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(spriteYazi(s),0,2); if(deg&&'filter' in c) c.filter='none'; }
+}
+function sahneCiz(c,w,h,scene,rt,secili,haric,yalniz){
   c.save(); c.scale(w/W,h/H);
-  arka(c,scene.bg,scene.bgImg);
+  if(yalniz===undefined) arka(c,scene.bg,scene.bgImg);
   if(secili!==undefined&&S.izgara) izgaraCiz(c);
   scene.sprites.forEach(function(s,i){
+    if(i===haric||(yalniz!==undefined&&i!==yalniz)) return;
     const r=rt[i]||rtYeni(s); if(!r.gor) return;
     /* Sahnenin bir kenarından çıkan karakter karşı kenardan girer: kenara değince iki yanda da çizilir. */
     const px=((r.x%W)+W)%W, py=((r.y%H)+H)%H, yr=yaricap(s)*r.boy;
@@ -3989,8 +4020,8 @@ function sahneCiz(c,w,h,scene,rt,secili){
     ys.forEach(function(yy){ xs.forEach(function(xx){
       c.save(); c.translate(xx,yy-r.zip); c.rotate(r.rot*Math.PI/180); c.scale(r.boy*(r.yon||1),r.boy);
       if(secili===i&&!S.oyun){ c.save(); c.setLineDash([6,5]); c.strokeStyle='rgba(138,106,208,.95)'; c.lineWidth=2.5/r.boy; c.beginPath(); c.arc(0,0,yaricap(s)+6,0,Math.PI*2); c.stroke(); c.restore(); }
-      karakterCiz(c,s); c.restore(); }); });
-    if(r.soz) balon(c,Math.min(W-10,Math.max(10,px)),py-r.zip-(s.h/2+4)*r.boy,r.soz);
+      karakterCiz(c,s,r.renk); c.restore(); }); });
+    if(r.soz&&haric===undefined&&yalniz===undefined) balon(c,Math.min(W-10,Math.max(10,px)),py-r.zip-(s.h/2+4)*r.boy,r.soz);
   });
   c.restore();
 }
@@ -4242,7 +4273,8 @@ function kucukResim(p){ const k=document.createElement('canvas'); k.width=240; k
 function buyukResim(){ const k=document.createElement('canvas'); k.width=W*2; k.height=H*2; const iz=S.izgara; S.izgara=false; sahneCiz(k.getContext('2d'),W*2,H*2,sc(),RT); S.izgara=iz; return guvenliURL(k,'image/png'); }
 
 /* ================= motor ================= */
-let token=0, aktif=0, stok=[], temas={};
+let token=0, aktif=0, stok=[], temas={}, renkTemas={};
+const CALISAN=new Set();
 const DUR={dur:true};
 function kare(){ return new Promise(function(r){ requestAnimationFrame(r); }); }
 function kontrol(x){ if(x.t!==token||x.st!==stok[x.i]) throw DUR; }
@@ -4283,6 +4315,7 @@ async function calistirListe(l,x){
       case 'resize': await gecis(r,{boy:1},sure(250),x); break;
       case 'hide': r.gor=false; await kare(); break;
       case 'show': r.gor=true; await kare(); break;
+      case 'hue': r.renk=((r.renk||0)+n)%200; await gecis(r,{},sure(120),x); break;
       case 'pop': ton(700,140,'sine',180); await bekle(180,x); break;
       case 'note': ton(NOTA[Math.round(n)],320,'triangle'); await bekle(360,x); break;
       case 'drum': davul(); await bekle(260,x); break;
@@ -4298,13 +4331,17 @@ async function calistirListe(l,x){
 async function calistirDizi(d,x){ const g=d.slice(1), dongu=g.length&&g[g.length-1].t==='forever'; do{ await calistirListe(g,x); await kare(); kontrol(x); }while(dongu); }
 function baslat(tetik,sadece,renk){
   ses();
-  if(tetik==='flag'){ token++; rtSifirla(); stok=sc().sprites.map(function(){ return 0; }); temas={}; }
+  if(tetik==='flag'){ token++; rtSifirla(); stok=sc().sprites.map(function(){ return 0; }); temas={}; renkTemas={}; CALISAN.clear(); }
+  if(tetik==='flag') setTimeout(tusPadGoster,0);
   if(stok.length!==sc().sprites.length) stok=sc().sprites.map(function(){ return 0; });
   S.oyun=true;
   sc().sprites.forEach(function(s,i){ if(sadece!=null&&sadece!==i) return;
-    s.scripts.forEach(function(d){ if(!d.length||d[0].t!==tetik) return; if(tetik==='msgIn'&&(d[0].c||0)!==renk) return;
+    s.scripts.forEach(function(d,si){ if(!d.length||d[0].t!==tetik) return; if(tetik==='msgIn'&&(d[0].c||0)!==renk) return;
+      if(tetik==='key'&&(d[0].y||'sag')!==renk) return; if(tetik==='renkDeg'&&String(d[0].rk||'').toLowerCase()!==renk) return;
+      /* tuş ve renk kodları: aynı kod bitmeden yeniden başlamasın (basılı tutunca üst üste binmesin) */
+      const kk=token+'|'+i+'|'+si; if((tetik==='key'||tetik==='renkDeg')&&CALISAN.has(kk)) return; CALISAN.add(kk);
       const x={t:token,i:i,st:stok[i]}; aktif++;
-      calistirDizi(d,x).catch(function(e){ if(e!==DUR) console.error(e); }).then(function(){ aktif--; }); }); });
+      calistirDizi(d,x).catch(function(e){ if(e!==DUR) console.error(e); }).then(function(){ aktif--; CALISAN.delete(kk); }); }); });
 }
 function mesaj(c){ baslat('msgIn',null,c); }
 /* Kod alanındaki bir bloğa dokununca yalnızca o blok çalışır (program çalışmıyorken).
@@ -4325,11 +4362,12 @@ async function tekBlok(b){
   const r=RT[i];
   sp.x=Math.round(r.x); sp.y=Math.round(r.y);
   if(Math.abs(r.boy-1)>.001){ const o=r.boy; sp.w=Math.max(12,Math.min(480,Math.round(sp.w*o))); sp.h=Math.max(12,Math.min(480,Math.round(sp.h*o))); }
+  if(r.renk) sp.renk=Math.round(r.renk)%200; else delete sp.renk;
   sp.ayna=r.yon===-1; const rot=((Math.round(r.rot)%360)+360)%360; if(rot) sp.rot=rot; else delete sp.rot;
   RT[i]=rtYeni(sp); r.soz='';
   degisti();
 }
-function durdur(){ token++; S.oyun=false; RT.forEach(function(r){ r.soz=''; r.zip=0; }); temas={}; }
+function durdur(){ token++; S.oyun=false; RT.forEach(function(r){ r.soz=''; r.zip=0; }); temas={}; renkTemas={}; CALISAN.clear(); tusPadGoster(); }
 function carpismaKontrol(){
   const l=sc().sprites; if(!S.oyun) return;
   for(let i=0;i<l.length;i++) for(let j=i+1;j<l.length;j++){
@@ -4344,8 +4382,65 @@ function sahneyeGit(n,calistir){
   durdur(); S.sahne=n; S.cur=0; S.sec=null; S.hedef={si:0,yol:[]}; rtSifirla(); arayuzuCiz();
   if(calistir) baslat('flag');
 }
+/* ---- Yön tuşları ve renge değme ---- */
+const TUS_OK={yukari:'↑',asagi:'↓',sol:'←',sag:'→'}, TUS_AD={yukari:'yukarı',asagi:'aşağı',sol:'sol',sag:'sağ'}, TUS_KOD={ArrowUp:'yukari',ArrowDown:'asagi',ArrowLeft:'sol',ArrowRight:'sag'};
+function tusKullaniliyor(){ return S.proje&&sc().sprites.some(function(s){ return s.scripts.some(function(d){ return d[0]&&d[0].t==='key'; }); }); }
+function tusBas(y){ if(S.ekran!=='editor'||!S.oyun) return false; baslat('key',null,y); return true; }
+document.addEventListener('keydown',function(e){ const y=TUS_KOD[e.key]; if(!y||S.ekran!=='editor'||!S.oyun) return;
+  if(/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||document.querySelector('#padOrtu,.ortu')) return;
+  e.preventDefault(); tusBas(y); });
+/* Tablette klavye yok: program çalışırken ve tuş kodu varsa sahnenin köşesinde yön tuşları çıkar. */
+function tusPadGoster(){ let p=$('tusPad'); const goster=S.ekran==='editor'&&S.oyun&&tusKullaniliyor();
+  if(!goster){ if(p) p.hidden=true; return; }
+  if(!p){ p=el('div','tus-pad'); p.id='tusPad'; [['yukari','↑'],['sol','←'],['asagi','↓'],['sag','→']].forEach(function(t){ const b=el('button','tus-'+t[0],t[1]); b.setAttribute('aria-label',TUS_AD[t[0]]+' tuşu');
+      let z=null; const bas=function(ev){ ev.preventDefault(); tusBas(t[0]); clearInterval(z); z=setInterval(function(){ if(!tusBas(t[0])) clearInterval(z); },180); }, bit=function(){ clearInterval(z); };
+      b.addEventListener('pointerdown',bas); b.addEventListener('pointerup',bit); b.addEventListener('pointerleave',bit); b.addEventListener('pointercancel',bit); p.appendChild(b); });
+    cv.parentNode.appendChild(p); }
+  p.hidden=false; }
+/* Renge değme: karakterin görünen pikselleri, sahnenin geri kalanında (arka plan + diğer karakterler) seçilen renge yakın bir pikselle
+   çakışıyor mu? Düşük çözünürlükte, saniyede ~10 kez bakılır. */
+const RD={w:160,h:120,a:null,b:null,son:0};
+function renkYakin(r,g,b,hx){ const R=parseInt(hx.slice(1,3),16),G=parseInt(hx.slice(3,5),16),Bv=parseInt(hx.slice(5,7),16); return Math.abs(r-R)+Math.abs(g-G)+Math.abs(b-Bv)<70; }
+function renkKontrol(){
+  if(!S.oyun) return; const t=performance.now(); if(t-RD.son<100) return; RD.son=t;
+  const l=sc().sprites; let var_=false;
+  l.forEach(function(s,i){ const renkler=[]; s.scripts.forEach(function(d){ if(d[0]&&d[0].t==='renkDeg') renkler.push(String(d[0].rk||'').toLowerCase()); }); if(!renkler.length){ return; } var_=true;
+    if(!RD.a){ RD.a=document.createElement('canvas'); RD.a.width=RD.w; RD.a.height=RD.h; RD.b=document.createElement('canvas'); RD.b.width=RD.w; RD.b.height=RD.h; }
+    const r=RT[i]; if(!r||!r.gor) return;
+    const ya=RD.a.getContext('2d',{willReadFrequently:true}), yb=RD.b.getContext('2d',{willReadFrequently:true});
+    ya.setTransform(1,0,0,1,0,0); ya.clearRect(0,0,RD.w,RD.h); sahneCiz(ya,RD.w,RD.h,sc(),RT,undefined,i);
+    yb.setTransform(1,0,0,1,0,0); yb.clearRect(0,0,RD.w,RD.h); sahneCiz(yb,RD.w,RD.h,sc(),RT,undefined,undefined,i);
+    const k=RD.w/W, yr=yaricap(s)*r.boy*k+2, cx=((r.x%W+W)%W)*k, cy=(((r.y-r.zip)%H+H)%H)*k;
+    const x0=Math.max(0,Math.floor(cx-yr)), y0=Math.max(0,Math.floor(cy-yr)), x1=Math.min(RD.w,Math.ceil(cx+yr)), y1=Math.min(RD.h,Math.ceil(cy+yr)); if(x1<=x0||y1<=y0) return;
+    const A=ya.getImageData(x0,y0,x1-x0,y1-y0).data, Bm=yb.getImageData(x0,y0,x1-x0,y1-y0).data;
+    renkler.forEach(function(hx){ let deg=false; for(let p=0;p<Bm.length&&!deg;p+=4){ if(Bm[p+3]>140&&A[p+3]>0&&renkYakin(A[p],A[p+1],A[p+2],hx)) deg=true; }
+      const kk=i+'|'+hx; if(deg&&!renkTemas[kk]){ renkTemas[kk]=1; baslat('renkDeg',i,hx); } else if(!deg) delete renkTemas[kk]; }); });
+}
+/* Renk seçme: hazır renkler, renk kutusu ve sahneden damlalıkla seçme */
+let damlalik=null;
+function renkSecAc(b,v){
+  const w=el('div','renk-pad'), on=el('div','renk-on'); on.style.background=b.rk;
+  const hazirR=['#e63946','#ff8a1f','#ffd166','#2ec27e','#1b9aaa','#3a86ff','#7b2cbf','#ff7fb0','#ffffff','#8d99ae','#2b2d42','#000000'];
+  const iz=el('div','renk-izgara'); hazirR.forEach(function(c){ const x=el('button','renk-kare'); x.style.background=c; x.setAttribute('aria-label','Renk '+c); x.onclick=function(){ sec(c); }; iz.appendChild(x); });
+  const inp=el('input'); inp.type='color'; inp.value=b.rk; inp.oninput=function(){ sec(inp.value,true); };
+  const oz=el('label','renk-ozel'); oz.append('Başka renk: ',inp);
+  const dm=el('button','cb mor hap renk-damla'); dm.appendChild(icEl('damla')); dm.appendChild(el('span',null,'Damlalık: sahneden seç'));
+  dm.onclick=function(){ kapatPad(); damlalikBasla(b,v); };
+  function sec(c,kalsin){ b.rk=c.toLowerCase(); on.style.background=b.rk; v.style.background=b.rk; inp.value=b.rk; degisti(); if(!kalsin) kapatPad(); }
+  w.append(el('b',null,'Hangi renge değince?'),on,iz,oz,dm); padAc(w,v);
+}
+function damlalikBasla(b,v){
+  damlalik={b:b,v:v}; cv.classList.add('damlalik'); bildir('Sahnede bir renge dokun.');
+}
+cv.addEventListener('pointerdown',function(e){ if(!damlalik) return; e.preventDefault(); e.stopImmediatePropagation();
+  const r=cv.getBoundingClientRect(), x=Math.floor((e.clientX-r.left)/r.width*cv.width), y=Math.floor((e.clientY-r.top)/r.height*cv.height);
+  let hx=null; try{ const d=ctx.getImageData(Math.max(0,Math.min(cv.width-1,x)),Math.max(0,Math.min(cv.height-1,y)),1,1).data; hx='#'+[d[0],d[1],d[2]].map(function(n){ return n.toString(16).padStart(2,'0'); }).join(''); }catch(err){}
+  const dd=damlalik; damlalik=null; cv.classList.remove('damlalik');
+  if(!hx){ bildir('Bu resmin rengi okunamadı. Renk listesinden seç.'); return; }
+  dd.b.rk=hx; dd.v.style.background=hx; degisti(); kodCiz(); bildir('Renk seçildi ✓');
+},true);
 function ciz(){
-  if(S.ekran==='editor'&&S.proje){ carpismaKontrol(); ctx.setTransform(1,0,0,1,0,0); sahneCiz(ctx,cv.width,cv.height,sc(),RT,S.cur); }
+  if(S.ekran==='editor'&&S.proje){ carpismaKontrol(); renkKontrol(); ctx.setTransform(1,0,0,1,0,0); sahneCiz(ctx,cv.width,cv.height,sc(),RT,S.cur); }
   requestAnimationFrame(ciz);
 }
 
@@ -4431,8 +4526,12 @@ function blokEl(b,yer,si,yol,i){
   if(yer==='kod'){
     if('n' in d){ const v=el('button','deger',String(b.n)); v.setAttribute('aria-label',d.ad+' sayısı'); v.onclick=function(ev){ ev.stopPropagation(); sayiPad(b,v); }; hd.appendChild(v); }
     else if('s' in d){ const v=el('button','deger',b.s||'…'); v.setAttribute('aria-label','Söylenecek söz'); v.onclick=function(ev){ ev.stopPropagation(); yaziPad(b,v); }; hd.appendChild(v); }
+    else if('y' in d){ const v=el('button','deger tus',TUS_OK[b.y||'sag']); v.setAttribute('aria-label','Yön tuşu: '+TUS_AD[b.y||'sag']); v.title='Dokun: başka yön tuşu seç'; v.onclick=function(ev){ ev.stopPropagation(); const l=Object.keys(TUS_OK); b.y=l[(l.indexOf(b.y||'sag')+1)%l.length]; v.textContent=TUS_OK[b.y]; v.setAttribute('aria-label','Yön tuşu: '+TUS_AD[b.y]); degisti(); }; hd.appendChild(v); }
+    else if('rk' in d){ const v=el('button','deger renk'); v.style.background=b.rk||d.rk; v.setAttribute('aria-label','Değilecek renk'); v.title='Rengi seç (damlalıkla sahneden de seçebilirsin)'; v.onclick=function(ev){ ev.stopPropagation(); renkSecAc(b,v); }; hd.appendChild(v); }
     else if('c' in d){ const v=el('button','deger renk'); v.style.background=MESAJ_RENK[b.c||0]; v.setAttribute('aria-label','Mesaj rengi'); v.onclick=function(ev){ ev.stopPropagation(); b.c=((b.c||0)+1)%MESAJ_RENK.length; v.style.background=MESAJ_RENK[b.c]; degisti(); }; hd.appendChild(v); }
-  } else if('c' in d){ const v=el('span','deger renk'); v.style.background=MESAJ_RENK[0]; hd.appendChild(v); }
+  } else if('y' in d){ hd.appendChild(el('span','deger tus',TUS_OK[d.y])); }
+  else if('rk' in d){ const v=el('span','deger renk'); v.style.background=d.rk; hd.appendChild(v); }
+  else if('c' in d){ const v=el('span','deger renk'); v.style.background=MESAJ_RENK[0]; hd.appendChild(v); }
   if(d.body&&yer==='kod'){ e.appendChild(hd); e.appendChild(listeEl(b.body,si,yol.concat(i))); }
   if(yer==='kod'){
     e.dataset.i=i;
@@ -4478,7 +4577,7 @@ function paletCiz(){
   const p=$('palet'); p.innerHTML=''; p.style.setProperty('--zemin','var(--t-'+S.kat+')');
   Object.keys(B).forEach(function(t){ if(B[t].k===S.kat) p.appendChild(blokEl({t:t},'palet')); });
 }
-function yeniBlok(t){ const d=B[t], b={t:t}; if('n' in d) b.n=d.n; if('s' in d) b.s=d.s; if('c' in d) b.c=0; if(d.body) b.body=[]; return b; }
+function yeniBlok(t){ const d=B[t], b={t:t}; if('n' in d) b.n=d.n; if('s' in d) b.s=d.s; if('c' in d) b.c=0; if('y' in d) b.y=d.y; if('rk' in d) b.rk=d.rk; if(d.body) b.body=[]; return b; }
 function yerlestir(s,b,si,yol,idx){
   const d=B[b.t];
   if(d.trig){ const dz=s.scripts[si]; if(yol.length===0&&dz&&idx===0&&!(dz[0]&&B[dz[0].t].trig)){ dz.unshift(b); return {si:si,yol:[],i:0}; } s.scripts.push([b]); return {si:s.scripts.length-1,yol:[],i:0}; }
