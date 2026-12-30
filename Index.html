@@ -283,6 +283,12 @@ body.ayir-suruk{cursor:row-resize!important;user-select:none}
 .rs-res.secik{border-color:var(--mor);background:#f1ebff}
 .rs-buyuk img{width:130px;height:130px;object-fit:contain}
 .rs-mesaj{min-height:22px;font-weight:800}
+.rs-yaz{width:min(320px,100%);font-size:22px;font-weight:800;text-align:center;letter-spacing:.2em;padding:12px 16px;border-radius:16px;border:3px solid #e2d6c2;background:#fff}
+.rs-yaz:focus{outline:none;border-color:#7c5cff}
+.rs-yaz.salla{animation:rsSalla .35s}
+.sif-tur{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:16px;padding:10px 12px;border:2px solid #eadfcd}
+.sif-tur b{margin-right:4px}
+.sif-tur button.on{background:#7c5cff;color:#fff}
 .rs-mesaj.kotu{color:#c2410c}
 .rs-izgara.salla{animation:rsSalla .35s}
 @keyframes rsSalla{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -2535,7 +2541,8 @@ selectTask(allTasks().some(t=>t.id===last)||last==='free'?last:'1a');
         <label for="sifSinif">Sınıf<select id="sifSinif"></select></label>
         <button class="cb beyaz k" id="sifYenile">Yenile</button>
       </div>
-      <p class="not">Öğrenciler adını seçtikten sonra şifre resmini seçerek girer. İlk girişte kendi resmini kendisi seçer. Resmini unutan öğrencinin şifresini <b>Sıfırla</b> ile silin; bir sonraki girişte yeni resim seçer. Beş yanlış denemeden sonra o öğrenci üç dakika bekler; sıfırlamak bekleme süresini de kaldırır.</p>
+      <div class="sif-tur" id="sifTur"><b>Bu sınıfın şifre türü:</b><button class="cb beyaz k" data-z="kolay">🖼️ Resimli şifre (kolay)</button><button class="cb beyaz k" data-z="zor">🔒 Klasik şifre (zor)</button><span class="not" id="sifTurNot" style="flex-basis:100%;margin:0"></span></div>
+      <p class="not" id="sifResimNot">Öğrenciler adını seçtikten sonra şifre resmini seçerek girer. İlk girişte kendi resmini kendisi seçer. Resmini unutan öğrencinin şifresini <b>Sıfırla</b> ile silin; bir sonraki girişte yeni resim seçer. Beş yanlış denemeden sonra o öğrenci üç dakika bekler; sıfırlamak bekleme süresini de kaldırır.</p>
       <div class="sif-liste" id="sifListe"></div>
     </div>
     <div id="siraBolum" hidden style="display:grid;gap:12px">
@@ -3853,11 +3860,14 @@ const DEMO=(function(){
     etkinlikleriGetir:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:etk')||{}; },
     duzeyKurallari:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:duzey')||null; },
     duzeyKurallariKaydet:function(sf,k){ if(sf!=='1234') throw new Error('Şifre yanlış.'); ls('kat3:demo:duzey',k); return k; },
-    resimSifreDurum:function(s,o){ return {var:!!((ls('kat3:demo:rs')||{})[s]||{})[o]}; },
+    resimSifreDurum:function(s,o){ const zor=(ls('kat3:demo:rszor')||{})[s]==='zor'; return {zor:zor,var:zor?!!((ls('kat3:demo:rk')||{})[s]||{})[o]:!!((ls('kat3:demo:rs')||{})[s]||{})[o]}; },
+    klasikSifreBelirle:function(s,o,p){ p=String(p||'').trim(); if(p.length<4) throw new Error('Şifre 4 ile 20 karakter arasında olmalı.'); const h=ls('kat3:demo:rk')||{}; h[s]=h[s]||{}; if(h[s][o]) return {ok:false,var:true}; h[s][o]=p.toLocaleLowerCase('tr').replace(/ı/g,'i'); ls('kat3:demo:rk',h); return {ok:true}; },
+    klasikSifreKontrol:function(s,o,p){ const h=(ls('kat3:demo:rk')||{})[s]||{}; if(!h[o]) return {ok:false,yok:true}; return h[o]===String(p).trim().toLocaleLowerCase('tr').replace(/ı/g,'i')?{ok:true}:{ok:false,kalan:3}; },
+    sifreZorlukKaydet:function(sf,s,z){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:rszor')||{}; h[s]=z==='zor'?'zor':'kolay'; ls('kat3:demo:rszor',h); return h; },
     resimSifreBelirle:function(s,o,r){ const h=ls('kat3:demo:rs')||{}; h[s]=h[s]||{}; if(h[s][o]) return {ok:false,var:true}; h[s][o]=r; ls('kat3:demo:rs',h); return {ok:true}; },
     resimSifreKontrol:function(s,o,r){ const h=(ls('kat3:demo:rs')||{})[s]||{}; if(!h[o]) return {ok:false,yok:true}; return h[o]===r?{ok:true}:{ok:false,kalan:3}; },
-    resimSifreleri:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); return ls('kat3:demo:rs')||{}; },
-    resimSifreSifirla:function(sf,s,o){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:rs')||{}; if(h[s]) delete h[s][o]; ls('kat3:demo:rs',h); return true; },
+    resimSifreleri:function(sf){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const o=Object.assign({},ls('kat3:demo:rs')||{}), k=ls('kat3:demo:rk')||{}, kl={}; Object.keys(k).forEach(function(s){ kl[s]=Object.keys(k[s]); }); o.__zorluk=ls('kat3:demo:rszor')||{}; o.__klasik=kl; return o; },
+    resimSifreSifirla:function(sf,s,o){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:rs')||{}; if(h[s]) delete h[s][o]; ls('kat3:demo:rs',h); const k=ls('kat3:demo:rk')||{}; if(k[s]) delete k[s][o]; ls('kat3:demo:rk',k); return true; },
     etkinlikKaydet:function(sf,s,d){ if(sf!=='1234') throw new Error('Şifre yanlış.'); const h=ls('kat3:demo:etk')||{}; h[s]=Object.assign(h[s]||{},d); ls('kat3:demo:etk',h); return h; }
   };
 })();
@@ -5264,7 +5274,35 @@ function girisYap(sinif,ogr){
     yukleniyor();
     let dr; try{ dr=await sunucu('resimSifreDurum',sinif,ogr); }
     catch(e){ if(/Script function not found/.test(String(e&&e.message||e))){ kapat(); girisTamam(sinif,ogr); return; } hataGoster(e); return; }
+    if(dr&&dr.zor){ if(dr.var) kSor(); else kYeni(); return; }
     if(dr&&dr.var) sor(); else yeni();
+  }
+  /* ---- Klasik (zor) şifre: yazılırken görünmez ---- */
+  function kAlan(id,ph){ const i=el('input','rs-yaz'); i.type='password'; i.id=id; i.placeholder=ph; i.autocomplete='off'; i.setAttribute('autocapitalize','off'); i.setAttribute('autocorrect','off'); i.spellcheck=false; i.maxLength=20; return i; }
+  function kYeni(){
+    govde.innerHTML=''; const msj=el('div','rs-mesaj'), a=kAlan('rsK1','Şifren'), b=kAlan('rsK2','Şifreni tekrar yaz'), ok=el('button','cb yesil hap','Şifremi kaydet');
+    govde.append(el('h2',null,'Kendine bir şifre belirle'),el('p',null,'En az 4 harf ya da rakam olsun. Kimseye söyleme, unutma! Büyük-küçük harf fark etmez.'),a,b,ok,msj);
+    const git=async function(){ const x=a.value.trim(), y=b.value.trim(); msj.className='rs-mesaj kotu';
+      if(x.length<4){ msj.textContent='Şifren en az 4 karakter olmalı.'; a.focus(); return; }
+      if(x.toLocaleLowerCase('tr').replace(/ı/g,'i')!==y.toLocaleLowerCase('tr').replace(/ı/g,'i')){ msj.textContent='İki şifre aynı değil. Tekrar yaz.'; b.value=''; b.focus(); return; }
+      ok.disabled=true; msj.className='rs-mesaj'; msj.textContent='Kaydediliyor…';
+      try{ const r=await sunucu('klasikSifreBelirle',sinif,ogr,x); if(r&&r.ok){ kapat(); ton(660,120,'triangle',990); bildir('Şifren kaydedildi ✓'); girisTamam(sinif,ogr); } else kSor(); }
+      catch(e){ ok.disabled=false; msj.className='rs-mesaj kotu'; msj.textContent=hataMetni(e); } };
+    ok.onclick=git; a.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); b.focus(); } }; b.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); git(); } };
+    setTimeout(function(){ a.focus(); },60);
+  }
+  function kSor(){
+    govde.innerHTML=''; const msj=el('div','rs-mesaj'), a=kAlan('rsK','Şifren'), ok=el('button','cb yesil hap','Giriş');
+    govde.append(el('h2',null,'Şifreni yaz'),a,ok,msj);
+    const git=async function(){ const x=a.value; if(!x.trim()){ a.focus(); return; } ok.disabled=a.disabled=true; msj.className='rs-mesaj'; msj.textContent='Bakılıyor…';
+      let r; try{ r=await sunucu('klasikSifreKontrol',sinif,ogr,x); }catch(e){ ok.disabled=a.disabled=false; msj.className='rs-mesaj kotu'; msj.textContent=hataMetni(e); return; }
+      if(r&&r.ok){ kapat(); ton(660,120,'triangle',990); girisTamam(sinif,ogr); return; }
+      if(r&&r.yok){ kYeni(); return; }
+      ton(220,160,'square'); a.classList.remove('salla'); void a.offsetWidth; a.classList.add('salla'); msj.className='rs-mesaj kotu'; a.value='';
+      if(r&&r.kilit){ msj.textContent='Çok fazla yanlış deneme oldu. Birkaç dakika sonra tekrar dene ya da öğretmenine söyle.'; return; }
+      msj.textContent='Şifre yanlış. Bir daha dene.'; ok.disabled=a.disabled=false; a.focus(); };
+    ok.onclick=git; a.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); git(); } };
+    setTimeout(function(){ a.focus(); },60);
   }
   function yeni(){
     govde.innerHTML=''; govde.append(el('h2',null,'Şifre resmini seç'),el('p',null,'Bu ilk girişin! Kendine bir resim seç. Bundan sonra her girişte bu resmi seçeceksin. Kimseye söyleme, unutma!'));
@@ -5342,6 +5380,16 @@ async function sifreleriAc(yenile){
 function sifreleriCiz(){
   const k=$('sifListe'), sinif=$('sifSinif').value, c=S.siniflar.find(function(x){ return x.ad===sinif; }); k.innerHTML='';
   if(!c||!c.ogrenciler.length){ k.appendChild(el('div','bos','Bu sınıfta öğrenci yok.')); return; }
+  const zor=((SIF&&SIF.__zorluk)||{})[sinif]==='zor', kl=((SIF&&SIF.__klasik)||{})[sinif]||[];
+  $('sifTur').querySelectorAll('button').forEach(function(b){ b.classList.toggle('on',(b.dataset.z==='zor')===zor); });
+  $('sifResimNot').hidden=zor; $('sifTurNot').hidden=!zor;
+  $('sifTurNot').textContent=zor?'Öğrenciler adını seçtikten sonra şifresini yazar; yazarken ekranda görünmez. İlk girişte şifresini kendisi belirler (en az 4 karakter). Şifreleri kimse göremez; unutanı Sıfırla ile silin.':'Öğrenciler adını seçtikten sonra şifre resmini seçer.';
+  if(zor){ c.ogrenciler.forEach(function(o){ const kart=el('div','sif-kart'), v=kl.indexOf(o)>=0; kart.appendChild(el('span','yok',v?'🔒':'?'));
+    const y=el('div'); y.append(el('b',null,o),el('small',null,v?'Şifresini belirledi':'Henüz belirlemedi')); kart.appendChild(y);
+    if(v){ const b=el('button','cb beyaz k','Sıfırla'); b.onclick=function(){ onayla({e:'🔑'},o+' adlı öğrencinin şifresi silinsin mi? Bir sonraki girişte yeni şifre belirleyecek.',async function(){
+      try{ await sunucu('resimSifreSifirla',S.sifre,sinif,o); SIF.__klasik[sinif]=kl.filter(function(x){ return x!==o; }); if(SIF[sinif]) delete SIF[sinif][o]; sifreleriCiz(); bildir('Şifre sıfırlandı ✓'); }catch(e){ bildir(hataMetni(e)); } }); }; kart.appendChild(b); }
+    else kart.appendChild(el('span'));
+    k.appendChild(kart); }); return; }
   const h=(SIF&&SIF[sinif])||{};
   c.ogrenciler.forEach(function(o){ const kart=el('div','sif-kart'), r=h[o];
     if(r) kart.appendChild(kutImg(r)); else kart.appendChild(el('span','yok','?'));
@@ -5351,6 +5399,9 @@ function sifreleriCiz(){
     else kart.appendChild(el('span'));
     k.appendChild(kart); });
 }
+$('sifTur').onclick=async function(e){ const b=e.target.closest('[data-z]'); if(!b) return; const sinif=$('sifSinif').value; if(!sinif) return;
+  try{ const z=await sunucu('sifreZorlukKaydet',S.sifre,sinif,b.dataset.z); if(SIF) SIF.__zorluk=z; sifreleriCiz(); bildir(sinif+' için '+(b.dataset.z==='zor'?'klasik şifre':'resimli şifre')+' seçildi ✓'); }
+  catch(err){ bildir(/Script function not found/.test(String(err&&err.message||err))?'Bunun için Code.gs dosyasını güncelleyip yeni sürüm dağıtın.':hataMetni(err)); } };
 $('sifSinif').onchange=sifreleriCiz; $('sifYenile').onclick=function(){ sifreleriAc(true); }; $('tCanli').onclick=function(){ sekme('cd'); };
 /* ---- Robotumu Yürüt yıldız sıralaması ---- */
 const SIRA={unite:'',veri:null,sinif:''};

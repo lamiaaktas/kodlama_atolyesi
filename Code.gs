@@ -725,8 +725,53 @@ function rsDeneme_(sinif, ogrenci) { return 'rsd_' + Utilities.base64EncodeWebSa
 function rsOgrenciVar_(sinif, ogrenci) {
   return siniflariGetir().some(function (c) { return c.ad === sinif && c.ogrenciler.indexOf(ogrenci) >= 0; });
 }
+/* Şifre zorluğu sınıf başına öğretmen tarafından seçilir: 'kolay' (resimli şifre) ya da 'zor' (klasik, yazılan şifre).
+   Klasik şifreler tuzlanmış SHA-256 özeti olarak tutulur (RK_...); öğretmen dahil kimse göremez, yalnızca sıfırlanır.
+   Büyük-küçük harf fark etmez (çocuklar için). */
+function rsZorOku_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('RS_ZORLUK') || '{}'); } catch (e) { return {}; } }
+function rkAnahtar_(sinif) { return 'RK_' + Utilities.base64EncodeWebSafe(Utilities.newBlob(String(sinif)).getBytes()); }
+function rkOku_(sinif) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(rkAnahtar_(sinif)) || '{}'); } catch (e) { return {}; } }
+function rkYaz_(sinif, h) { PropertiesService.getScriptProperties().setProperty(rkAnahtar_(sinif), JSON.stringify(h)); }
+function rkOzet_(tuz, sifre) {
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, tuz + '|' + String(sifre).trim().toLocaleLowerCase('tr').replace(/ı/g, 'i'), Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(b);
+}
 function resimSifreDurum(sinif, ogrenci) {
-  return { var: !!rsOku_(String(sinif))[String(ogrenci)] };
+  sinif = String(sinif); ogrenci = String(ogrenci);
+  const zor = rsZorOku_()[sinif] === 'zor';
+  return { zor: zor, var: zor ? !!rkOku_(sinif)[ogrenci] : !!rsOku_(sinif)[ogrenci] };
+}
+function klasikSifreBelirle(sinif, ogrenci, sifre) {
+  sinif = String(sinif); ogrenci = String(ogrenci); sifre = String(sifre || '').trim();
+  if (!rsOgrenciVar_(sinif, ogrenci)) throw new Error('Öğrenci listede bulunamadı.');
+  if (sifre.length < 4 || sifre.length > 20) throw new Error('Şifre 4 ile 20 karakter arasında olmalı.');
+  const kilit = LockService.getScriptLock(); kilit.waitLock(10000);
+  try {
+    const h = rkOku_(sinif);
+    if (h[ogrenci]) return { ok: false, var: true };
+    const tuz = Utilities.getUuid().slice(0, 12);
+    h[ogrenci] = { t: tuz, h: rkOzet_(tuz, sifre) }; rkYaz_(sinif, h);
+    return { ok: true };
+  } finally { kilit.releaseLock(); }
+}
+function klasikSifreKontrol(sinif, ogrenci, sifre) {
+  sinif = String(sinif); ogrenci = String(ogrenci);
+  const c = CacheService.getScriptCache(), k = rsDeneme_(sinif, ogrenci), say = Number(c.get(k) || 0);
+  if (say >= 5) return { ok: false, kilit: true };
+  const x = rkOku_(sinif)[ogrenci];
+  if (!x) return { ok: false, yok: true };
+  if (rkOzet_(x.t, sifre) === x.h) { c.remove(k); return { ok: true }; }
+  c.put(k, String(say + 1), 180);
+  return { ok: false, kalan: Math.max(0, 4 - say) };
+}
+function sifreZorlukKaydet(sifre, sinif, zorluk) {
+  sifreKontrol_(sifre);
+  const kilit = LockService.getScriptLock(); kilit.waitLock(10000);
+  try {
+    const z = rsZorOku_(); z[String(sinif)] = zorluk === 'zor' ? 'zor' : 'kolay';
+    PropertiesService.getScriptProperties().setProperty('RS_ZORLUK', JSON.stringify(z));
+    return z;
+  } finally { kilit.releaseLock(); }
 }
 function resimSifreBelirle(sinif, ogrenci, resim) {
   sinif = String(sinif); ogrenci = String(ogrenci); resim = String(resim);
@@ -753,14 +798,16 @@ function resimSifreKontrol(sinif, ogrenci, resim) {
 function resimSifreleri(sifre) {
   sifreKontrol_(sifre);
   const out = {};
-  siniflariGetir().forEach(function (c) { out[c.ad] = rsOku_(c.ad); });
+  const kl = {};
+  siniflariGetir().forEach(function (c) { out[c.ad] = rsOku_(c.ad); kl[c.ad] = Object.keys(rkOku_(c.ad)); });
+  out.__zorluk = rsZorOku_(); out.__klasik = kl;   // sınıf adları __ ile başlamaz
   return out;
 }
 function resimSifreSifirla(sifre, sinif, ogrenci) {
   sifreKontrol_(sifre);
   sinif = String(sinif); ogrenci = String(ogrenci);
   const kilit = LockService.getScriptLock(); kilit.waitLock(10000);
-  try { const h = rsOku_(sinif); delete h[ogrenci]; rsYaz_(sinif, h); } finally { kilit.releaseLock(); }
+  try { const h = rsOku_(sinif); delete h[ogrenci]; rsYaz_(sinif, h); const k = rkOku_(sinif); if (k[ogrenci]) { delete k[ogrenci]; rkYaz_(sinif, k); } } finally { kilit.releaseLock(); }
   CacheService.getScriptCache().remove(rsDeneme_(sinif, ogrenci));
   return true;
 }
